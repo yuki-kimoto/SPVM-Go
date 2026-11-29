@@ -348,8 +348,12 @@ class Go::OS::File {
     }
     
     if (my $uv_stream = $self->{uv_stream}) {
+      my $uv_alive = Go->uv_loop->alive;
       $uv_stream->close_safe;
-      Go->gosched;
+      unless ($uv_alive) {
+        Go->uv_loop->run(UV_C->UV_RUN_NOWAIT);
+      }
+      
       $self->{uv_stream} = undef;
     }
     

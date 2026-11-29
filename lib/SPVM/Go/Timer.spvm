@@ -11,6 +11,7 @@ class Go::Timer {
   use Go::Time;
   use UV;
   use UV::Handle::Timer;
+  use UV::Constant as UV_C;
   
   # Fields
   has c : ro Go::Channel;
@@ -105,8 +106,13 @@ class Go::Timer {
     my $uv_timer = $self->{uv_timer};
     if ($uv_timer) {
       $uv_timer->stop;
+      
+      my $uv_alive = Go->uv_loop->alive;
       $uv_timer->close_safe;
-      Go->gosched;
+      unless ($uv_alive) {
+        Go->uv_loop->run(UV_C->UV_RUN_NOWAIT);
+      }
+      
       $self->{uv_timer} = undef;
     }
     
