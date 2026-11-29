@@ -144,15 +144,11 @@ C<static method gosched_pipe_read : int ($context : L<Go::Context|SPVM::Go::Cont
 
 Suspends the current goroutine for pipe reading given the context $context, the file descriptor $fd, the buffer $string, the length $length, and the offset $offset.
 
-Note: C<gosched_pipe_read> will be replaced by the implementation of C<gosched_pipe_read_v2>.
-
 =head2 gosched_pipe_write
 
 C<static method gosched_pipe_write : int ($context : L<Go::Context|SPVM::Go::Context>, $fd : int, $string : string, $length : int = -1, $offset : int = 0);>
 
 Suspends the current goroutine for pipe writing given the context $context, the file descriptor $fd, the buffer $string, the length $length, and the offset $offset.
-
-Note: C<gosched_pipe_write> will be replaced by the implementation of C<gosched_pipe_write_v2>.
 
 =head2 gosched_poll_cancel
 

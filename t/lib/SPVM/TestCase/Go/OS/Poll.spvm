@@ -127,7 +127,7 @@ class TestCase::Go::OS::Poll {
 
   private static method go_recv : int ($socket : int, $poll : Go::OS::Poll, $buf : mutable string, $count : int) {
     
-    my $context = Go->bg->with_cancel_v2->context;
+    my $context = Go->bg->with_cancel->context;
     
     my $recv_length = -1;
     while (1) {
@@ -151,7 +151,7 @@ class TestCase::Go::OS::Poll {
 
   private static method go_send : int ($socket : int, $poll : Go::OS::Poll, $buf : string, $flags : int) {
     
-    my $context = Go->bg->with_cancel_v2->context;
+    my $context = Go->bg->with_cancel->context;
     
     my $send_length = -1;
     while (1) {

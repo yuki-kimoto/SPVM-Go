@@ -77,46 +77,6 @@ class Go::Context {
   # Instance Methods
   method without_cancel : Go::Context () {
     
-    return $self->without_cancel_v2;
-  }
-  
-  method with_cancel : Go::Context::Derived () {
-    
-    return $self->with_cancel_v2;
-  }
-  
-  method with_cancel_cause : Go::Context::Derived ($cause : string) {
-    
-    return $self->with_cancel_cause_v2($cause);
-  }
-  
-  method with_deadline : Go::Context::Derived ($deadline : Go::Time) {
-    
-    return $self->with_deadline_v2($deadline);
-  }
-  
-  method with_deadline_cause : Go::Context::Derived ($deadline : Go::Time, $cause : string) {
-    
-    return $self->with_deadline_cause_v2($deadline, $cause);
-  }
-  
-  method with_timeout : Go::Context::Derived ($timeout : Go::Duration_1l) {
-    
-    return $self->with_timeout_v2($timeout);
-  }
-  
-  method with_timeout_sec : Go::Context::Derived ($timeout_sec : double) {
-    
-    return $self->with_timeout_sec_v2($timeout_sec);
-  }
-  
-  method with_value : Go::Context ($key : object, $value : object) {
-    
-    return $self->with_value_v2($key, $value);
-  }
-  
-  method without_cancel_v2 : Go::Context () {
-    
     my $child = new Go::Context;
     
     $child->init;
@@ -126,39 +86,39 @@ class Go::Context {
     return $child;
   }
   
-  method with_cancel_v2 : Go::Context::Derived () {
+  method with_cancel : Go::Context::Derived () {
     
     return $self->with_cancel_common(basic_type_id Go::Context::Error::Canceled, undef, undef);
   }
   
-  method with_cancel_cause_v2 : Go::Context::Derived ($cause : string) {
+  method with_cancel_cause : Go::Context::Derived ($cause : string) {
     
     return $self->with_cancel_common(basic_type_id Go::Context::Error::Canceled, $cause, undef);
   }
   
-  method with_deadline_v2 : Go::Context::Derived ($deadline : Go::Time) {
+  method with_deadline : Go::Context::Derived ($deadline : Go::Time) {
     
     return $self->with_cancel_common(basic_type_id Go::Context::Error::DeadlineExceeded, undef, $deadline);
   }
   
-  method with_deadline_cause_v2 : Go::Context::Derived ($deadline : Go::Time, $cause : string) {
+  method with_deadline_cause : Go::Context::Derived ($deadline : Go::Time, $cause : string) {
     
     return $self->with_cancel_common(basic_type_id Go::Context::Error::DeadlineExceeded, $cause, $deadline);
   }
   
-  method with_timeout_v2 : Go::Context::Derived ($timeout : Go::Duration_1l) {
+  method with_timeout : Go::Context::Derived ($timeout : Go::Duration_1l) {
     
-    return $self->with_deadline_v2(Go::Time->now->add($timeout));
+    return $self->with_deadline(Go::Time->now->add($timeout));
   }
   
-  method with_timeout_sec_v2 : Go::Context::Derived ($timeout_sec : double) {
+  method with_timeout_sec : Go::Context::Derived ($timeout_sec : double) {
     
     my $timeout = Go::Duration_1l->new_from_sec($timeout_sec);
     
-    return $self->with_timeout_v2($timeout);
+    return $self->with_timeout($timeout);
   }
   
-  method with_value_v2 : Go::Context ($key : object, $value : object) {
+  method with_value : Go::Context ($key : object, $value : object) {
     return Go::Context::Value->new_with_value($self, $key, $value);
   }
   
