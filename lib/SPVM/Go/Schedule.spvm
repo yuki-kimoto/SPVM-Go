@@ -102,7 +102,7 @@ class Go::Schedule {
     return !!$all_goroutines_length;
   }
   
-  private method run : void ($disable_current_goroutine : int, $current_goroutine_ref : Go::Goroutine[] = undef) {
+  private method run : void ($disable_current_goroutine : int = 0, $current_goroutine_ref : Go::Goroutine[] = undef) {
     
     my $called_from_main_thread = Thread::ID->eq(Thread::ThisThread->get_id, $self->{thread_id});
     
@@ -129,8 +129,7 @@ class Go::Schedule {
     }
     else {
       my $goroutine = $self->{current_goroutine} = Go::Goroutine->new([$self : ,] method : void () {
-        my $disable_current_goroutine = 0;
-        $self->run($disable_current_goroutine);
+        $self->run;
       });
       $self->{enabled_goroutines}->push($goroutine);
       
