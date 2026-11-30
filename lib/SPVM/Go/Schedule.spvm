@@ -113,7 +113,7 @@ class Go::Schedule {
     my $process_next_goroutine_cb = [$self : ] method : void ($uv_idle : UV::Handle::Idle) {
       $self->process_next_goroutine;
       
-      unless ($self->loop_alive) {
+      unless ($self->has_goroutines) {
         $uv_idle->close_safe;
       }
     };
@@ -130,14 +130,15 @@ class Go::Schedule {
     $uv_loop->run(UV_C->UV_RUN_DEFAULT);
   }
   
-  private method loop_alive : int () {
-    my $goroutines = $self->{enable_goroutines};
+  private method has_goroutines : int () {
     
-    my $all_goroutines_length
-      = $goroutines->length
-      + $self->{disabled_goroutines_h}->keys_length;
+    my $enable_goroutines_length = $self->{enable_goroutines}->length;
+    
+    my $disabled_goroutines = $self->{disabled_goroutines_h}->keys_length;
+    
+    my $all_goroutines_length = $enable_goroutines_length + $disabled_goroutines;
       
-    return $all_goroutines_length ? 1 : 0;
+    return !!$all_goroutines_length;
   }
   
   private method schedule : void ($disable_goroutine_ref : Go::Goroutine[] = undef, $caller_info : CallerInfo = undef) {
