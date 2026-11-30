@@ -276,7 +276,7 @@ class Go::Channel {
     $uv_loop->async_init($uv_async, $async_cb);
     
     my $disable_current_goroutine = 1;
-    $schedule->disable_current_goroutine($disable_current_goroutine, $current_goroutine_ref);
+    $schedule->disable_current_goroutine($current_goroutine_ref);
     $schedule->run;
   }
   
