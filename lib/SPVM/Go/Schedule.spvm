@@ -101,28 +101,6 @@ class Go::Schedule {
     }
   }
   
-  private method run : void () {
-    
-    my $process_next_goroutine_cb = [$self : ] method : void ($uv_idle : UV::Handle::Idle) {
-      $self->process_next_goroutine;
-      
-      unless ($self->has_goroutines) {
-        $uv_idle->close_safe;
-      }
-    };
-    
-    my $schedule_goroutine = Go::Goroutine->new;
-    
-    $self->{schedule_goroutine} = $schedule_goroutine;
-    
-    my $uv_loop = $self->{uv_loop};
-    my $uv_idle = UV::Handle::Idle->new;
-    $uv_loop->idle_init($uv_idle);
-    $uv_idle->start($process_next_goroutine_cb);
-    
-    $uv_loop->run(UV_C->UV_RUN_DEFAULT);
-  }
-  
   private method has_goroutines : int () {
     
     my $enabled_goroutines_length = $self->{enabled_goroutines}->length;
@@ -134,7 +112,7 @@ class Go::Schedule {
     return !!$all_goroutines_length;
   }
   
-  private method schedule : void ($disable_goroutine_ref : Go::Goroutine[] = undef, $caller_info : CallerInfo = undef) {
+  private method run : void ($disable_goroutine_ref : Go::Goroutine[] = undef, $caller_info : CallerInfo = undef) {
     
     my $called_from_main_thread = Thread::ID->eq(Thread::ThisThread->get_id, $self->{thread_id});
     
@@ -159,7 +137,7 @@ class Go::Schedule {
     else {
       if ($disable_goroutine_ref) {
         my $goroutine = $self->{current_goroutine} = $disable_goroutine_ref->[0] = Go::Goroutine->new([$self : , $caller_info : ] method : void () {
-          $self->schedule(undef, $caller_info);
+          $self->run(undef, $caller_info);
         }, undef, $caller_info);
         $self->{enabled_goroutines}->push($goroutine);
       }
@@ -174,7 +152,24 @@ class Go::Schedule {
         $self->{current_goroutine} = undef;
       });
       
-      $self->run;
+      my $process_next_goroutine_cb = [$self : ] method : void ($uv_idle : UV::Handle::Idle) {
+        $self->process_next_goroutine;
+        
+        unless ($self->has_goroutines) {
+          $uv_idle->close_safe;
+        }
+      };
+      
+      my $schedule_goroutine = Go::Goroutine->new;
+      
+      $self->{schedule_goroutine} = $schedule_goroutine;
+      
+      my $uv_loop = $self->{uv_loop};
+      my $uv_idle = UV::Handle::Idle->new;
+      $uv_loop->idle_init($uv_idle);
+      $uv_idle->start($process_next_goroutine_cb);
+      
+      $uv_loop->run(UV_C->UV_RUN_DEFAULT);
     }
   }
   
