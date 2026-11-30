@@ -112,7 +112,7 @@ class Go::Schedule {
     return !!$all_goroutines_length;
   }
   
-  private method run : void ($disable_goroutine_ref : Go::Goroutine[] = undef, $caller_info : CallerInfo = undef) {
+  private method run : void ($disable_goroutine_ref : Go::Goroutine[] = undef) {
     
     my $called_from_main_thread = Thread::ID->eq(Thread::ThisThread->get_id, $self->{thread_id});
     
@@ -136,9 +136,9 @@ class Go::Schedule {
     }
     else {
       if ($disable_goroutine_ref) {
-        my $goroutine = $self->{current_goroutine} = $disable_goroutine_ref->[0] = Go::Goroutine->new([$self : , $caller_info : ] method : void () {
-          $self->run(undef, $caller_info);
-        }, undef, $caller_info);
+        my $goroutine = $self->{current_goroutine} = $disable_goroutine_ref->[0] = Go::Goroutine->new([$self : ,] method : void () {
+          $self->run;
+        });
         $self->{enabled_goroutines}->push($goroutine);
       }
       

@@ -275,8 +275,7 @@ class Go::Channel {
     
     $uv_loop->async_init($uv_async, $async_cb);
     
-    my $caller_info = caller;
-    $schedule->run($goroutine_ref, $caller_info);
+    $schedule->run($goroutine_ref);
   }
   
 }
