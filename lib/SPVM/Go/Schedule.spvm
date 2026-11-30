@@ -129,13 +129,13 @@ class Go::Schedule {
       Go::Goroutine->transfer($current_goroutine, $main_goroutine);
     }
     else {
-      my $goroutine = $self->{current_goroutine} = Go::Goroutine->new([$self : ,] method : void () {
+      my $current_goroutine = $self->{current_goroutine} = Go::Goroutine->new([$self : ,] method : void () {
         $self->run;
       });
-      $self->{enabled_goroutines}->push($goroutine);
+      $self->{enabled_goroutines}->push($current_goroutine);
       
       if ($current_goroutine_ref) {
-        $current_goroutine_ref->[0] = $goroutine;
+        $current_goroutine_ref->[0] = $current_goroutine;
       }
       
       my $process_next_goroutine_cb = [$self : ] method : void ($uv_idle : UV::Handle::Idle) {
