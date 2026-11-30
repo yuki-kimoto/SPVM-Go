@@ -94,7 +94,7 @@ class Go::Fsnotify {
       my $fs_event = $fs_events_h->get($dir);
       if ($fs_event) {
         $fs_event->stop;
-        $fs_event->close_safe;
+        $fs_event->close;
       }
     }
     

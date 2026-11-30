@@ -45,14 +45,14 @@ class Go::Timer {
     # Fire timer channel once and close handle
     my $timer_cb = [$self : , $ch : , ] method : void ($uv_timer : UV::Handle::Timer) {
       if ($self->{stopped}) {
-        $uv_timer->close_safe;
+        $uv_timer->close;
         return;
       }
       
       my $now = Go::Time->now;
       $ch->write($now);
       $ch->close;
-      $uv_timer->close_safe;
+      $uv_timer->close;
       $uv_timer->set_timer_cb(undef);
     };
     weaken $timer_cb->{self};
@@ -105,7 +105,7 @@ class Go::Timer {
     my $uv_timer = $self->{uv_timer};
     if ($uv_timer) {
       $uv_timer->stop;
-      $uv_timer->close_safe;
+      $uv_timer->close;
       Go->gosched;
       $self->{uv_timer} = undef;
     }

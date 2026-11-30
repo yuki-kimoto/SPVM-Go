@@ -268,7 +268,7 @@ class Go::Channel {
       my $uv_async = $wait->{uv_async};
       $wait->{uv_async} = undef;
       
-      $uv_async->close_safe;
+      $uv_async->close;
       
       $schedule->enable_goroutine($goroutine);
     };

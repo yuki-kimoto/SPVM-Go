@@ -142,7 +142,7 @@ class Go::Schedule {
         $self->process_next_goroutine;
         
         unless ($self->has_goroutines) {
-          $uv_idle->close_safe;
+          $uv_idle->close;
         }
       };
       

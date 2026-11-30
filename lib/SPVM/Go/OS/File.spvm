@@ -348,7 +348,7 @@ class Go::OS::File {
     }
     
     if (my $uv_stream = $self->{uv_stream}) {
-      $uv_stream->close_safe;
+      $uv_stream->close;
       Go->gosched;
       $self->{uv_stream} = undef;
     }

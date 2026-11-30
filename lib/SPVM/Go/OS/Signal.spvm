@@ -128,7 +128,7 @@ class Go::OS::Signal {
     unless ($has_notified) {
       if ($uv_signals_h && (my $uv_signal = $uv_signals_h->{"$signal"})) {
         $uv_signal->stop;
-        $uv_signal->close_safe;
+        $uv_signal->close;
         $uv_signals_h->delete("$signal");
       }
     }
@@ -144,7 +144,7 @@ class Go::OS::Signal {
     for my $signal (@{$uv_signals_h->keys}) {
       if (my $uv_signal = $uv_signals_h->{"$signal"}) {
         $uv_signal->stop;
-        $uv_signal->close_safe;
+        $uv_signal->close;
       }
     }
     

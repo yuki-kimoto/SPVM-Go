@@ -168,7 +168,7 @@ class Go::Context {
       if (my $t = $uv_timer_ref->[0]) {
         $t->set_timer_cb(undef);
         $t->stop;
-        $t->close_safe;
+        $t->close;
         $uv_timer_ref->[0] = undef;
       }
       $timer_cb_ref->[0] = undef;
@@ -244,7 +244,7 @@ class Go::Context {
         if (my $t = $uv_timer_ref->[0]) {
           $t->set_timer_cb(undef);
           $t->stop;
-          $t->close_safe;
+          $t->close;
           $uv_timer_ref->[0] = undef;
         }
         $timer_cb_ref->[0] = undef;
@@ -294,7 +294,7 @@ class Go::Context {
     if (my $uv_timer = $self->{uv_timer}) {
       $uv_timer->set_timer_cb(undef);
       $uv_timer->stop;
-      $uv_timer->close_safe;
+      $uv_timer->close;
       $self->{uv_timer} = undef;
     }
     

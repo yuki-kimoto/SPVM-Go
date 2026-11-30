@@ -163,7 +163,7 @@ class Go::OS::Exec::Cmd {
       
       my $uv_proc = $uv_process_ref->[0];
       if ($uv_proc) {
-        $uv_proc->close_safe;
+        $uv_proc->close;
         $uv_process_ref->[0] = undef;
       }
       

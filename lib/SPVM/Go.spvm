@@ -127,7 +127,7 @@ class Go {
       my $uv_poll = $uv_poll_ref->[0];
       if ($uv_poll) {
         $uv_poll->set_poll_cb(undef);
-        $uv_poll->close_safe;
+        $uv_poll->close;
         $uv_poll_ref->[0] = undef;
       }
     };
@@ -227,7 +227,7 @@ class Go {
       
       my $uv_pipe = $uv_pipe_ref->[0];
       if ($uv_pipe) {
-        $uv_pipe->close_safe;
+        $uv_pipe->close;
         $uv_pipe_ref->[0] = undef;
       }
     };
