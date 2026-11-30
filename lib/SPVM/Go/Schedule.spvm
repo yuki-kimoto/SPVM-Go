@@ -102,13 +102,7 @@ class Go::Schedule {
     return !!$all_goroutines_length;
   }
   
-  private method run : void ($disable_current_goroutine : int = 0, $current_goroutine_ref : Go::Goroutine[] = undef) {
-    
-    my $called_from_main_thread = Thread::ID->eq(Thread::ThisThread->get_id, $self->{thread_id});
-    
-    unless ($called_from_main_thread) {
-      die "The schedule method in the Go::Schedule class must be called from the main thread.";
-    }
+  private method disable_current_goroutine : void ($disable_current_goroutine : int = 0, $current_goroutine_ref : Go::Goroutine[] = undef) {
     
     if ($self->{main_goroutine}) {
       
@@ -133,6 +127,16 @@ class Go::Schedule {
       if ($current_goroutine_ref) {
         $current_goroutine_ref->[0] = $current_goroutine;
       }
+    }
+    
+  }
+  
+  private method run : void ($disable_current_goroutine : int = 0, $current_goroutine_ref : Go::Goroutine[] = undef) {
+    
+    my $called_from_main_thread = Thread::ID->eq(Thread::ThisThread->get_id, $self->{thread_id});
+    
+    unless ($called_from_main_thread) {
+      die "The schedule method in the Go::Schedule class must be called from the main thread.";
     }
     
     if ($self->{main_goroutine}) {
