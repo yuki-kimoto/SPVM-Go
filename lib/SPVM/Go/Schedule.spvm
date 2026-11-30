@@ -144,16 +144,6 @@ class Go::Schedule {
         $disable_goroutine_ref->[0] = $goroutine;
       }
       
-      Fn->defer([$self : ,] method : void () {
-        while (@{$self->{enabled_goroutines}}) {
-          $self->{enabled_goroutines}->shift;
-        }
-        
-        $self->{schedule_goroutine} = undef;
-        
-        $self->{current_goroutine} = undef;
-      });
-      
       my $process_next_goroutine_cb = [$self : ] method : void ($uv_idle : UV::Handle::Idle) {
         $self->process_next_goroutine;
         
@@ -170,6 +160,16 @@ class Go::Schedule {
       my $uv_idle = UV::Handle::Idle->new;
       $uv_loop->idle_init($uv_idle);
       $uv_idle->start($process_next_goroutine_cb);
+      
+      Fn->defer([$self : ,] method : void () {
+        while (@{$self->{enabled_goroutines}}) {
+          $self->{enabled_goroutines}->shift;
+        }
+        
+        $self->{schedule_goroutine} = undef;
+        
+        $self->{current_goroutine} = undef;
+      });
       
       $uv_loop->run(UV_C->UV_RUN_DEFAULT);
     }
