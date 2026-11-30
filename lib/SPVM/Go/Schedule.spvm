@@ -7,19 +7,14 @@ class Go::Schedule {
   allow Go::Channel;
   
   use Go::Goroutine;
-  use Go::Error::IOTimeout;
-  use Go::Time;
   use UV;
   use UV::Loop;
   use UV::Constant as UV_C;
   
-  use Format;
   use List;
   use QList;
   use Thread::ID;
   use Thread::ThisThread;
-  use Sys::IO;
-  use Sys::Signal::Constant as SIGNAL_C;
   use Go::Schedule::Callback::Finish;
   
   has enabled_goroutines : List of Go::Goroutine;
