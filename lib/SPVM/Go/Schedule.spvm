@@ -135,11 +135,13 @@ class Go::Schedule {
       Go::Goroutine->transfer($current_goroutine, $schedule_goroutine);
     }
     else {
+      my $goroutine = $self->{current_goroutine} = Go::Goroutine->new([$self : ,] method : void () {
+        $self->run;
+      });
+      $self->{enabled_goroutines}->push($goroutine);
+      
       if ($disable_goroutine_ref) {
-        my $goroutine = $self->{current_goroutine} = $disable_goroutine_ref->[0] = Go::Goroutine->new([$self : ,] method : void () {
-          $self->run;
-        });
-        $self->{enabled_goroutines}->push($goroutine);
+        $disable_goroutine_ref->[0] = $goroutine;
       }
       
       Fn->defer([$self : ,] method : void () {
