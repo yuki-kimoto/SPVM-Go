@@ -123,13 +123,8 @@ class Go::Schedule {
       if ($current_goroutine_ref) {
         $current_goroutine_ref->[0] = $current_goroutine;
       }
-      
-      my $main_goroutine = $self->{main_goroutine};
-      
-      Go::Goroutine->transfer($current_goroutine, $main_goroutine);
     }
     else {
-      
       my $current_goroutine = $self->{current_goroutine} = Go::Goroutine->new(method : void () {
         # Do nothing
       });
@@ -138,7 +133,16 @@ class Go::Schedule {
       if ($current_goroutine_ref) {
         $current_goroutine_ref->[0] = $current_goroutine;
       }
+    }
+    
+    if ($self->{main_goroutine}) {
+      my $current_goroutine = $self->{current_goroutine};
       
+      my $main_goroutine = $self->{main_goroutine};
+      
+      Go::Goroutine->transfer($current_goroutine, $main_goroutine);
+    }
+    else {
       my $process_next_goroutine_cb = [$self : ] method : void ($uv_idle : UV::Handle::Idle) {
         
         $self->process_next_goroutine;
