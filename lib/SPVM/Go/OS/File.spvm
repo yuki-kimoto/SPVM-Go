@@ -294,8 +294,7 @@ class Go::OS::File {
     $self->{finish_cb} = $finish_cb;
     
     my $write_req = UV::Request::Write->new;
-    my $write_cb = [$finish_cb : , $done_ref : , $write_req : , $length : ] method : void ($req : UV::Request::Write, $status : int) {
-      $req->set_write_cb(undef);
+    my $write_cb = [$finish_cb : , $done_ref : , $length : ] method : void ($req : UV::Request::Write, $status : int) {
       if ($done_ref->[0]) {
         return;
       }
