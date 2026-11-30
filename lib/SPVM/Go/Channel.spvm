@@ -259,8 +259,6 @@ class Go::Channel {
     my $uv_async = UV::Handle::Async->new;
     $wait->{uv_async} = $uv_async;
     
-    $schedule->prepare_current_goroutine;
-    
     my $disabled_current_goroutine = $schedule->disable_current_goroutine;
     
     my $async_cb = [$schedule : , $disabled_current_goroutine : , $wait : ,] method : void () {
