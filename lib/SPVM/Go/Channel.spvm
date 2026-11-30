@@ -259,24 +259,20 @@ class Go::Channel {
     my $uv_async = UV::Handle::Async->new;
     $wait->{uv_async} = $uv_async;
     
-    my $current_goroutine_ref = [(Go::Goroutine)undef];
+    my $disabled_current_goroutine = $schedule->disable_current_goroutine;
     
-    my $async_cb = [$schedule : , $current_goroutine_ref : , $wait : ,] method : void () {
-      
-      my $goroutine = $current_goroutine_ref->[0];
+    my $async_cb = [$schedule : , $disabled_current_goroutine : , $wait : ,] method : void () {
       
       my $uv_async = $wait->{uv_async};
       $wait->{uv_async} = undef;
       
       $uv_async->close;
       
-      $schedule->enable_goroutine($goroutine);
+      $schedule->enable_goroutine($disabled_current_goroutine);
     };
     
     $uv_loop->async_init($uv_async, $async_cb);
     
-    my $disable_current_goroutine = 1;
-    $schedule->disable_current_goroutine($current_goroutine_ref);
     $schedule->run;
   }
   
