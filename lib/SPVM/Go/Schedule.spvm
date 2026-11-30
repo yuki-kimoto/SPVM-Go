@@ -81,21 +81,14 @@ class Go::Schedule {
   
   private method process_next_goroutine : void () {
     
-    my $goroutines = $self->{enabled_goroutines};
+    my $enabled_goroutines = $self->{enabled_goroutines};
     
-    unless (@$goroutines > 0) {
-      return;
-    }
-    
-    my $goroutine = $goroutines->shift;
-    
-    if ($goroutine->{finished}) {
-    }
-    else {
-      if ($goroutine->{disabled}) {
-      }
-      else {
-        $goroutines->push($goroutine);
+    if (@$enabled_goroutines) {
+      my $goroutine = $enabled_goroutines->shift;
+      
+      my $do_process = !$goroutine->{finished} && !$goroutine->{disabled};
+      if ($do_process) {
+        $enabled_goroutines->push($goroutine);
         
         my $schedule_goroutine = $self->{schedule_goroutine};
         
