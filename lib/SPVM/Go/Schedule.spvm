@@ -5,7 +5,6 @@ class Go::Schedule {
   version_from Go;
   allow Go;
   allow Go::Channel;
-  allow Go::Select;
   
   use Go::Goroutine;
   use Go::Error::IOTimeout;
