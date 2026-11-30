@@ -154,17 +154,22 @@ class Go::Schedule {
       $uv_idle->start($process_next_goroutine_cb);
       
       Fn->defer([$self : ,] method : void () {
-        while (@{$self->{enabled_goroutines}}) {
-          $self->{enabled_goroutines}->shift;
-        }
-        
-        $self->{main_goroutine} = undef;
-        
-        $self->{current_goroutine} = undef;
+        $self->cleanup_goroutines;
       });
       
       $uv_loop->run(UV_C->UV_RUN_DEFAULT);
     }
+  }
+  
+  private method cleanup_goroutines : void () {
+    
+    $self->{enabled_goroutines} = QList->new(new Go::Goroutine[0]);
+    
+    $self->{disabled_goroutines_h} = Hash->new;
+    
+    $self->{main_goroutine} = undef;
+    
+    $self->{current_goroutine} = undef;
   }
   
 }
