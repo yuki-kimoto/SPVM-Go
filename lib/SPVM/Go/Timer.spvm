@@ -53,7 +53,6 @@ class Go::Timer {
       $ch->write($now);
       $ch->close;
       $uv_timer->close;
-      $uv_timer->set_timer_cb(undef);
     };
     weaken $timer_cb->{self};
     
