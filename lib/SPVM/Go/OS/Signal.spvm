@@ -30,15 +30,7 @@ class Go::OS::Signal {
       $notified_channels_h->delete("$signal");
     }
     
-    my $go = $Go::GO;
-    unless ($go) {
-      die "Go is not initialized.";
-    }
-    my $schedule = $go->{schedule};
-    unless ($schedule) {
-      die "Go schedule is not initialized.";
-    }
-    my $uv_loop = $schedule->{uv_loop};
+    my $uv_loop = Go->uv_loop;
     unless ($uv_loop) {
       die "UV loop is not initialized.";
     }
@@ -84,15 +76,7 @@ class Go::OS::Signal {
       List->new_ref($notified_channels_h->{"$signal"})->push($channel);
     }
     
-    my $go = $Go::GO;
-    unless ($go) {
-      die "Go is not initialized.";
-    }
-    my $schedule = $go->{schedule};
-    unless ($schedule) {
-      die "Go schedule is not initialized.";
-    }
-    my $uv_loop = $schedule->{uv_loop};
+    my $uv_loop = Go->uv_loop;
     unless ($uv_loop) {
       die "UV loop is not initialized.";
     }
