@@ -129,8 +129,9 @@ class Go::Schedule {
       Go::Goroutine->transfer($current_goroutine, $main_goroutine);
     }
     else {
-      my $current_goroutine = $self->{current_goroutine} = Go::Goroutine->new([$self : ,] method : void () {
-        $self->run;
+      
+      my $current_goroutine = $self->{current_goroutine} = Go::Goroutine->new(method : void () {
+        # Do nothing
       });
       $self->{enabled_goroutines}->push($current_goroutine);
       
@@ -139,6 +140,7 @@ class Go::Schedule {
       }
       
       my $process_next_goroutine_cb = [$self : ] method : void ($uv_idle : UV::Handle::Idle) {
+        
         $self->process_next_goroutine;
         
         unless ($self->has_goroutines) {
