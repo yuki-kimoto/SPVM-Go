@@ -47,7 +47,8 @@ class Go {
     
     my $schedule = $GO->{schedule};
     
-    $schedule->run;
+    my $disable_current_goroutine = 0;
+    $schedule->run($disable_current_goroutine);
   }
   
   static method make : Go::Channel ($capacity : int = 0) {
