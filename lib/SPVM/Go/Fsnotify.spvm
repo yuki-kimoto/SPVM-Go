@@ -24,15 +24,7 @@ class Go::Fsnotify {
   static method new : Go::Fsnotify () {
     my $self = new Go::Fsnotify;
     
-    my $go = $Go::GO;
-    unless ($go) {
-      die "Go is not initialized.";
-    }
-    my $schedule = $go->{schedule};
-    unless ($schedule) {
-      die "Go schedule is not initialized.";
-    }
-    my $uv_loop = $schedule->{uv_loop};
+    my $uv_loop = Go->uv_loop;
     unless ($uv_loop) {
       die "UV loop is not initialized.";
     }
@@ -54,9 +46,7 @@ class Go::Fsnotify {
       return;
     }
     
-    my $go = $Go::GO;
-    my $schedule = $go->{schedule};
-    my $uv_loop = $schedule->{uv_loop};
+    my $uv_loop = Go->uv_loop;
     
     my $fs_event = UV::Handle::FsEvent->new;
     $uv_loop->fs_event_init($fs_event);
