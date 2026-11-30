@@ -27,11 +27,11 @@ class Go::Schedule {
   use Sys::Signal::Constant as SIGNAL_C;
   use Go::Schedule::Callback::Finish;
   
-  has goroutines : List of Go::Goroutine;
-  
-  has current_goroutine : Go::Goroutine;
+  has enable_goroutines : List of Go::Goroutine;
   
   has disabled_goroutines_h : Hash of Go::Goroutine;
+  
+  has current_goroutine : Go::Goroutine;
   
   has schedule_goroutine : Go::Goroutine;
   
@@ -50,7 +50,7 @@ class Go::Schedule {
     
     my $goroutines = QList->new(new Go::Goroutine[0]);
     
-    $self->{goroutines} = $goroutines;
+    $self->{enable_goroutines} = $goroutines;
     
     $self->{thread_id} = Thread::ThisThread->get_id;
     
@@ -70,18 +70,18 @@ class Go::Schedule {
     
     my $goroutine = Go::Goroutine->new($task, undef, $caller_info);
     
-    $self->{goroutines}->push($goroutine);
+    $self->{enable_goroutines}->push($goroutine);
   }
   
   private method enable_goroutine : void ($goroutine : Go::Goroutine) {
     $goroutine->{disabled} = 0;
     $self->{disabled_goroutines_h}->delete(Fn->to_address($goroutine));
-    $self->{goroutines}->push($goroutine);
+    $self->{enable_goroutines}->push($goroutine);
   }
   
   private method process_next_goroutine : void () {
     
-    my $goroutines = $self->{goroutines};
+    my $goroutines = $self->{enable_goroutines};
     
     unless (@$goroutines > 0) {
       return;
@@ -131,7 +131,7 @@ class Go::Schedule {
   }
   
   private method loop_alive : int () {
-    my $goroutines = $self->{goroutines};
+    my $goroutines = $self->{enable_goroutines};
     
     my $all_goroutines_length
       = $goroutines->length
@@ -167,12 +167,12 @@ class Go::Schedule {
         my $goroutine = $self->{current_goroutine} = $disable_goroutine_ref->[0] = Go::Goroutine->new([$self : , $caller_info : ] method : void () {
           $self->schedule(undef, $caller_info);
         }, undef, $caller_info);
-        $self->{goroutines}->push($goroutine);
+        $self->{enable_goroutines}->push($goroutine);
       }
       
       Fn->defer([$self : ,] method : void () {
-        while (@{$self->{goroutines}}) {
-          $self->{goroutines}->shift;
+        while (@{$self->{enable_goroutines}}) {
+          $self->{enable_goroutines}->shift;
         }
         
         $self->{schedule_goroutine} = undef;
