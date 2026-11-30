@@ -277,7 +277,7 @@ class Go::Channel {
     
     my $disable_current_goroutine = 1;
     $schedule->disable_current_goroutine($disable_current_goroutine, $current_goroutine_ref);
-    $schedule->run($disable_current_goroutine, $current_goroutine_ref);
+    $schedule->run;
   }
   
 }

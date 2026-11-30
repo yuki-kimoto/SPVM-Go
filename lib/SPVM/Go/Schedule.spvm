@@ -131,7 +131,7 @@ class Go::Schedule {
     
   }
   
-  private method run : void ($disable_current_goroutine : int = 0, $current_goroutine_ref : Go::Goroutine[] = undef) {
+  private method run : void () {
     
     my $called_from_main_thread = Thread::ID->eq(Thread::ThisThread->get_id, $self->{thread_id});
     
