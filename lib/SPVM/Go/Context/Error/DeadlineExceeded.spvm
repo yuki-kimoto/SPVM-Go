@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Yuki Kimoto
 # MIT License
 
-class Go::Context::Error::DeadlineExceeded extends Go::Error::IOTimeout {
+class Go::Context::Error::DeadlineExceeded extends Go::Context::Error {
   version_from Go;
 }

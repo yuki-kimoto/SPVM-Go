@@ -1,18 +1,16 @@
 package SPVM::Go::Context::Error::Canceled;
 
-
-
 1;
 
 =encoding utf8
 
 =head1 Name
 
-SPVM::Go::Context::Error::Canceled - Short Description
+Go::Context::Error::Canceled in L<SPVM> - Context Canceled Error
 
 =head1 Description
 
-Go::Context::Error::Canceled class in L<SPVM> has methods to do someting.
+L<Go::Context::Error::Canceled|SPVM::Go::Context::Error::Canceled> class in L<SPVM> represents an error indicating that a context was canceled.
 
 =head1 Usage
 
@@ -20,52 +18,26 @@ Go::Context::Error::Canceled class in L<SPVM> has methods to do someting.
 
 =head1 Details
 
-
+This class extends L<Go::Context::Error|SPVM::Go::Context::Error> and is used when a context operation is canceled.
 
 =head1 Super Class
 
-
-
-=head1 Interfaces
-
-
-
-=head1 Enumerations
-
-
-
-=head1 Fields
-
-
-
-=head1 Class Methods
-
-
-
-=head1 Instance Methods
-
-
-
-=head1 Well Known Child Classes
-
-
+L<Go::Context::Error|SPVM::Go::Context::Error>
 
 =head1 See Also
 
+=over 2
 
+=item * L<Go::Context|SPVM::Go::Context>
 
+=item * L<Go::Context::Error::DeadlineExceeded|SPVM::Go::Context::Error::DeadlineExceeded>
 
-=head1 Repository
+=item * L<Go|SPVM::Go>
 
-
-
-=head1 Author
-
-Yuki Kimoto C<kimoto.yuki@gmail.com>
+=back
 
 =head1 Copyright & License
 
 Copyright (c) 2026 Yuki Kimoto
 
 MIT License
-

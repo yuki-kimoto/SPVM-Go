@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Yuki Kimoto
 # MIT License
 
-class Go::Context::Error::Canceled extends Error {
+class Go::Context::Error::Canceled extends Go::Context::Error {
   version_from Go;
 }

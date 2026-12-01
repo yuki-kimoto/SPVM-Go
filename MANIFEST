@@ -22,6 +22,8 @@ lib/SPVM/Go/Context/CancelCallback.pm
 lib/SPVM/Go/Context/CancelCallback.spvm
 lib/SPVM/Go/Context/Derived.pm
 lib/SPVM/Go/Context/Derived.spvm
+lib/SPVM/Go/Context/Error.pm
+lib/SPVM/Go/Context/Error.spvm
 lib/SPVM/Go/Context/Error/Canceled.pm
 lib/SPVM/Go/Context/Error/Canceled.spvm
 lib/SPVM/Go/Context/Error/DeadlineExceeded.pm
