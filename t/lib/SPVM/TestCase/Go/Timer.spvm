@@ -33,6 +33,31 @@ class TestCase::Go::Timer {
       }
     }
     
+    # Sleep with duration
+    {
+      my $start = Go::Time->now;
+      my $duration = Go::Duration_1l->new_from_sec(0.05);
+      Go->sleep($duration);
+      my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
+      
+      unless ($elapsed_nsec >= 30_000_000L) {
+        diag;
+        return 0;
+      }
+    }
+    
+    # Sleep with seconds
+    {
+      my $start = Go::Time->now;
+      Go->sleep_sec(0.05);
+      my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
+      
+      unless ($elapsed_nsec >= 30_000_000L) {
+        diag;
+        return 0;
+      }
+    }
+    
     return 1;
   }
   
@@ -42,7 +67,7 @@ class TestCase::Go::Timer {
     {
       my $start = Go::Time->now;
       my $duration = Go::Duration_1l->new_from_sec(0.05);
-      my $timer = Go::Timer->new_timer($duration);
+      my $timer = Go->new_timer($duration);
       
       my $ok = 0;
       my $val = $timer->c->read(\$ok);
@@ -103,7 +128,7 @@ class TestCase::Go::Timer {
     
     # Cancel timer via stop with seconds
     {
-      my $timer = Go::Timer->new_timer_sec(10);
+      my $timer = Go->new_timer_sec(10);
       
       $timer->stop;
       

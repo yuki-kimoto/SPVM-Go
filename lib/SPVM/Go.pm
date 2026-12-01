@@ -378,11 +378,37 @@ C<static method todo : L<Go::Context|SPVM::Go::Context> ();>
 
 Returns a non-nil, empty L<Go::Context|SPVM::Go::Context> to be used when it is unclear which context to use or it is yet to be available, acting as a shortcut for C<Go::Context->todo>.
 
-=head2 ENV_DEBUG
+=head2 sleep
 
-C<static method ENV_DEBUG : int ();>
+C<static method sleep : void ($duration : L<Go::Duration_1l|SPVM::Go::Duration_1l>);>
 
-Casts the value of L</"SPVM_GO_DEBUG> environment variable to int type and returns it.
+Sleeps for the duration $duration.
+
+This is simply the same as L<Go::Timer#sleep|SPVM::Go::Timer/sleep> method.
+
+=head2 sleep_sec
+
+C<static method sleep_sec : void ($seconds : double);>
+
+Same as L</"sleep">, but sleeps for the seconds $seconds.
+
+This is simply the same as L<Go::Timer#sleep_sec|SPVM::Go::Timer/sleep_sec> method.
+
+=head2 new_timer
+
+C<static method new_timer : L<Go::Timer|SPVM::Go::Timer> ($duration : L<Go::Duration_1l|SPVM::Go::Duration_1l>);>
+
+Creates a new L<Go::Timer|SPVM::Go::Timer> object given the duration $duration.
+
+This is simply the same as L<Go::Timer#new_timer|SPVM::Go::Timer/new_timer> method.
+
+=head2 new_timer_sec
+
+C<static method new_timer_sec : L<Go::Timer|SPVM::Go::Timer> ($seconds : double);>
+
+Same as L</"new_timer">, but creates a timer given the seconds $seconds.
+
+This is simply the same as L<Go::Timer#new_timer_sec|SPVM::Go::Timer/new_timer_sec> method.
 
 =head1 Modules
 

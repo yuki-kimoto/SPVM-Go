@@ -10,6 +10,7 @@ class Go {
   use Go::Select;
   use Go::Sync::WaitGroup;
   use Go::OS::Exec::Cmd;
+  use Go::Timer;
   
   use UV::Constant as UV_C;
   
@@ -21,6 +22,7 @@ class Go {
     $SCHEDULE = Go::Schedule->new;
   }
   
+  # Class Methods
   static method schedule : Go::Schedule () {
     return $SCHEDULE;
   }
@@ -297,6 +299,26 @@ class Go {
     if ($uv_pipe_finish_cb) {
       $uv_pipe_finish_cb->();
     }
+  }
+  
+  static method sleep : void ($duration : Go::Duration_1l) {
+    
+    Go::Timer->sleep($duration);
+  }
+  
+  static method sleep_sec : void ($seconds : double) {
+    
+    Go::Timer->sleep_sec($seconds);
+  }
+  
+  static method new_timer : Go::Timer ($duration : Go::Duration_1l) {
+    
+    return Go::Timer->new_timer($duration);
+  }
+  
+  static method new_timer_sec : Go::Timer ($seconds : double) {
+    
+    return Go::Timer->new_timer_sec($seconds);
   }
   
 }
