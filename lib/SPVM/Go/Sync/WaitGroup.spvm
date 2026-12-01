@@ -96,15 +96,12 @@ class Go::Sync::WaitGroup {
     my $uv_async = UV::Handle::Async->new;
     $self->{uv_async} = $uv_async;
     
-    my $async_cb = [$self : , $uv_async : , $schedule : , $disabled_current_goroutine : ,] method : void () {
+    my $async_cb = [$self : , $schedule : , $disabled_current_goroutine : ,] method : void ($uv_async : UV::Handle::Async) {
       
       $uv_async->close;
       
-      $self->{uv_async} = undef;
-      
       $schedule->enable_goroutine($disabled_current_goroutine);
     };
-    weaken $async_cb->{uv_async};
     
     $uv_loop->async_init($uv_async, $async_cb);
     
