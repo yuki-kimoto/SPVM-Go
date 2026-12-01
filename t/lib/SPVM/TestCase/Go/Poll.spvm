@@ -12,7 +12,7 @@ class TestCase::Go::Poll {
   use Errno;
   use StringList;
   use Sys::Socket::Errno;
-  use Go::Error::IOTimeout;
+  use Go::Context::Error;
   use Fn;
   use Array;
   use StringBuffer;
@@ -117,7 +117,7 @@ class TestCase::Go::Poll {
       eval { Go->gosched_poll_read(Go->bg->with_timeout_sec(0.25)->context, $fd1); };
       
       if ($@) {
-        if (eval_error_id isa_error Go::Error::IOTimeout) {
+        if (eval_error_id isa_error Go::Context::Error) {
           $results->[0] = 1;
         }
         $@ = undef;

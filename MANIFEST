@@ -32,8 +32,6 @@ lib/SPVM/Go/Context/Value.pm
 lib/SPVM/Go/Context/Value.spvm
 lib/SPVM/Go/Duration_1l.pm
 lib/SPVM/Go/Duration_1l.spvm
-lib/SPVM/Go/Error/IOTimeout.pm
-lib/SPVM/Go/Error/IOTimeout.spvm
 lib/SPVM/Go/Fsnotify.pm
 lib/SPVM/Go/Fsnotify.spvm
 lib/SPVM/Go/Fsnotify/Event.pm

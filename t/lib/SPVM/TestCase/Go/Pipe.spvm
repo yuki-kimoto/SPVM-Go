@@ -232,7 +232,7 @@ class TestCase::Go::Pipe {
         
         eval { Go->gosched_pipe_read(Go->bg->with_timeout_sec($timeout_sec)->context, $read_fh, $read_buffer, $read_buffer_length, $read_buffer_offset); }
         
-        unless ($@ isa Go::Error::IOTimeout) {
+        unless ($@ isa Go::Context::Error) {
           return 0;
         }
         
@@ -363,7 +363,7 @@ class TestCase::Go::Pipe {
         
         eval { $file2->read(Go->bg->with_timeout_sec($timeout_sec)->context, $read_buffer, $read_buffer_length, $read_buffer_offset); }
         
-        unless ($@ isa Go::Error::IOTimeout) {
+        unless ($@ isa Go::Context::Error) {
           $file1->close;
           $file2->close;
           Sys::Socket->close($fd1);

@@ -272,8 +272,6 @@ This is simply the same as L<Go::Timer#new_timer_sec|SPVM::Go::Timer/new_timer_s
 
 =item * L<Go::Fsnotify::Event|SPVM::Go::Fsnotify::Event>
 
-=item * L<Go::Error::IOTimeout|SPVM::Go::Error::IOTimeout>
-
 =item * L<Go::Schedule|SPVM::Go::Schedule>
 
 =item * L<Go::Schedule::Callback::Finish|SPVM::Go::Schedule::Callback::Finish>
