@@ -1,3 +1,7 @@
+0.061 2026-12-01
+  [Incompatible Changes]
+    * Remove Go::Error::IOTimeout class.
+    
 0.060 2026-12-01
   [New Features]
     * Add Go::Context::Error class and Go::Context::Error::Canceled and Go::Context::Error::DeadlineExceeded classes extending it.
