@@ -6,6 +6,7 @@ class TestCase::Go::Fsnotify {
   use Fn;
   use Sys;
   use Sys::IO::FileStream;
+  use Go::Timer;
   
   static method basic : int ($temp_dir : string) {
     

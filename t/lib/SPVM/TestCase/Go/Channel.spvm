@@ -1,5 +1,6 @@
 class TestCase::Go::Channel {
   use Go;
+  use Go::Timer;
   
   our $RESULT : IntList;
   

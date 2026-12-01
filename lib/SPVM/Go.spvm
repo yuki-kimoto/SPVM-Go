@@ -4,17 +4,16 @@
 class Go {
   version "0.059";
   
-  use Go::Channel;
   use Go::Schedule;
-  use Callback;
-  use Go::Select;
-  use Go::Duration_1l;
   use Go::Context;
+  use Go::Channel;
+  use Go::Select;
   use Go::Sync::WaitGroup;
   use Go::OS::Exec::Cmd;
+  
   use UV::Constant as UV_C;
-  use Go::Timer;
-  use Go::OS::Poll;
+  
+  use Callback;
   
   our $SCHEDULE : ro Go::Schedule;
   

@@ -3,6 +3,7 @@ class TestCase::Go {
   use Sys;
   use Point;
   use Thread;
+  use Go::Timer;
   
   our $RESULT : IntList;
   

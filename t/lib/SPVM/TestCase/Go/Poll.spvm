@@ -16,9 +16,10 @@ class TestCase::Go::Poll {
   use Fn;
   use Array;
   use StringBuffer;
-
+  use Go::Timer;
+  
   our $RESULTS : StringList[];
-
+  
   static method basic : int () {
     
     $RESULTS = new StringList[2];
