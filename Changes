@@ -1,3 +1,16 @@
+0.060 2026-12-01
+  [New Features]
+    * Add Go::Context::Error class and Go::Context::Error::Canceled and Go::Context::Error::DeadlineExceeded classes extending it.
+    * Add Go#schedule method.
+    * Add Go::Schedule#go method.
+    * Restore sleep, sleep_sec, new_timer, and new_timer_sec methods to Go.
+    * Make Go::Schedule#uv_loop, enable_goroutine, disable_current_goroutine, run methods public.
+  [Internal Changes]
+    * Implement Go::Sync::WaitGroup using UV async and send.
+    * Refactor Go::Schedule goroutine disabling, cleanup, and execution flow.
+    * Replace $GO class variable with $SCHEDULE class variable in Go.
+    * Remove Go::Schedule::Callback::Finish class.
+    
 0.059 2026-11-30
   [Internal Changes]
     * Require SPVM::UV 0.011.
