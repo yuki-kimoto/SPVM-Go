@@ -22,6 +22,10 @@ class Go {
   
   has schedule : Go::Schedule;
   
+  static method schedule : Go::Schedule () {
+    return $GO->{schedule};
+  }
+  
   INIT {
     my $go = new Go;
     
