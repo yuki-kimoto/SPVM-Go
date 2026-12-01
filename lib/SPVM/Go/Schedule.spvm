@@ -65,12 +65,7 @@ class Go::Schedule {
   
   method disable_current_goroutine : Go::Goroutine () {
     
-    unless ($self->{current_goroutine}) {
-      $self->{current_goroutine} = Go::Goroutine->new(method : void () {
-        # Do nothing
-      });
-      $self->{enabled_goroutines}->push($self->{current_goroutine});
-    }
+    $self->prepare_current_goroutine;
     
     my $current_goroutine = $self->{current_goroutine};
     my $goroutine_address = Fn->to_address($current_goroutine);
@@ -178,6 +173,16 @@ class Go::Schedule {
     $self->{main_goroutine} = undef;
     
     $self->{current_goroutine} = undef;
+  }
+  
+  private method prepare_current_goroutine : void () {
+    
+    unless ($self->{current_goroutine}) {
+      $self->{current_goroutine} = Go::Goroutine->new(method : void () {
+        # Do nothing
+      });
+      $self->{enabled_goroutines}->push($self->{current_goroutine});
+    }
   }
   
 }
