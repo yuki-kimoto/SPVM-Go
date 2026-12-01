@@ -4,21 +4,18 @@
 class Go::Sync::WaitGroup {
   version_from Go;
   use Go;
+  use Go::Schedule;
   use Sync::Mutex;
   use Fn;
-  use Sys;
-  
-  use UV::Handle::Pipe;
-  use UV::Constant as UV_C;
-  use UV::Request::Write;
+  use UV::Handle::Async;
   
   has count : int;
   
   has mutex : Sync::Mutex;
   
-  has read_fd : int;
+  has schedule : Go::Schedule;
   
-  has write_fd : int;
+  has uv_async : UV::Handle::Async;
   
   # Class Methods
   static method new : Go::Sync::WaitGroup () {
@@ -27,12 +24,7 @@ class Go::Sync::WaitGroup {
     
     $self->{mutex} = Sync::Mutex->new;
     
-    my $read_fd = 0;
-    my $write_fd = 0;
-    Sys->pipepair(\$read_fd, \$write_fd, 1);
-    
-    $self->{read_fd} = $read_fd;
-    $self->{write_fd} = $write_fd;
+    $self->{schedule} = $Go::GO->{schedule};
     
     return $self;
   }
@@ -51,7 +43,7 @@ class Go::Sync::WaitGroup {
     my $count = $self->{count};
     
     $count += $delta;
-      
+    
     my $count_is_negative = $count < 0;
     
     if ($count_is_negative) {
@@ -80,24 +72,43 @@ class Go::Sync::WaitGroup {
     
     $self->{count} = $count;
     
-    # Notify waiter via pipe on non-Windows platforms
     if ($count == 0) {
-      my $write_fd = $self->{write_fd};
-      my $buf = "1";
-      Sys->syswrite_pipe($write_fd, $buf, 1);
+      my $uv_async = $self->{uv_async};
+      if ($uv_async) {
+        $self->{uv_async} = undef;
+        $uv_async->send;
+      }
     }
   }
   
   method wait : void () {
+    
     if ($self->{count} == 0) {
       return;
     }
     
-    my $read_fd = $self->{read_fd};
+    my $uv_loop = Go->uv_loop;
     
-    my $buf = new_string_len(1);
+    my $schedule = $self->{schedule};
     
-    Go->gosched_pipe_read(Go->bg, $read_fd, $buf, 1);
+    my $disabled_current_goroutine = $schedule->disable_current_goroutine;
+    
+    my $uv_async = UV::Handle::Async->new;
+    $self->{uv_async} = $uv_async;
+    
+    my $async_cb = [$self : , $uv_async : , $schedule : , $disabled_current_goroutine : ,] method : void () {
+      
+      $uv_async->close;
+      
+      $self->{uv_async} = undef;
+      
+      $schedule->enable_goroutine($disabled_current_goroutine);
+    };
+    weaken $async_cb->{uv_async};
+    
+    $uv_loop->async_init($uv_async, $async_cb);
+    
+    $schedule->run;
   }
   
 }

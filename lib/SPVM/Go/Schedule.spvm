@@ -5,6 +5,7 @@ class Go::Schedule {
   version_from Go;
   allow Go;
   allow Go::Channel;
+  allow Go::Sync::WaitGroup;
   
   use Go::Goroutine;
   use UV;
