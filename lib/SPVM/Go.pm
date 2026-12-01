@@ -448,6 +448,8 @@ This is simply the same as L<Go::Timer#new_timer_sec|SPVM::Go::Timer/new_timer_s
 
 =item * L<Go::Context::Derived|SPVM::Go::Context::Derived>
 
+=item * L<Go::Context::Error|SPVM::Go::Context::Error>
+
 =item * L<Go::Context::Error::Canceled|SPVM::Go::Context::Error::Canceled>
 
 =item * L<Go::Context::Error::DeadlineExceeded|SPVM::Go::Context::Error::DeadlineExceeded>
