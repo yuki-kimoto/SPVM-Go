@@ -16,22 +16,18 @@ class Go {
   use Go::Timer;
   use Go::OS::Poll;
   
-  our $GO : Go;
-  
-  has schedule : Go::Schedule;
-  
-  static method schedule : Go::Schedule () {
-    return $GO->{schedule};
-  }
+  our $SCHEDULE : ro Go::Schedule;
   
   INIT {
-    my $go = new Go;
-    
-    my $schedule = Go::Schedule->new;
-    
-    $go->{schedule} = $schedule;
-    
-    $GO = $go;
+    $SCHEDULE = Go::Schedule->new;
+  }
+  
+  static method schedule : Go::Schedule () {
+    return $SCHEDULE;
+  }
+  
+  static method uv_loop : UV::Loop () {
+    return Go->schedule->uv_loop;
   }
   
   static method go : void ($task : Callback) {
@@ -89,10 +85,6 @@ class Go {
     my $cmd = Go::OS::Exec->command($context, $command);
     
     return $cmd;
-  }
-  
-  static method uv_loop : UV::Loop () {
-    return Go->schedule->uv_loop;
   }
   
   # Deprecated
