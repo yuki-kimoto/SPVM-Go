@@ -83,6 +83,8 @@ class Go::Schedule {
       die "The schedule method in the Go::Schedule class must be called from the main thread.";
     }
     
+    $self->prepare_current_goroutine;
+    
     if ($self->{main_goroutine}) {
       my $current_goroutine = $self->{current_goroutine};
       
