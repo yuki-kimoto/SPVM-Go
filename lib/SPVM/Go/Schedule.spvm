@@ -29,9 +29,11 @@ class Go::Schedule {
   
   has thread_id : Thread::ID;
   
-  has uv_poll_finish_cbs_h : Hash of Go::Schedule::Callback::Finish;
+  # Deprecated
+  has uv_poll_finish_cbs_h : ro Hash of Go::Schedule::Callback::Finish;
   
-  has uv_pipe_finish_cbs_h : Hash of Go::Schedule::Callback::Finish;
+  # Depracated
+  has uv_pipe_finish_cbs_h : ro Hash of Go::Schedule::Callback::Finish;
   
   # Class Methods
   private static method new : Go::Schedule () {

@@ -134,7 +134,7 @@ class Go {
       }
     };
     
-    $schedule->{uv_poll_finish_cbs_h}{"$fd"} = $finish_cb;
+    $schedule->uv_poll_finish_cbs_h->{"$fd"} = $finish_cb;
     
     my $status_ref = [(int)0];
     my $events = $is_read ? UV_C->UV_READABLE : UV_C->UV_WRITABLE;
@@ -173,7 +173,7 @@ class Go {
   static method gosched_poll_cancel : void ($fd : int) {
     
     my $schedule = Go->schedule;
-    my $uv_poll_finish_cb = $schedule->{uv_poll_finish_cbs_h}{"$fd"};
+    my $uv_poll_finish_cb = $schedule->uv_poll_finish_cbs_h->{"$fd"};
     
     if ($uv_poll_finish_cb) {
       $uv_poll_finish_cb->();
@@ -230,7 +230,7 @@ class Go {
       }
     };
     
-    $schedule->{uv_pipe_finish_cbs_h}{"$fd"} = $finish_cb;
+    $schedule->uv_pipe_finish_cbs_h->{"$fd"} = $finish_cb;
     
     if ($is_read) {
       my $read_cb = [$ret_length_ref : , $error_id_ref : , $exception_ref : , $finish_cb : ] method : void ($uv_stream : UV::Handle::Stream, $nread : int, $buf : string) {
@@ -301,7 +301,7 @@ class Go {
   static method gosched_pipe_cancel : void ($fd : int) {
     
     my $schedule = Go->schedule;
-    my $uv_pipe_finish_cb = $schedule->{uv_pipe_finish_cbs_h}{"$fd"};
+    my $uv_pipe_finish_cb = $schedule->uv_pipe_finish_cbs_h->{"$fd"};
     
     if ($uv_pipe_finish_cb) {
       $uv_pipe_finish_cb->();
