@@ -416,7 +416,11 @@ This is simply the same as L<Go::Timer#new_timer_sec|SPVM::Go::Timer/new_timer_s
 
 =item * L<Go::Channel|SPVM::Go::Channel>
 
+=item * L<Go::Channel::Wait|SPVM::Go::Channel::Wait>
+
 =item * L<Go::Select|SPVM::Go::Select>
+
+=item * L<Go::Select::Case|SPVM::Go::Select::Case>
 
 =item * L<Go::Select::Result|SPVM::Go::Select::Result>
 
@@ -424,13 +428,39 @@ This is simply the same as L<Go::Timer#new_timer_sec|SPVM::Go::Timer/new_timer_s
 
 =item * L<Go::OS::Signal|SPVM::Go::OS::Signal>
 
+=item * L<Go::OS::File|SPVM::Go::OS::File>
+
+=item * L<Go::OS::Exec|SPVM::Go::OS::Exec>
+
+=item * L<Go::OS::Exec::Cmd|SPVM::Go::OS::Exec::Cmd>
+
+=item * L<Go::OS::Poll|SPVM::Go::OS::Poll>
+
 =item * L<Go::Time|SPVM::Go::Time>
 
 =item * L<Go::Duration_1l|SPVM::Go::Duration_1l>
 
 =item * L<Go::Context|SPVM::Go::Context>
 
+=item * L<Go::Context::CancelCallback|SPVM::Go::Context::CancelCallback>
+
+=item * L<Go::Context::Value|SPVM::Go::Context::Value>
+
+=item * L<Go::Context::Derived|SPVM::Go::Context::Derived>
+
+=item * L<Go::Context::Error::Canceled|SPVM::Go::Context::Error::Canceled>
+
+=item * L<Go::Context::Error::DeadlineExceeded|SPVM::Go::Context::Error::DeadlineExceeded>
+
+=item * L<Go::Goroutine|SPVM::Go::Goroutine>
+
 =item * L<Go::Timer|SPVM::Go::Timer>
+
+=item * L<Go::Fsnotify|SPVM::Go::Fsnotify>
+
+=item * L<Go::Fsnotify::Event|SPVM::Go::Fsnotify::Event>
+
+=item * L<Go::Schedule|SPVM::Go::Schedule>
 
 =back
 

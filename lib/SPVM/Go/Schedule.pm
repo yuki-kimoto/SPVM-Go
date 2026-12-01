@@ -1,24 +1,61 @@
 package SPVM::Go::Schedule;
 
-
-
 1;
 
 =head1 Name
 
-SPVM::Go::Schedule - Scheduling Goroutines
+SPVM::Go::Schedule - Goroutine Scheduler
 
 =head1 Description
 
-The Go::Schedule class in L<SPVM> has methods to schedule goroutines.
+Go::Schedule class in L<SPVM> is a goroutine scheduler.
 
 =head1 Usage
 
-  use Go::Schedule;
+  my $schedule = Go->schedule;
+  
+  $shcedule->run;
+
+=head1 Fields
+
+=head2 uv_loop
+
+C<has uv_loop : ro L<UV::Loop|SPVM::UV::Loop>;>
+
+An event loop.
+
+=head1 Instance Methods
+
+=head2 enable_goroutine
+
+C<method enable_goroutine : void ($goroutine : L<Go::Goroutine|SPVM::Go::Goroutine>);>
+
+Enables $goroutine, removes it from C<disabled_goroutines_h>, and pushes it to C<enabled_goroutines>.
+
+=head2 disable_current_goroutine
+
+C<method disable_current_goroutine : L<Go::Goroutine|SPVM::Go::Goroutine> ();>
+
+Disables the current goroutine and returns it. If C<current_goroutine> is not set, creates a no-op goroutine and adds it to C<enabled_goroutines> first.
+
+=head2 run
+
+C<method run : void ();>
+
+Transfers control back to C<main_goroutine> if already running, or starts the event loop and schedules goroutines.
+
+Exceptions:
+
+This method must be called from the main thread. Otherwise an exception is thrown.
+
+=head2 go
+
+C<method go : void ($task : L<Callback|SPVM::Callback>, $caller_info : L<CallerInfo|SPVM::CallerInfo>);>
+
+Schedules a goroutine with $task and $caller_info.
 
 =head1 Copyright & License
 
 Copyright (c) 2023 Yuki Kimoto
 
 MIT License
-
