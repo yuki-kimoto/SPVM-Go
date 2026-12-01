@@ -105,7 +105,6 @@ class Go::Timer {
     if ($uv_timer) {
       $uv_timer->stop;
       $uv_timer->close;
-      Go->gosched;
       $self->{uv_timer} = undef;
     }
     

@@ -1,3 +1,7 @@
+0.063 2026-12-01
+  [Incompatible Changes]
+    * Remove Go->gosched after UV handle close.
+    
 0.062 2026-12-01
   [Internal Changes]
     * Prepare current goroutine in schedule run.

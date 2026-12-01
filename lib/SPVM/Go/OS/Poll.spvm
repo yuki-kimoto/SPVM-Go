@@ -86,7 +86,6 @@ class Go::OS::Poll {
     my $uv_poll = $self->{uv_poll};
     $uv_poll->stop;
     $uv_poll->close;
-    Go->gosched;
     $self->{uv_poll} = undef;
   }
   

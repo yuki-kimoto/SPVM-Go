@@ -58,6 +58,8 @@ class TestCase::Go::Timer {
       }
     }
     
+    Go->gosched;
+    
     return 1;
   }
   
@@ -139,6 +141,8 @@ class TestCase::Go::Timer {
         return 0;
       }
     }
+    
+    Go->gosched;
     
     return 1;
   }

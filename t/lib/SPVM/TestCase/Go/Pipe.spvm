@@ -202,6 +202,8 @@ class TestCase::Go::Pipe {
       
     }
     
+    Go->gosched;
+    
     return 1;
   }
   
@@ -240,6 +242,8 @@ class TestCase::Go::Pipe {
       
     }
     
+    Go->gosched;
+    
     return 1;
   }
   
@@ -266,6 +270,8 @@ class TestCase::Go::Pipe {
     
     # Check doing nothing
     Go->gosched_pipe_cancel($socket_fd1);
+    
+    Go->gosched;
     
     return 1;
   }
@@ -328,6 +334,8 @@ class TestCase::Go::Pipe {
       Sys::Socket->close($fd2);
     }
     
+    Go->gosched;
+    
     return 1;
   }
   
@@ -377,6 +385,8 @@ class TestCase::Go::Pipe {
       Sys::Socket->close($fd1);
       Sys::Socket->close($fd2);
     }
+    
+    Go->gosched;
     
     return 1;
   }
