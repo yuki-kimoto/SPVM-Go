@@ -120,6 +120,13 @@ class Go::Schedule {
     }
   }
   
+  method go : void ($task : Callback, $caller_info : CallerInfo) {
+    
+    my $schedule = Go->schedule;
+    
+    $schedule->add_task($task, $caller_info);
+  }
+  
   private method add_task : void ($task : Callback, $caller_info : CallerInfo) {
     
     my $goroutine = Go::Goroutine->new($task, undef, $caller_info);

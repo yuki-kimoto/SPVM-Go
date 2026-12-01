@@ -40,7 +40,7 @@ class Go {
     
     my $caller_info = caller;
     
-    $schedule->add_task($task, $caller_info);
+    $schedule->go($task, $caller_info);
   }
   
   static method gosched : void () {
