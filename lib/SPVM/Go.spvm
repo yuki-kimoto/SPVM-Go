@@ -38,7 +38,7 @@ class Go {
   
   static method go : void ($task : Callback) {
     
-    my $schedule = $GO->{schedule};
+    my $schedule = Go->schedule;
     
     my $caller_info = caller;
     
@@ -47,14 +47,14 @@ class Go {
   
   static method gosched : void () {
     
-    my $schedule = $GO->{schedule};
+    my $schedule = Go->schedule;
     
     $schedule->run;
   }
   
   static method make : Go::Channel ($capacity : int = 0) {
     
-    my $schedule = $GO->{schedule};
+    my $schedule = Go->schedule;
     
     my $channel = Go::Channel->new({schedule => $schedule, capacity => $capacity});
     
@@ -71,7 +71,7 @@ class Go {
   
   static method new_select : Go::Select () {
     
-    my $schedule = $GO->{schedule};
+    my $schedule = Go->schedule;
     
     my $select = Go::Select->new($schedule);
     
@@ -116,7 +116,7 @@ class Go {
       die "The file descriptor \$fd must be a non-negative value.";
     }
     
-    my $schedule = $GO->{schedule};
+    my $schedule = Go->schedule;
     my $uv_loop = $schedule->{uv_loop};
     my $finish_ch = Go->make;
     
@@ -174,7 +174,7 @@ class Go {
   # Deprecated
   static method gosched_poll_cancel : void ($fd : int) {
     
-    my $schedule = $GO->{schedule};
+    my $schedule = Go->schedule;
     my $uv_poll_finish_cb = $schedule->{uv_poll_finish_cbs_h}{"$fd"};
     
     if ($uv_poll_finish_cb) {
@@ -205,7 +205,7 @@ class Go {
       die "The file descriptor \$fd in schedule type TYPE_PIPE_READ or TYPE_PIPE_WRITE must be a non-negative value.";
     }
     
-    my $schedule = $GO->{schedule};
+    my $schedule = Go->schedule;
     my $uv_loop = $schedule->{uv_loop};
     my $finish_ch = Go->make;
     my $ret_length_ref = [0];
@@ -302,7 +302,7 @@ class Go {
   # Deprecated
   static method gosched_pipe_cancel : void ($fd : int) {
     
-    my $schedule = $GO->{schedule};
+    my $schedule = Go->schedule;
     my $uv_pipe_finish_cb = $schedule->{uv_pipe_finish_cbs_h}{"$fd"};
     
     if ($uv_pipe_finish_cb) {

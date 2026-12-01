@@ -24,7 +24,7 @@ class Go::Sync::WaitGroup {
     
     $self->{mutex} = Sync::Mutex->new;
     
-    $self->{schedule} = $Go::GO->{schedule};
+    $self->{schedule} = Go->schedule;
     
     return $self;
   }
