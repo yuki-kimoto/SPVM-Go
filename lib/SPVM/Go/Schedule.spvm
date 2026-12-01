@@ -13,7 +13,7 @@ class Go::Schedule {
   use QList;
   use Thread::ID;
   use Thread::ThisThread;
-  use Go::Schedule::Callback::Finish;
+  use Callback;
   
   # Fields
   has uv_loop : ro UV::Loop;
@@ -29,10 +29,10 @@ class Go::Schedule {
   has thread_id : Thread::ID;
   
   # Deprecated
-  has uv_poll_finish_cbs_h : ro Hash of Go::Schedule::Callback::Finish;
+  has uv_poll_finish_cbs_h : ro Hash of Callback;
   
   # Depracated
-  has uv_pipe_finish_cbs_h : ro Hash of Go::Schedule::Callback::Finish;
+  has uv_pipe_finish_cbs_h : ro Hash of Callback;
   
   # Class Methods
   static method new : Go::Schedule () {

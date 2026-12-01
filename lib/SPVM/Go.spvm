@@ -212,7 +212,7 @@ class Go {
     $uv_pipe_ref->[0] = $uv_pipe;
     
     # Clean up pipe handle and close finish channel
-    my $finish_cb = [$schedule : , $finish_ch : , $fd : , $uv_pipe_ref : ] method : void ($args : object...) {
+    my $finish_cb = [$schedule : , $finish_ch : , $fd : , $uv_pipe_ref : ] method : void () {
       $finish_ch->close;
       $schedule->uv_pipe_finish_cbs_h->delete("$fd");
       
