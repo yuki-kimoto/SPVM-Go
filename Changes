@@ -1,3 +1,8 @@
+0.062 2026-12-01
+  [Internal Changes]
+    * Prepare current goroutine in schedule run.
+    * Remove wekane in wait method in Go::Sync::WaitGroup.
+    
 0.061 2026-12-01
   [Incompatible Changes]
     * Remove Go::Error::IOTimeout class.
