@@ -92,7 +92,7 @@ class Go {
   }
   
   static method uv_loop : UV::Loop () {
-    return $Go::GO->{schedule}{uv_loop};
+    return Go->schedule->uv_loop;
   }
   
   # Deprecated

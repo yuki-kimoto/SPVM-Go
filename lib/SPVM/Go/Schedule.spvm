@@ -16,6 +16,9 @@ class Go::Schedule {
   use Thread::ThisThread;
   use Go::Schedule::Callback::Finish;
   
+  # Fields
+  has uv_loop : ro UV::Loop;
+  
   has enabled_goroutines : List of Go::Goroutine;
   
   has disabled_goroutines_h : Hash of Go::Goroutine;
@@ -25,8 +28,6 @@ class Go::Schedule {
   has main_goroutine : Go::Goroutine;
   
   has thread_id : Thread::ID;
-  
-  has uv_loop : UV::Loop;
   
   has uv_poll_finish_cbs_h : Hash of Go::Schedule::Callback::Finish;
   
