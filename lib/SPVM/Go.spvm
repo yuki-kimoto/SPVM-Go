@@ -4,8 +4,6 @@
 class Go {
   version "0.059";
   
-  allow Go::Sync::WaitGroup;
-  
   use Go::Channel;
   use Go::Schedule;
   use Callback;
