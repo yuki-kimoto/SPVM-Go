@@ -4,8 +4,6 @@
 class Go::Schedule {
   version_from Go;
   allow Go;
-  allow Go::Channel;
-  allow Go::Sync::WaitGroup;
   
   use Go::Goroutine;
   use UV;
@@ -57,53 +55,13 @@ class Go::Schedule {
   }
   
   # Instance Methods
-  private method add_task : void ($task : Callback, $caller_info : CallerInfo) {
-    
-    my $goroutine = Go::Goroutine->new($task, undef, $caller_info);
-    
-    $self->{enabled_goroutines}->push($goroutine);
-  }
-  
-  private method enable_goroutine : void ($goroutine : Go::Goroutine) {
+  method enable_goroutine : void ($goroutine : Go::Goroutine) {
     $goroutine->{disabled} = 0;
     $self->{disabled_goroutines_h}->delete(Fn->to_address($goroutine));
     $self->{enabled_goroutines}->push($goroutine);
   }
   
-  private method process_next_goroutine : void () {
-    
-    my $enabled_goroutines = $self->{enabled_goroutines};
-    
-    if (@$enabled_goroutines) {
-      my $goroutine = $enabled_goroutines->shift;
-      
-      my $do_process = !$goroutine->{finished} && !$goroutine->{disabled};
-      if ($do_process) {
-        $enabled_goroutines->push($goroutine);
-        
-        my $main_goroutine = $self->{main_goroutine};
-        
-        $goroutine->{return_back_goroutine} = $main_goroutine;
-        
-        $self->{current_goroutine} = $goroutine;
-        
-        Go::Goroutine->transfer($main_goroutine, $goroutine);
-      }
-    }
-  }
-  
-  private method has_goroutines : int () {
-    
-    my $enabled_goroutines_length = $self->{enabled_goroutines}->length;
-    
-    my $disabled_goroutines = $self->{disabled_goroutines_h}->keys_length;
-    
-    my $all_goroutines_length = $enabled_goroutines_length + $disabled_goroutines;
-      
-    return !!$all_goroutines_length;
-  }
-  
-  private method disable_current_goroutine : Go::Goroutine () {
+  method disable_current_goroutine : Go::Goroutine () {
     
     unless ($self->{current_goroutine}) {
       $self->{current_goroutine} = Go::Goroutine->new(method : void () {
@@ -120,7 +78,7 @@ class Go::Schedule {
     return $current_goroutine;
   }
   
-  private method run : void () {
+  method run : void () {
     
     my $called_from_main_thread = Thread::ID->eq(Thread::ThisThread->get_id, $self->{thread_id});
     
@@ -160,6 +118,46 @@ class Go::Schedule {
       
       $uv_loop->run(UV_C->UV_RUN_DEFAULT);
     }
+  }
+  
+  private method add_task : void ($task : Callback, $caller_info : CallerInfo) {
+    
+    my $goroutine = Go::Goroutine->new($task, undef, $caller_info);
+    
+    $self->{enabled_goroutines}->push($goroutine);
+  }
+  
+  private method process_next_goroutine : void () {
+    
+    my $enabled_goroutines = $self->{enabled_goroutines};
+    
+    if (@$enabled_goroutines) {
+      my $goroutine = $enabled_goroutines->shift;
+      
+      my $do_process = !$goroutine->{finished} && !$goroutine->{disabled};
+      if ($do_process) {
+        $enabled_goroutines->push($goroutine);
+        
+        my $main_goroutine = $self->{main_goroutine};
+        
+        $goroutine->{return_back_goroutine} = $main_goroutine;
+        
+        $self->{current_goroutine} = $goroutine;
+        
+        Go::Goroutine->transfer($main_goroutine, $goroutine);
+      }
+    }
+  }
+  
+  private method has_goroutines : int () {
+    
+    my $enabled_goroutines_length = $self->{enabled_goroutines}->length;
+    
+    my $disabled_goroutines = $self->{disabled_goroutines_h}->keys_length;
+    
+    my $all_goroutines_length = $enabled_goroutines_length + $disabled_goroutines;
+      
+    return !!$all_goroutines_length;
   }
   
   private method cleanup_goroutines : void () {
