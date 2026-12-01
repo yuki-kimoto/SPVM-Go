@@ -108,7 +108,7 @@ class Go {
     }
     
     my $schedule = Go->schedule;
-    my $uv_loop = $schedule->{uv_loop};
+    my $uv_loop = Go->uv_loop;
     my $finish_ch = Go->make;
     
     my $uv_poll_ref = [(UV::Handle::Poll)undef];
@@ -118,7 +118,7 @@ class Go {
     
     my $finish_cb = [$schedule : , $finish_ch : , $fd : , $uv_poll_ref : ] method : void () {
       $finish_ch->close;
-      $schedule->{uv_poll_finish_cbs_h}->delete("$fd");
+      $schedule->uv_poll_finish_cbs_h->delete("$fd");
       
       my $uv_poll = $uv_poll_ref->[0];
       if ($uv_poll) {
@@ -197,7 +197,7 @@ class Go {
     }
     
     my $schedule = Go->schedule;
-    my $uv_loop = $schedule->{uv_loop};
+    my $uv_loop = Go->uv_loop;
     my $finish_ch = Go->make;
     my $ret_length_ref = [0];
     my $error_id_ref = [(int)0];
@@ -214,7 +214,7 @@ class Go {
     # Clean up pipe handle and close finish channel
     my $finish_cb = [$schedule : , $finish_ch : , $fd : , $uv_pipe_ref : ] method : void ($args : object...) {
       $finish_ch->close;
-      $schedule->{uv_pipe_finish_cbs_h}->delete("$fd");
+      $schedule->uv_pipe_finish_cbs_h->delete("$fd");
       
       my $uv_pipe = $uv_pipe_ref->[0];
       if ($uv_pipe) {

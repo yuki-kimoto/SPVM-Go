@@ -3,7 +3,6 @@
 
 class Go::Schedule {
   version_from Go;
-  allow Go;
   
   use Go::Goroutine;
   use UV;
@@ -36,7 +35,7 @@ class Go::Schedule {
   has uv_pipe_finish_cbs_h : ro Hash of Go::Schedule::Callback::Finish;
   
   # Class Methods
-  private static method new : Go::Schedule () {
+  static method new : Go::Schedule () {
     
     my $self = new Go::Schedule;
     
