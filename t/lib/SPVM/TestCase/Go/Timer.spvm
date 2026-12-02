@@ -58,8 +58,6 @@ class TestCase::Go::Timer {
       }
     }
     
-    Go->gosched;
-    
     return 1;
   }
   
@@ -80,16 +78,9 @@ class TestCase::Go::Timer {
         return 0;
       }
       
-      # Channel is closed after firing
-      my $after_close_ok = 0;
-      my $after_close_val = $timer->c->read(\$after_close_ok);
-      if ($after_close_ok || $after_close_val) {
-        diag;
-        return 0;
-      }
-      
       # Stop already fired timer safely
       $timer->stop;
+      $timer->close;
     }
     
     # Normal fire with seconds
@@ -106,43 +97,114 @@ class TestCase::Go::Timer {
         return 0;
       }
       
-      $timer->stop;
+      $timer->close;
     }
     
-    # Cancel timer via stop
+    # new with options
+    {
+      my $start = Go::Time->now;
+      my $duration = Go::Duration_1l->new_from_sec(0.05);
+      my $timer = Go::Timer->new({duration_nsec => $duration->{nsec}});
+      
+      my $ok = 0;
+      my $val = $timer->c->read(\$ok);
+      my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
+      
+      unless ($ok && $val isa Go::Time && $elapsed_nsec >= 30_000_000L) {
+        diag;
+        return 0;
+      }
+      
+      $timer->close;
+    }
+    
+    # Cancel timer via stop and repeat stop safely
     {
       my $duration = Go::Duration_1l->new_from_sec(10);
       my $timer = Go::Timer->new_timer($duration);
       
       $timer->stop;
-      
-      # Repeat stop safely
+      $timer->stop;
+      $timer->close;
+    }
+    
+    # reset with duration
+    {
+      my $timer = Go->new_timer_sec(10);
       $timer->stop;
       
-      # Read closed channel after cancel
+      my $start = Go::Time->now;
+      my $duration = Go::Duration_1l->new_from_sec(0.05);
+      $timer->reset($duration);
+      
       my $ok = 0;
       my $val = $timer->c->read(\$ok);
-      if ($ok || $val) {
+      my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
+      
+      unless ($ok && $val isa Go::Time && $elapsed_nsec >= 30_000_000L) {
         diag;
         return 0;
       }
+      
+      $timer->close;
     }
     
-    # Cancel timer via stop with seconds
+    # reset_sec with seconds
     {
       my $timer = Go->new_timer_sec(10);
       
-      $timer->stop;
+      my $start = Go::Time->now;
+      $timer->reset_sec(0.05);
       
       my $ok = 0;
       my $val = $timer->c->read(\$ok);
-      if ($ok || $val) {
+      my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
+      
+      unless ($ok && $val isa Go::Time && $elapsed_nsec >= 30_000_000L) {
+        diag;
+        return 0;
+      }
+      
+      $timer->close;
+    }
+    
+    # sleep and sleep_sec
+    {
+      my $start = Go::Time->now;
+      Go::Timer->sleep(Go::Duration_1l->new_from_sec(0.03));
+      Go::Timer->sleep_sec(0.03);
+      my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
+      
+      unless ($elapsed_nsec >= 50_000_000L) {
         diag;
         return 0;
       }
     }
     
-    Go->gosched;
+    # Exception after close on reset and stop
+    {
+      my $timer = Go->new_timer_sec(10);
+      $timer->close;
+      $timer->close;
+      
+      eval { $timer->reset(Go::Duration_1l->new_from_sec(1)); };
+      unless ($@) {
+        diag;
+        return 0;
+      }
+      
+      eval { $timer->reset_sec(1); };
+      unless ($@) {
+        diag;
+        return 0;
+      }
+      
+      eval { $timer->stop; };
+      unless ($@) {
+        diag;
+        return 0;
+      }
+    }
     
     return 1;
   }

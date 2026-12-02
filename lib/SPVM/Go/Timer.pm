@@ -82,11 +82,37 @@ C<method c : L<Go::Channel|SPVM::Go::Channel> ();>
 
 Returns the channel on which the expiration time is sent.
 
+=head2 reset
+
+C<method reset : void ($duration : L<Go::Duration_1l|SPVM::Go::Duration_1l>);>
+
+Stops the timer, updates its duration to $duration, and restarts it.
+
+Exceptions:
+
+The timer is already closed. Otherwise an exception is thrown.
+
+=head2 reset_sec
+
+C<method reset_sec : void ($seconds : double);>
+
+Same as L</"reset">, but resets the timer for the seconds $seconds.
+
 =head2 stop
 
-C<method stop : int ();>
+C<method stop : void ();>
 
-Stops the timer, closes the underlying libuv timer handle and channel, and returns 1 if stopped, or 0 if already stopped.
+Stops the timer from expiring.
+
+Exceptions:
+
+The timer is already closed. Otherwise an exception is thrown.
+
+=head2 close
+
+C<method close : void ();>
+
+Stops the timer and closes the underlying libuv timer handle, waiting until close completes.
 
 =head1 See Also
 

@@ -9,7 +9,9 @@ class Go::Timer {
   use Go::Channel;
   use Go::Duration_1l;
   use Go::Time;
+  use Go::Sync::WaitGroup;
   use UV;
+  use UV::Handle;
   use UV::Handle::Timer;
   
   # Fields
@@ -19,49 +21,14 @@ class Go::Timer {
   
   has duration_nsec : long;
   
-  has stopped : byte;
+  has close_wg : Go::Sync::WaitGroup;
   
   # Class Methods
   static method new : Go::Timer ($options : object[] = undef) {
     
-    my $options_h = Fn->to_hash($options);
-    
-    unless ($options_h->exists("duration_nsec")) {
-      die "The duration_nsec option must be specified.";
-    }
-    my $duration_nsec = $options_h->get("duration_nsec")->(long);
-    
     my $self = new Go::Timer;
-    $self->{duration_nsec} = $duration_nsec;
     
-    my $ch = Go->make(1);
-    $self->{c} = $ch;
-    
-    my $uv_loop = Go->uv_loop;
-    my $uv_timer = UV::Handle::Timer->new;
-    $uv_loop->timer_init($uv_timer);
-    $self->{uv_timer} = $uv_timer;
-    
-    # Fire timer channel once and close handle
-    my $timer_cb = [$self : , $ch : , ] method : void ($uv_timer : UV::Handle::Timer) {
-      if ($self->{stopped}) {
-        $uv_timer->close;
-        return;
-      }
-      
-      my $now = Go::Time->now;
-      $ch->write($now);
-      $ch->close;
-      $uv_timer->close;
-    };
-    weaken $timer_cb->{self};
-    
-    my $timeout_ms = (long)($duration_nsec / 1_000_000L);
-    if ($timeout_ms < 0) {
-      $timeout_ms = 0L;
-    }
-    
-    $uv_timer->start($timer_cb, $timeout_ms);
+    $self->init($options);
     
     return $self;
   }
@@ -93,29 +60,100 @@ class Go::Timer {
   }
   
   # Instance Methods
+  protected method init : void ($options : object[] = undef) {
+    
+    my $options_h = Fn->to_hash($options);
+    
+    unless ($options_h->exists("duration_nsec")) {
+      die "The duration_nsec option must be specified.";
+    }
+    my $duration_nsec = $options_h->get("duration_nsec")->(long);
+    
+    $self->{duration_nsec} = $duration_nsec;
+    
+    my $ch = Go->make(1);
+    $self->{c} = $ch;
+    
+    my $close_wg = Go->new_wait_group;
+    $self->{close_wg} = $close_wg;
+    
+    my $uv_loop = Go->uv_loop;
+    my $uv_timer = UV::Handle::Timer->new;
+    $uv_loop->timer_init($uv_timer);
+    $self->{uv_timer} = $uv_timer;
+    
+    $self->reset(Go::Duration_1l->new($duration_nsec));
+  }
+  
+  method reset : void ($duration : Go::Duration_1l) {
+    
+    my $uv_timer = $self->{uv_timer};
+    unless ($uv_timer) {
+      die "The timer is already closed.";
+    }
+    
+    $self->{duration_nsec} = $duration->{nsec};
+    
+    $uv_timer->stop;
+    
+    my $ch = $self->{c};
+    
+    my $timer_cb = [$self : , $ch : , $uv_timer : ] method : void ($uv_handle : UV::Handle::Timer) {
+      my $now = Go::Time->now;
+      $ch->write($now);
+      $uv_timer->stop;
+    };
+    
+    my $timeout_ms = (long)($self->{duration_nsec} / 1_000_000L);
+    if ($timeout_ms < 0) {
+      $timeout_ms = 0L;
+    }
+    
+    $uv_timer->start($timer_cb, $timeout_ms);
+  }
+  
+  method reset_sec : void ($seconds : double) {
+    
+    my $duration = Go::Duration_1l->new_from_sec($seconds);
+    
+    $self->reset($duration);
+  }
+  
   method stop : void () {
     
-    if ($self->{stopped}) {
+    my $uv_timer = $self->{uv_timer};
+    unless ($uv_timer) {
+      die "The timer is already closed.";
+    }
+    
+    $uv_timer->stop;
+  }
+  
+  method close : void () {
+    
+    my $uv_timer = $self->{uv_timer};
+    unless ($uv_timer) {
       return;
     }
     
-    $self->{stopped} = 1;
+    $self->stop;
     
-    my $uv_timer = $self->{uv_timer};
-    if ($uv_timer) {
-      $uv_timer->stop;
-      $uv_timer->close;
-      $self->{uv_timer} = undef;
-    }
+    my $wg = $self->{close_wg};
+    $wg->add(1);
     
-    my $ch = $self->{c};
-    if ($ch) {
-      $ch->close;
-    }
+    my $close_cb = [$wg : ] method : void ($uv_handle : UV::Handle) {
+      $wg->done;
+    };
+    
+    $uv_timer->close($close_cb);
+    
+    $wg->wait;
+    
+    $self->{uv_timer} = undef;
   }
   
   method DESTROY : void () {
-    $self->stop;
+    $self->close;
   }
   
 }
