@@ -6,8 +6,10 @@ class Go::Fsnotify {
   
   use Go;
   use Go::Channel;
+  use Go::Sync::WaitGroup;
   use UV;
   use UV::Loop;
+  use UV::Handle;
   use UV::Handle::FsEvent;
   use UV::Callback::FsEvent;
   use Go::Fsnotify::Event;
@@ -19,6 +21,7 @@ class Go::Fsnotify {
   has fs_events_h : Hash of UV::Handle::FsEvent;
   has events_ch : Go::Channel;
   has closed : int;
+  has close_wg : Go::Sync::WaitGroup;
   
   # Class Methods
   static method new : Go::Fsnotify () {
@@ -31,6 +34,7 @@ class Go::Fsnotify {
     
     $self->{fs_events_h} = Hash->new;
     $self->{events_ch} = Go->make(100);
+    $self->{close_wg} = Go->new_wait_group;
     
     return $self;
   }
@@ -88,15 +92,27 @@ class Go::Fsnotify {
     }
     $self->{closed} = 1;
     
+    my $wg = $self->{close_wg};
+    
     # Stop and close all fs event handles
     my $fs_events_h = $self->{fs_events_h};
     for my $dir (@{$fs_events_h->keys}) {
       my $fs_event = $fs_events_h->get($dir);
       if ($fs_event) {
         $fs_event->stop;
-        $fs_event->close;
+        
+        $wg->add(1);
+        my $close_cb = [$wg : ] method : void ($uv_handle : UV::Handle) {
+          $wg->done;
+        };
+        $fs_event->close($close_cb);
       }
     }
+    
+    $wg->wait;
+    
+    # Reset hash to release handle references
+    $self->{fs_events_h} = Hash->new;
     
     $self->{events_ch}->close;
   }
