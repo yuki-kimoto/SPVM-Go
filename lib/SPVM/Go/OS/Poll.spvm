@@ -17,6 +17,8 @@ class Go::OS::Poll {
   
   has fd : ro int;
   
+  has close_cb : Callback;
+  
   static method new : Go::OS::Poll ($options : object[] = undef) {
     
     my $self = new Go::OS::Poll;
@@ -69,7 +71,6 @@ class Go::OS::Poll {
       die "The file descriptor \$fd must be a non-negative value.";
     }
     
-    my $schedule = Go->schedule;
     my $uv_loop = Go->uv_loop;
     my $close_ch = Go->make;
     
@@ -78,9 +79,9 @@ class Go::OS::Poll {
     $uv_poll_ref->[0] = $uv_poll;
     $uv_loop->poll_init($uv_poll, $fd);
     
-    my $close_cb = [$schedule : , $close_ch : , $fd : , $uv_poll_ref : ] method : void () {
+    my $close_cb = [$self : , $close_ch : , $fd : , $uv_poll_ref : ] method : void () {
       $close_ch->close;
-      $schedule->uv_poll_close_cbs_h->delete("$fd");
+      $self->{close_cb} = undef;
       
       my $uv_poll = $uv_poll_ref->[0];
       if ($uv_poll) {
@@ -89,7 +90,7 @@ class Go::OS::Poll {
       }
     };
     
-    $schedule->uv_poll_close_cbs_h->{"$fd"} = $close_cb;
+    $self->{close_cb} = $close_cb;
     
     my $status_ref = [(int)0];
     my $events = $is_read ? UV_C->UV_READABLE : UV_C->UV_WRITABLE;
@@ -128,8 +129,7 @@ class Go::OS::Poll {
     
     my $fd = $self->{fd};
     
-    my $schedule = Go->schedule;
-    my $uv_poll_close_cb = $schedule->uv_poll_close_cbs_h->{"$fd"};
+    my $uv_poll_close_cb = $self->{close_cb};
     
     if ($uv_poll_close_cb) {
       $uv_poll_close_cb->();
