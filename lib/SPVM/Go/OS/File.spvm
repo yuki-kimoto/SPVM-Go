@@ -12,8 +12,10 @@ class Go::OS::File {
   use Go::Context;
   use Go::Select;
   use Go::Select::Result;
+  use Go::Sync::WaitGroup;
   use UV;
   use UV::Constant as UV_C;
+  use UV::Handle;
   use UV::Handle::Stream;
   use UV::Handle::TCP;
   use UV::Handle::Pipe;
@@ -56,6 +58,8 @@ class Go::OS::File {
   
   has closed : ro byte;
   
+  has close_wg : Go::Sync::WaitGroup;
+  
   # Class Methods
   static method new_file : Go::OS::File ($fd : int) {
     
@@ -91,6 +95,7 @@ class Go::OS::File {
     $self->{fd} = $dup_fd;
     $self->{type} = &TYPE_TCP;
     $self->{uv_stream} = $uv_tcp;
+    $self->{close_wg} = Go->new_wait_group;
     
     return $self;
   }
@@ -114,6 +119,7 @@ class Go::OS::File {
     $self->{fd} = $dup_fd;
     $self->{type} = &TYPE_PIPE;
     $self->{uv_stream} = $uv_pipe;
+    $self->{close_wg} = Go->new_wait_group;
     
     return $self;
   }
@@ -124,6 +130,7 @@ class Go::OS::File {
     
     $self->{fd} = -1;
     $self->{type} = &TYPE_PIPE;
+    $self->{close_wg} = Go->new_wait_group;
     
     return $self;
   }
@@ -347,7 +354,16 @@ class Go::OS::File {
     }
     
     if (my $uv_stream = $self->{uv_stream}) {
-      $uv_stream->close;
+      my $wg = $self->{close_wg};
+      $wg->add(1);
+      
+      my $close_cb = [$wg : ] method : void ($uv_handle : UV::Handle) {
+        $wg->done;
+      };
+      
+      $uv_stream->close($close_cb);
+      $wg->wait;
+      
       $self->{uv_stream} = undef;
     }
     
