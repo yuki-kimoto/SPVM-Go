@@ -78,7 +78,7 @@ class Go::OS::Poll {
     $self->poll($context, $is_write);
   }
   
-  method close : void () {
+  method close : void ($do_close_fd : int = 0) {
     
     unless ($self->opened) {
       return;
@@ -98,7 +98,9 @@ class Go::OS::Poll {
     my $close_cb = [$wg : ] method : void ($uv_handle : UV::Handle) {
       $wg->done;
     };
-    
+    if ($do_close_fd) {
+      Sys::Socket->close($self->{fd});
+    }
     $uv_poll->close($close_cb);
     $wg->wait;
     

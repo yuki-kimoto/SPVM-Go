@@ -109,15 +109,15 @@ class Go {
     
     my $schedule = Go->schedule;
     my $uv_loop = Go->uv_loop;
-    my $finish_ch = Go->make;
+    my $close_ch = Go->make;
     
     my $uv_poll_ref = [(UV::Handle::Poll)undef];
     my $uv_poll = UV::Handle::Poll->new;
     $uv_poll_ref->[0] = $uv_poll;
     $uv_loop->poll_init($uv_poll, $fd);
     
-    my $finish_cb = [$schedule : , $finish_ch : , $fd : , $uv_poll_ref : ] method : void () {
-      $finish_ch->close;
+    my $close_cb = [$schedule : , $close_ch : , $fd : , $uv_poll_ref : ] method : void () {
+      $close_ch->close;
       $schedule->uv_poll_finish_cbs_h->delete("$fd");
       
       my $uv_poll = $uv_poll_ref->[0];
@@ -127,22 +127,22 @@ class Go {
       }
     };
     
-    $schedule->uv_poll_finish_cbs_h->{"$fd"} = $finish_cb;
+    $schedule->uv_poll_finish_cbs_h->{"$fd"} = $close_cb;
     
     my $status_ref = [(int)0];
     my $events = $is_read ? UV_C->UV_READABLE : UV_C->UV_WRITABLE;
-    my $poll_cb = [$status_ref : , $finish_cb : ,] method : void ($uv_poll : UV::Handle::Poll, $status : int, $events : int) {
+    my $poll_cb = [$status_ref : , $close_cb : ,] method : void ($uv_poll : UV::Handle::Poll, $status : int, $events : int) {
       
       $status_ref->[0] = $status;
       
-      $finish_cb->();
+      $close_cb->();
     };
     
     $uv_poll->start($poll_cb, $events);
     
-    Go::Context->monitor_context($context, $finish_cb, $finish_ch);
+    Go::Context->monitor_context($context, $close_cb, $close_ch);
     
-    $finish_ch->read;
+    $close_ch->read;
     
     my $error_id = 0;
     my $exception = (string)undef;
@@ -198,7 +198,7 @@ class Go {
     
     my $schedule = Go->schedule;
     my $uv_loop = Go->uv_loop;
-    my $finish_ch = Go->make;
+    my $close_ch = Go->make;
     my $ret_length_ref = [0];
     my $error_id_ref = [(int)0];
     my $exception_ref = [(string)undef];
@@ -212,8 +212,8 @@ class Go {
     $uv_pipe_ref->[0] = $uv_pipe;
     
     # Clean up pipe handle and close finish channel
-    my $finish_cb = [$schedule : , $finish_ch : , $fd : , $uv_pipe_ref : ] method : void () {
-      $finish_ch->close;
+    my $close_cb = [$schedule : , $close_ch : , $fd : , $uv_pipe_ref : ] method : void () {
+      $close_ch->close;
       $schedule->uv_pipe_finish_cbs_h->delete("$fd");
       
       my $uv_pipe = $uv_pipe_ref->[0];
@@ -223,10 +223,10 @@ class Go {
       }
     };
     
-    $schedule->uv_pipe_finish_cbs_h->{"$fd"} = $finish_cb;
+    $schedule->uv_pipe_finish_cbs_h->{"$fd"} = $close_cb;
     
     if ($is_read) {
-      my $read_cb = [$ret_length_ref : , $error_id_ref : , $exception_ref : , $finish_cb : ] method : void ($uv_stream : UV::Handle::Stream, $nread : int, $buf : string) {
+      my $read_cb = [$ret_length_ref : , $error_id_ref : , $exception_ref : , $close_cb : ] method : void ($uv_stream : UV::Handle::Stream, $nread : int, $buf : string) {
         if ($nread < 0) {
           if ($nread == UV_C->UV_EOF) {
             $ret_length_ref->[0] = 0;
@@ -243,7 +243,7 @@ class Go {
         
         $uv_stream->read_stop;
         
-        $finish_cb->();
+        $close_cb->();
       };
       
       $uv_pipe->read_start((mutable string)$buffer, $buffer_length, $read_cb, $buffer_offset);
@@ -251,21 +251,21 @@ class Go {
     else {
       my $uv_req_write = UV::Request::Write->new;
       
-      my $write_cb = [$ret_length_ref : , $error_id_ref : , $exception_ref : , $buffer_length : , $finish_cb : ,] method : void ($req : UV::Request::Write, $status : int) {
+      my $write_cb = [$ret_length_ref : , $error_id_ref : , $exception_ref : , $buffer_length : , $close_cb : ,] method : void ($req : UV::Request::Write, $status : int) {
         if ($status < 0) {
           $error_id_ref->[0] = basic_type_id Error;
           $exception_ref->[0] = UV->strerror($status);
         }
         $ret_length_ref->[0] = $buffer_length;
         
-        $finish_cb->();
+        $close_cb->();
       };
       
       $uv_req_write->write($uv_pipe, $buffer, $buffer_length, $write_cb, $buffer_offset);
     }
     
     # Propagate context cancellation or deadline error on done
-    my $cancel_cb = [$context : , $error_id_ref : , $exception_ref : , $finish_cb : ] method : void () {
+    my $cancel_cb = [$context : , $error_id_ref : , $exception_ref : , $close_cb : ] method : void () {
       my $err_id = $context ? $context->err : 0;
       if ($err_id > 0) {
         $error_id_ref->[0] = $err_id;
@@ -276,12 +276,12 @@ class Go {
         $exception_ref->[0] = "context canceled";
       }
       
-      $finish_cb->();
+      $close_cb->();
     };
     
-    Go::Context->monitor_context($context, $cancel_cb, $finish_ch);
+    Go::Context->monitor_context($context, $cancel_cb, $close_ch);
     
-    $finish_ch->read;
+    $close_ch->read;
     
     if ($error_id_ref->[0]) {
       die $error_id_ref->[0], $exception_ref->[0];
