@@ -1,306 +1,308 @@
+Revision history for SPVM::Go
+
 0.063 2026-12-01
   [Incompatible Changes]
-    * Remove Go->gosched after UV handle close.
+    - Remove Go->gosched after UV handle close.
     
 0.062 2026-12-01
   [Internal Changes]
-    * Prepare current goroutine in schedule run.
-    * Remove wekane in wait method in Go::Sync::WaitGroup.
+    - Prepare current goroutine in schedule run.
+    - Remove wekane in wait method in Go::Sync::WaitGroup.
     
 0.061 2026-12-01
   [Incompatible Changes]
-    * Remove Go::Error::IOTimeout class.
+    - Remove Go::Error::IOTimeout class.
     
 0.060 2026-12-01
   [New Features]
-    * Add Go::Context::Error class and Go::Context::Error::Canceled and Go::Context::Error::DeadlineExceeded classes extending it.
-    * Add Go#schedule method.
-    * Add Go::Schedule#go method.
-    * Restore sleep, sleep_sec, new_timer, and new_timer_sec methods to Go.
-    * Make Go::Schedule#uv_loop, enable_goroutine, disable_current_goroutine, run methods public.
+    - Add Go::Context::Error class and Go::Context::Error::Canceled and Go::Context::Error::DeadlineExceeded classes extending it.
+    - Add Go#schedule method.
+    - Add Go::Schedule#go method.
+    - Restore sleep, sleep_sec, new_timer, and new_timer_sec methods to Go.
+    - Make Go::Schedule#uv_loop, enable_goroutine, disable_current_goroutine, run methods public.
   [Internal Changes]
-    * Implement Go::Sync::WaitGroup using UV async and send.
-    * Refactor Go::Schedule goroutine disabling, cleanup, and execution flow.
-    * Replace $GO class variable with $SCHEDULE class variable in Go.
-    * Remove Go::Schedule::Callback::Finish class.
+    - Implement Go::Sync::WaitGroup using UV async and send.
+    - Refactor Go::Schedule goroutine disabling, cleanup, and execution flow.
+    - Replace $GO class variable with $SCHEDULE class variable in Go.
+    - Remove Go::Schedule::Callback::Finish class.
     
 0.059 2026-11-30
   [Internal Changes]
-    * Require SPVM::UV 0.011.
+    - Require SPVM::UV 0.011.
   [Internal Changes]
-    * Use UV latest ways.
+    - Use UV latest ways.
     
 0.058 2026-11-30
   [Internal Changes]
-    * Remove _v2 methods.
+    - Remove _v2 methods.
     
 0.057 2026-11-27
   [Requirement Changes]
-    * Require SPVM::UV 0.010.
+    - Require SPVM::UV 0.010.
   [New Features]
-    * Add new_tcp to Go::OS::File.
+    - Add new_tcp to Go::OS::File.
 
 0.056 2026-11-27
   [Incompatible Changes]
-    * Change derivation methods in Go::Context (`without_cancel`, `with_cancel`, `with_cancel_cause`, `with_deadline`, `with_deadline_cause`, `with_timeout`, `with_timeout_sec`, `with_value`) to instance methods.
-    * Remove `after` and `after_sec` methods from Go::Timer.
+    - Change derivation methods in Go::Context (`without_cancel`, `with_cancel`, `with_cancel_cause`, `with_deadline`, `with_deadline_cause`, `with_timeout`, `with_timeout_sec`, `with_value`) to instance methods.
+    - Remove `after` and `after_sec` methods from Go::Timer.
       [Test Improvement]
 
 0.055 2026-11-27
   [New Features]
-    * Add Go::OS::Poll class.
-    * Add Go::Timer class.
-    * Add new_pipe_end to Go::OS::File.
-    * Add start and wait methods to Go::OS::Exec::Cmd
+    - Add Go::OS::Poll class.
+    - Add Go::Timer class.
+    - Add new_pipe_end to Go::OS::File.
+    - Add start and wait methods to Go::OS::Exec::Cmd
   [Incompatible Changes]
-    * Move I/O read/write and channel wait logic into Go::OS::File and Go::Channel, removing Go::Schedule::Info and legacy schedule types.
-    * Remove DESTROY, ENV_DEBUG, and caller_info methods.
+    - Move I/O read/write and channel wait logic into Go::OS::File and Go::Channel, removing Go::Schedule::Info and legacy schedule types.
+    - Remove DESTROY, ENV_DEBUG, and caller_info methods.
   [Internal Changes]
-    * Refactor Go::Schedule, Go::Context (deadline_uv_timer and monitor_context / wait_context), channel_wait, and poll/pipe I/O handling.
-* Clean up remaining goroutines in defer and remove unnecessary weaken usage.
+    - Refactor Go::Schedule, Go::Context (deadline_uv_timer and monitor_context / wait_context), channel_wait, and poll/pipe I/O handling.
+- Clean up remaining goroutines in defer and remove unnecessary weaken usage.
 
 0.054 2026-11-24
   [Incompatible Changes]
-    * Rewrite Go::OS::Exec, Go::OS::File, Go::OS::Cmd. Rename Go::OS::FD to Go::OS::File.
+    - Rewrite Go::OS::Exec, Go::OS::File, Go::OS::Cmd. Rename Go::OS::FD to Go::OS::File.
       And fix stdout, stdin, stderr, extra_fds bugs.
   [Bug Fix]
-    * Fix gosched_pipe_read EOF bug.
+    - Fix gosched_pipe_read EOF bug.
 0.053 2026-11-19
   [Requirement Changes]
-    * Require SPVM::Sys 0.586.
+    - Require SPVM::Sys 0.586.
   [Incompatible Changes]
-    * Rename ctx to context, cancel to cancel_cb in Go::Context::Derived. 
+    - Rename ctx to context, cancel to cancel_cb in Go::Context::Derived. 
 
 0.052 2026-11-18
   [Incompatible Changes]
-    * Go#gosched_io_xxx methods are renamed to gosched_poll_xxx and receive context.
-    * Remove Go#xxx_sec methods.
+    - Go#gosched_io_xxx methods are renamed to gosched_poll_xxx and receive context.
+    - Remove Go#xxx_sec methods.
   [Internal Changes]
-    * Remove v2 methods.
+    - Remove v2 methods.
     
 0.051 2026-11-18
   [Incompatible Changes]
-    * Go::OS::Signal class becomes OO class.
+    - Go::OS::Signal class becomes OO class.
     
 0.050 2026-11-17
   [New Features]
-    * Add Go::Fsnotify to watch file changes.
+    - Add Go::Fsnotify to watch file changes.
   [Performance Improvement]
-    * Go::Sync::WaitGroup#wait does not use busy loop also in Windows.
+    - Go::Sync::WaitGroup#wait does not use busy loop also in Windows.
     
 0.049 2026-11-17
   [Requirement Changes]
-    * Require SPVM::UV 0.009.
+    - Require SPVM::UV 0.009.
   [New Features]
-    * Add reset method to Go::OS::Signal.
+    - Add reset method to Go::OS::Signal.
   [Incompatible Changes]
-    * Deprecate Go::OS::Signal#start_signal_handler will be removed.
-    * Deprecate Go::OS::Signal#stop_signal_handler will be removed.
-    * Change internal signal implementation to use libuv; signals raised by raise() can no longer be captured.
+    - Deprecate Go::OS::Signal#start_signal_handler will be removed.
+    - Deprecate Go::OS::Signal#stop_signal_handler will be removed.
+    - Change internal signal implementation to use libuv; signals raised by raise() can no longer be captured.
   [Performance Improvement]
-    * Go::Sync::WaitGroup#wait does not use busy loop instead of Windows.
+    - Go::Sync::WaitGroup#wait does not use busy loop instead of Windows.
 0.048 2026-11-13
   [New Features]
-    * Add bg and todo shortcut methods to Go class for context creation.
-    * Add after and after_sec methods to Go class, mimicking time.After in Go.
-    * Add new_command method and Go::OS::Exec / Go::OS::Exec::Cmd classes to execute external commands with context support.
-    * Add new_wait_group method to Go class.
-    * Add gosched_poll_write and gosched_pipe_read_v2 / gosched_pipe_write_v2 methods with Go::Context support.
+    - Add bg and todo shortcut methods to Go class for context creation.
+    - Add after and after_sec methods to Go class, mimicking time.After in Go.
+    - Add new_command method and Go::OS::Exec / Go::OS::Exec::Cmd classes to execute external commands with context support.
+    - Add new_wait_group method to Go class.
+    - Add gosched_poll_write and gosched_pipe_read_v2 / gosched_pipe_write_v2 methods with Go::Context support.
   [Incompatible Changes]
-    * Deprecate legacy gosched_io_read/write and gosched_pipe_read/write methods in favor of context-aware versions.
+    - Deprecate legacy gosched_io_read/write and gosched_pipe_read/write methods in favor of context-aware versions.
 
 0.047 2026-09-28
   [New Features]
-    * Add gosched_pipe_cancel method to Go class.
+    - Add gosched_pipe_cancel method to Go class.
   [Test Improvement]
-    * Remove dependency to Perl echo server.
+    - Remove dependency to Perl echo server.
     
 0.046 2026-09-25
   [New Features]
-    * Add gosched_io_cancel method to Go class.
+    - Add gosched_io_cancel method to Go class.
 
 0.045 2026-09-18
 
   [Requirement Changes]
-    * Remove SPVM::Resource::UV requirement.
-    * Require SPVM::Resource::Coro 0.002. 
-    * Require SPVM::UV 0.002.
+    - Remove SPVM::Resource::UV requirement.
+    - Require SPVM::Resource::Coro 0.002. 
+    - Require SPVM::UV 0.002.
   
   [Internal Changes]
-    * Remove Go::UV classes. And use UV class.
+    - Remove Go::UV classes. And use UV class.
     
 0.044 2026-09-03
   [Release Summary]
-    * The libuv source files previously included in SPVM::Go::Resource::UV have been moved to SPVM::Resource::UV, and it now uses that.
+    - The libuv source files previously included in SPVM::Go::Resource::UV have been moved to SPVM::Resource::UV, and it now uses that.
   [Internal Changes]
-    * Use Resource::UV instead of Go::Resource::UV. Remove libuv source files from Go::Resource::UV and remain only spvm_go_uv.h.
-    * Require SPVM::Resource::UV 0.001.
+    - Use Resource::UV instead of Go::Resource::UV. Remove libuv source files from Go::Resource::UV and remain only spvm_go_uv.h.
+    - Require SPVM::Resource::UV 0.001.
     
 0.043 2026-09-02
   [Internal Changes]
-    * Change config extension from .config to .build.
+    - Change config extension from .config to .build.
 0.042 2026-08-28
   [Internal Changes]
-    * Add caller_info field to Thread class. Go::Goroutine#new method calls caller operator to set caller_info field to caller information.
-    * Separete Go::UV to Go::Resource::UV.
+    - Add caller_info field to Thread class. Go::Goroutine#new method calls caller operator to set caller_info field to caller information.
+    - Separete Go::UV to Go::Resource::UV.
     
 0.041 2026-08-28
   [Requirement Changes]
-    * Require SPVM 0.990196.
+    - Require SPVM 0.990196.
   [Internal Changes]
-    * Change config extension from .config to .build.
+    - Change config extension from .config to .build.
   [Internal Changes]
-    * Go::UV DLL file becomes one file.
-    * Move native methods to proper places.
+    - Go::UV DLL file becomes one file.
+    - Move native methods to proper places.
 0.040 2026-08-05
   [Internal Changes]
-    * Refactor libcoro, libuv and Go::Schedule code.
+    - Refactor libcoro, libuv and Go::Schedule code.
   [Exception Improvement]
-    * Improve gosched exception handling.
+    - Improve gosched exception handling.
 0.039 2026-08-04
   [Internal Changes]
-    * Refactor libuv code.
-    * Support anonymous pipe for Windows internally.
+    - Refactor libuv code.
+    - Support anonymous pipe for Windows internally.
     
 0.038 2026-07-30
   [Internal Changes]
-    * Improve Go::UV documentation.
-    * Refactor libuv code.
+    - Improve Go::UV documentation.
+    - Refactor libuv code.
     
 0.037 2026-07-29
   [Internal Changes]
-    * Refactor libuv code.
-    * Support pipe read/write internally.
+    - Refactor libuv code.
+    - Support pipe read/write internally.
     
 0.036 2026-07-23
   [Internal Changes]
-    * Refactor libuv code.
+    - Refactor libuv code.
     
 0.035 2026-07-22
   [Internal Changes]
-    * Refactor libuv code.
+    - Refactor libuv code.
     
 0.034 2026-07-13
   [Requirement Changes]
-    * Require SPVM::Sys 0.574.
+    - Require SPVM::Sys 0.574.
   [Incompatible Changes]
-    * Use poll instead of poll_socket to catch up latest Sys class that use fh created by _open_osfhandle instead of SOCKET.
+    - Use poll instead of poll_socket to catch up latest Sys class that use fh created by _open_osfhandle instead of SOCKET.
 0.033 2026-06-30
   [Internal Changes]
-    * Use libuv for timer, IO read/write, channel read/write.
+    - Use libuv for timer, IO read/write, channel read/write.
   [Perfromance Improvement]
-    * The scheduler does not use busy-waiting or idle-looping. Instead, it registers
+    - The scheduler does not use busy-waiting or idle-looping. Instead, it registers
 0.032 2026-06-30
   [Requirement Changes]
-    * Require SPVM::Resource::Coro 0.001.
+    - Require SPVM::Resource::Coro 0.001.
 the operation with the libuv event loop and suspends the Goroutine.
 0.031 2026-06-30
   [Internal Changes]
-    * Remove Go::Poll class.
-    * Rename Go::Coroutine to Go::Goroutine.
-    * Rename Go::Goroutine#disable field to disabled.
-    * Add TYPE_CHANNEL_READ and TYPE_CHANNEL_WRITE constants to Go::Schedule.
-    * Prepare using libuv.
-    * Remove disabled goroutines from ready goroutine queue.
+    - Remove Go::Poll class.
+    - Rename Go::Coroutine to Go::Goroutine.
+    - Rename Go::Goroutine#disable field to disabled.
+    - Add TYPE_CHANNEL_READ and TYPE_CHANNEL_WRITE constants to Go::Schedule.
+    - Prepare using libuv.
+    - Remove disabled goroutines from ready goroutine queue.
     
 0.030 2026-06-26
   [Requirement Changes]
-    * Require SPVM 0.990191.
-    * Require SPVM::Sys 0.572.
-    * Require SPVM::Time::HiRes 0.005.
-    * Require SPVM::Thread 0.009.
-    * Require SPVM::Math 1.011.
-    * Require SPVM::Regex 0.260.
-    * Require SPVM::Time::Local 0.117.
+    - Require SPVM 0.990191.
+    - Require SPVM::Sys 0.572.
+    - Require SPVM::Time::HiRes 0.005.
+    - Require SPVM::Thread 0.009.
+    - Require SPVM::Math 1.011.
+    - Require SPVM::Regex 0.260.
+    - Require SPVM::Time::Local 0.117.
   [Test Improvement]
-    * Add CIs for MSVC.
+    - Add CIs for MSVC.
   [Support Improvement]
-    * Support MSVC.
+    - Support MSVC.
 0.029 2026-03-10
   [Internal Changes]
-    * Use native types in all places.
+    - Use native types in all places.
   [Requirement Changes]
-    * Require SPVM 0.990143.
+    - Require SPVM 0.990143.
 0.028 2025-02-24
   [Changes]
-    * Change the C language standard from GNU99 to C99 to improve portability.
+    - Change the C language standard from GNU99 to C99 to improve portability.
 0.027 2026-02-06
   [Changes]
-    * Support automatic scheduler startup for sleep, IO read, and IO write calls from the main thread by re-dispatching tasks.
+    - Support automatic scheduler startup for sleep, IO read, and IO write calls from the main thread by re-dispatching tasks.
     
 0.026 2026-02-03
   [Bug Fix]
-    * Fix timeout duration check in Go to allow values exceeding INT_MAX.
-    * Add stack trace to exception messages thrown in goroutines by using build_exception_message.
+    - Fix timeout duration check in Go to allow values exceeding INT_MAX.
+    - Add stack trace to exception messages thrown in goroutines by using build_exception_message.
     
 0.025 2026-02-03
   [Requirement Changes]
-    * Require SPVM 0.990126.
-    * Support default undef for sleep, gosched_io_read, and gosched_io_write duration arguments.
+    - Require SPVM 0.990126.
+    - Support default undef for sleep, gosched_io_read, and gosched_io_write duration arguments.
   [Changes]
-    * Improve with_deadline to detect parent cancellation using a loop and add a test for halfway cancellation.
+    - Improve with_deadline to detect parent cancellation using a loop and add a test for halfway cancellation.
     
 0.024 2026-01-30
   [Requirement Changes]
-    * Require SPVM 0.990120.
+    - Require SPVM 0.990120.
   [Internal Changes]
-    * Use die native API in native classes instead of die_v2.
+    - Use die native API in native classes instead of die_v2.
 0.023 2026-01-28
   [Requirement Changes]
-    * Require SPVM 0.990119.
+    - Require SPVM 0.990119.
   [Internal Changes]
-    * Use die_v2 native API in native classes.
+    - Use die_v2 native API in native classes.
 0.022 2026-01-24
   [Internal Changes]
-    * Catch up with latest SPVM.
+    - Catch up with latest SPVM.
   [Requirement Changes]
-    * Require SPVM 0.990116.
+    - Require SPVM 0.990116.
     
 0.021 2026-01-17
   [Incompatible Changes]
-    * Rename Go::Context#with_background to background.
+    - Rename Go::Context#with_background to background.
   [Incompatible Changes]
-    * Change Go#sleep method definition.
+    - Change Go#sleep method definition.
       [Before]
         static method sleep : void ($seconds : double = 0);
       [After]
         static method sleep : void ($duration : Go::Duration_1l);
-    * Change Go#gosched_io_read method definition.
+    - Change Go#gosched_io_read method definition.
       [Before]
         static method gosched_io_read : void ($fd : int, $timeout : double = 0);
       [After]
         static method gosched_io_read : void ($fd : int, $timeout_duration : Go::Duration_1l);
-    * Change Go#gosched_io_write method definition.
+    - Change Go#gosched_io_write method definition.
       [Before]
         static method gosched_io_write : void ($fd : int, $timeout : double = 0);
       [After]
         static method gosched_io_write : void ($fd : int, $timeout_duration : Go::Duration_1l);
   [Internal Changes]
-    * Use Go::Time and duration in all place instead of Timespec and floating seconds.
+    - Use Go::Time and duration in all place instead of Timespec and floating seconds.
 
 0.020 2026-01-17
   [Incompatible Changes]
-    * Rename Go::Time#to_rfc3339_nano to format_rfc3339_nano.
-    * Rename Go::Time#new_from_rfc3339_nano to parse_rfc3339_nano.
+    - Rename Go::Time#to_rfc3339_nano to format_rfc3339_nano.
+    - Rename Go::Time#new_from_rfc3339_nano to parse_rfc3339_nano.
 0.019 2026-01-16
   [Changes]
-    * Fix Go::Context bugs and add Go::Context tests and documents.
+    - Fix Go::Context bugs and add Go::Context tests and documents.
   [Requirement Changes]
-    * Require SPVM::Regex 0.246.
-    * Require SPVM::Time::Local 0.112.
+    - Require SPVM::Regex 0.246.
+    - Require SPVM::Time::Local 0.112.
   [New Features]
-    * Add Go::Time#new_from_rfc3339_nano method.
-    * Add Go::Time#to_rfc3339_nano method.
+    - Add Go::Time#new_from_rfc3339_nano method.
+    - Add Go::Time#to_rfc3339_nano method.
 0.018 2026-01-15
   [Document and Test Improvement]
-    * Add Go::Time tests and documents.
-    * Add Duration_1l tests and documents.
+    - Add Go::Time tests and documents.
+    - Add Duration_1l tests and documents.
     
 0.017 2026-01-15
   [New Features]
-    * Add untested and undocumented Go::Context classes.
+    - Add untested and undocumented Go::Context classes.
     
-    * Add the following methods.
+    - Add the following methods.
     
       Go#sleep_sec
       Go#gosched_io_read_sec
@@ -308,98 +310,98 @@ the operation with the libuv event loop and suspends the Goroutine.
     
 0.016 2026-01-08
   [Bug Fix]
-    * Fix a bug that Go::OS::Signal#notify catches a signal only once.
+    - Fix a bug that Go::OS::Signal#notify catches a signal only once.
   [New Features with Incompatible Changes]
-    * Add Go::OS::Signal#start_signal_handler method.
-    * Add Go::OS::Signal#stop_signal_handler method.
-    * These methods must be called to manipulate signals.
+    - Add Go::OS::Signal#start_signal_handler method.
+    - Add Go::OS::Signal#stop_signal_handler method.
+    - These methods must be called to manipulate signals.
 0.015 2026-01-06
   [Bug Fix]
-    * Fix a bug that Go::OS::Signal#notify blocks duplicated signals.
+    - Fix a bug that Go::OS::Signal#notify blocks duplicated signals.
 0.014 2026-01-05
   [Changes]
-    * Channel#read $ok_ref argument becomes optional. 
+    - Channel#read $ok_ref argument becomes optional. 
   [Bug Fix]
-    * Fix a bug that Go::Select#select blocks when the channel is closed.
-    * Fix a bug that POLL->POLLHUP, POLL->POLLNVAL, POLL->POLLERR is not treated.
+    - Fix a bug that Go::Select#select blocks when the channel is closed.
+    - Fix a bug that POLL->POLLHUP, POLL->POLLNVAL, POLL->POLLERR is not treated.
     
 0.013 2025-10-13
   [Changes]
-    * Use QList instead of List internally.
+    - Use QList instead of List internally.
     
 0.012 2025-10-13
   [Internal Changes]
-    * Require 0.990102.
+    - Require 0.990102.
     
 0.011 2025-09-15
   [Internal Changes]
-    * Fix generics bugs.
+    - Fix generics bugs.
     
 0.010 2025-09-10
   [Internal Changes]
-    * Use Format->sprintf instead of Fn->sprintf.
+    - Use Format->sprintf instead of Fn->sprintf.
 
 0.009 2025-01-27
   [Requirement Changes]
-    * Require SPVM 0.990042.
-    * Require SPVM::Regex 0.246.
+    - Require SPVM 0.990042.
+    - Require SPVM::Regex 0.246.
   [Test Improvement]
-    * Call Fn#destroy_runtime_permanent_vars method in the end of tests.
+    - Call Fn#destroy_runtime_permanent_vars method in the end of tests.
     
 0.008001 2025-01-02
   [Bug Fix]
-    * Fix a potential bug that the argument width on a method call is wrong.
+    - Fix a potential bug that the argument width on a method call is wrong.
     
 0.008 2024-10-18
   [Document Improvemetn]
-    * Add docs for Go::Error::IOTimeout.
+    - Add docs for Go::Error::IOTimeout.
   
   [Exception Improvement]
   
-    * Improve an exception message in Go::Channel#read method.
-    * Improve an exception message in Go::Channel#write method.
+    - Improve an exception message in Go::Channel#read method.
+    - Improve an exception message in Go::Channel#write method.
   [New Features]
-    * Add Go#ENV_DEBUG method.
-    * Add SPVM_GO_DEBUG environment variable.
+    - Add Go#ENV_DEBUG method.
+    - Add SPVM_GO_DEBUG environment variable.
   
   [Bug Fix]
-    * Fix a bug that poll IO timeout logic was wrong.
+    - Fix a bug that poll IO timeout logic was wrong.
     
 0.007003 2024-06-10
   [Requrement Changes]
-    * Require SPVM::Sys 0.523.
+    - Require SPVM::Sys 0.523.
   
 0.007002 2023-12-07
   [Requrement Changes]
-    * Require SPVM::Sys 0.510.
+    - Require SPVM::Sys 0.510.
 0.007001 2023-11-30
   [Internal Changes]
-    * Use Sys->kill instead of Sys::Signal->raise.
+    - Use Sys->kill instead of Sys::Signal->raise.
 0.007 2023-11-30
   [Requrement Changes]
-    * Require SPVM::Time::HiRes 0.004.
-    * Require SPVM::Sys 0.504.
+    - Require SPVM::Time::HiRes 0.004.
+    - Require SPVM::Sys 0.504.
 0.006 2023-11-29
   [Requrement Changes]
-    * Require SPVM 0.989063.
-    * Require SPVM::Time::HiRes 0.003.
-    * Require SPVM::Sys 0.502.
+    - Require SPVM 0.989063.
+    - Require SPVM::Time::HiRes 0.003.
+    - Require SPVM::Sys 0.502.
   [Bug Fix]
-    * Fix the bug that after or timeout is not culcurated by double.
+    - Fix the bug that after or timeout is not culcurated by double.
   [New Features]
-    * Use CLOCK_MONOTONIC if the sysmtem support it.
+    - Use CLOCK_MONOTONIC if the sysmtem support it.
     
 0.005001 2023-11-26
   [Test Fix]
-    * Catch up with the latest Sys class.
+    - Catch up with the latest Sys class.
   [Internal Changes]
-    * Do not use the signal_go class in the Sys::Signal class.
+    - Do not use the signal_go class in the Sys::Signal class.
 0.005 2023-11-18
   [New Features]
-    * Add the Go::Error::IOTimeout class.
+    - Add the Go::Error::IOTimeout class.
   [Incompatible Changes]
-    * If IO timeout occurs, an exception is thrown set eval_error_id to the basic type ID of the Go::Error::IOTimeout.
-    * Changes the definitions of the following methods in the Go class.
+    - If IO timeout occurs, an exception is thrown set eval_error_id to the basic type ID of the Go::Error::IOTimeout.
+    - Changes the definitions of the following methods in the Go class.
     
     [Before]
     static method gosched_io_read : void ($fd : int, $timeout_ref : double[] = undef);
@@ -411,27 +413,27 @@ the operation with the libuv event loop and suspends the Goroutine.
     
 0.004 2023-11-17
   [Requirement Changes]
-    * Require SPVM::Sys 0.500.
+    - Require SPVM::Sys 0.500.
   [New Featrues]
-    * Add a Go::OS::Signal class.
+    - Add a Go::OS::Signal class.
   [Incompatible Changes]
-    * The value of $timeout_ref must be greater than 0. Otherwise an exception is thrown.
+    - The value of $timeout_ref must be greater than 0. Otherwise an exception is thrown.
 0.003 2023-11-15
   [Requirement Changes]
-    * Require SPVM::Thread 0.001.
+    - Require SPVM::Thread 0.001.
   [Incompatible Changes]
-    * Go->goshced, Go->gosched_io_write, Go->gosched_io_read, Go->sleep methods must be called from the main thread. Otherwise an exception is thrown.
+    - Go->goshced, Go->gosched_io_write, Go->gosched_io_read, Go->sleep methods must be called from the main thread. Otherwise an exception is thrown.
   [Test Improvement]
-    * Add thread-safe tests of Go::WaitGroup.
+    - Add thread-safe tests of Go::WaitGroup.
 0.002 2023-11-14
   [Requirement Changes]
-    * Require SPVM 0.989061.
-    * Require SPVM::Sys 0.495001.
+    - Require SPVM 0.989061.
+    - Require SPVM::Sys 0.495001.
   [Incompatible Changes]
-    * The return types of Go->goshced and Go->sleep become void.
+    - The return types of Go->goshced and Go->sleep become void.
   [New Features]
-    * Add the gosched_io_read and gosched_io_write methods are added to the Go class.
+    - Add the gosched_io_read and gosched_io_write methods are added to the Go class.
     
 0.001 2023-11-08
   [Changes]
-    * First release.
+    - First release.
