@@ -9,8 +9,10 @@ class Go::OS::Poll {
   use Go;
   use Go::Channel;
   use Go::Context;
+  use Go::Sync::WaitGroup;
   use UV;
   use UV::Constant as UV_C;
+  use UV::Handle;
   use UV::Handle::Poll;
   
   has fd : ro int;
@@ -18,6 +20,8 @@ class Go::OS::Poll {
   has uv_poll : UV::Handle::Poll;
   
   has finish_cb : Callback;
+  
+  has close_wg : Go::Sync::WaitGroup;
   
   has opened : virtual ro int
     get {
@@ -54,6 +58,8 @@ class Go::OS::Poll {
     
     $self->{fd} = $fd;
     
+    $self->{close_wg} = Go->new_wait_group;
+    
     my $uv_loop = Go->uv_loop;
     my $uv_poll = UV::Handle::Poll->new;
     $uv_loop->poll_init($uv_poll, $fd);
@@ -85,7 +91,17 @@ class Go::OS::Poll {
     
     my $uv_poll = $self->{uv_poll};
     $uv_poll->stop;
-    $uv_poll->close;
+    
+    my $wg = $self->{close_wg};
+    $wg->add(1);
+    
+    my $close_cb = [$wg : ] method : void ($uv_handle : UV::Handle) {
+      $wg->done;
+    };
+    
+    $uv_poll->close($close_cb);
+    $wg->wait;
+    
     $self->{uv_poll} = undef;
   }
   
