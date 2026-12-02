@@ -17,18 +17,6 @@ class Go::OS::Poll {
   
   has fd : ro int;
   
-  has uv_poll : UV::Handle::Poll;
-  
-  has finish_cb : Callback;
-  
-  has close_wg : Go::Sync::WaitGroup;
-  
-  has opened : virtual ro int
-    get {
-      return !!$self->{uv_poll};
-    }
-  ;
-  
   static method new : Go::OS::Poll ($options : object[] = undef) {
     
     my $self = new Go::OS::Poll;
@@ -57,99 +45,73 @@ class Go::OS::Poll {
     }
     
     $self->{fd} = $fd;
-    
-    $self->{close_wg} = Go->new_wait_group;
-    
-    my $uv_loop = Go->uv_loop;
-    my $uv_poll = UV::Handle::Poll->new;
-    $uv_loop->poll_init($uv_poll, $fd);
-    $self->{uv_poll} = $uv_poll;
   }
   
   method read : void ($context : Go::Context) {
     
-    my $is_write = 0;
-    $self->poll($context, $is_write);
+    my $fd = $self->{fd};
+    
+    $self->poll($context, 1);
   }
   
   method write : void ($context : Go::Context) {
     
-    my $is_write = 1;
-    $self->poll($context, $is_write);
+    my $fd = $self->{fd};
+    
+    $self->poll($context, 0);
   }
   
-  method close : void ($do_close_fd : int = 0) {
+  private method poll : void ($context : Go::Context, $is_read : int) {
     
-    unless ($self->opened) {
-      return;
+    my $fd = $self->{fd};
+    
+    unless ($fd >= 0) {
+      die "The file descriptor \$fd must be a non-negative value.";
     }
     
-    if (my $finish_cb = $self->{finish_cb}) {
-      $self->{finish_cb} = undef;
-      $finish_cb->();
-    }
+    my $schedule = Go->schedule;
+    my $uv_loop = Go->uv_loop;
+    my $close_ch = Go->make;
     
-    my $uv_poll = $self->{uv_poll};
-    $uv_poll->stop;
+    my $uv_poll_ref = [(UV::Handle::Poll)undef];
+    my $uv_poll = UV::Handle::Poll->new;
+    $uv_poll_ref->[0] = $uv_poll;
+    $uv_loop->poll_init($uv_poll, $fd);
     
-    my $wg = $self->{close_wg};
-    $wg->add(1);
-    
-    my $close_cb = [$wg : ] method : void ($uv_handle : UV::Handle) {
-      $wg->done;
-    };
-    if ($do_close_fd) {
-      Sys::Socket->close($self->{fd});
-    }
-    $uv_poll->close($close_cb);
-    $wg->wait;
-    
-    $self->{uv_poll} = undef;
-  }
-  
-  method DESTROY : void () {
-    
-    $self->close;
-  }
-  
-  private method poll : void ($context : Go::Context, $is_write : int) {
-    
-    unless ($self->opened) {
-      die "Go::OS::Poll is closed.";
-    }
-    
-    my $uv_poll = $self->{uv_poll};
-    
-    my $finish_ch = Go->make;
-    my $status_ref = [0];
-    
-    my $finish_cb = [$uv_poll : , $finish_ch : ] method : void () {
-      $uv_poll->stop;
-      $finish_ch->close;
+    my $close_cb = [$schedule : , $close_ch : , $fd : , $uv_poll_ref : ] method : void () {
+      $close_ch->close;
+      $schedule->uv_poll_close_cbs_h->delete("$fd");
+      
+      my $uv_poll = $uv_poll_ref->[0];
+      if ($uv_poll) {
+        $uv_poll->close;
+        $uv_poll_ref->[0] = undef;
+      }
     };
     
-    $self->{finish_cb} = $finish_cb;
+    $schedule->uv_poll_close_cbs_h->{"$fd"} = $close_cb;
     
-    my $events = $is_write ? UV_C->UV_WRITABLE : UV_C->UV_READABLE;
-    
-    my $poll_cb = [$status_ref : , $finish_cb : ] method : void ($uv_poll : UV::Handle::Poll, $status : int, $events : int) {
+    my $status_ref = [(int)0];
+    my $events = $is_read ? UV_C->UV_READABLE : UV_C->UV_WRITABLE;
+    my $poll_cb = [$status_ref : , $close_cb : ,] method : void ($uv_poll : UV::Handle::Poll, $status : int, $events : int) {
+      
       $status_ref->[0] = $status;
-      $finish_cb->();
+      
+      $close_cb->();
     };
     
     $uv_poll->start($poll_cb, $events);
     
-    Go::Context->monitor_context($context, $finish_cb, $finish_ch);
+    Go::Context->monitor_context($context, $close_cb, $close_ch);
     
-    $finish_ch->read;
-    
-    $self->{finish_cb} = undef;
+    $close_ch->read;
     
     my $error_id = 0;
     my $exception = (string)undef;
     
-    if ($context->err > 0) {
-      $error_id = $context->err;
+    my $err = $context->err;
+    if ($err > 0) {
+      $error_id = $err;
       $exception = $context->cause;
     }
     elsif ($status_ref->[0] < 0) {
@@ -161,4 +123,17 @@ class Go::OS::Poll {
       die $error_id, $exception;
     }
   }
+  
+  method close : void () {
+    
+    my $fd = $self->{fd};
+    
+    my $schedule = Go->schedule;
+    my $uv_poll_close_cb = $schedule->uv_poll_close_cbs_h->{"$fd"};
+    
+    if ($uv_poll_close_cb) {
+      $uv_poll_close_cb->();
+    }
+  }
+
 }

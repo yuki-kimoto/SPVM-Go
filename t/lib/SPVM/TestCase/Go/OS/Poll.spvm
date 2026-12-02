@@ -43,10 +43,6 @@ class TestCase::Go::OS::Poll {
     
     Go->gosched;
     
-    unless ($poll1->opened == 0 && $poll2->opened == 0) {
-      return 0;
-    }
-    
     unless (Array->equals_string($RESULTS->[0]->to_array, ["4", "2", "0", "3", "abc", "3", "def", "0"])) {
       return 0;
     }
