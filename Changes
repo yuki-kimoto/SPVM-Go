@@ -3,11 +3,8 @@ Revision history for SPVM::Go
 0.064 2026-12-03
   [Bug Fix]
     - Fix close problems in Go::Timer, Go::OS::File, Go::OS::Poll, and Go::Fsnotify.
-  [Internal Changes]
-    - Align Go::OS::Poll implementation with deprecated Go poll methods.
-    - Use own close_cb field.
-    - Rename $finish_cb to $close_cb, $finish_ch to $close_ch, and uv_(poll|pipe)_finish_cb_xxx to xxx_close_cb_xxx.
-    - Adjust Changes format to CPAN::Changes::Spec.
+  [Incompatible Changes]
+    - Change Go::OS::Poll implementation with deprecated Go poll methods.
 
 0.063 2026-12-01
   [Incompatible Changes]
