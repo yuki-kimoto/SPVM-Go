@@ -158,36 +158,6 @@ The control is transferred to the scheduler.
 
 B<Deprecated:> This method will be removed in the near future.
 
-C<static method gosched_poll_cancel : void ($fd : int);>
-
-Cancels suspending the current goroutine for IO read/write given the file descriptor $fd.
-
-The control is transferred to the scheduler.
-
-=head2 gosched_pipe_read
-
-B<Deprecated:> This method will be removed in the near future.
-
-C<static method gosched_pipe_read : int ($context : L<Go::Context|SPVM::Go::Context>, $fd : int, $string : mutable string, $length : int = -1, $offset : int = 0);>
-
-Suspends the current goroutine for pipe reading given the context $context, the file descriptor $fd, the buffer $string, the length $length, and the offset $offset.
-
-=head2 gosched_pipe_write
-
-B<Deprecated:> This method will be removed in the near future.
-
-C<static method gosched_pipe_write : int ($context : L<Go::Context|SPVM::Go::Context>, $fd : int, $string : string, $length : int = -1, $offset : int = 0);>
-
-Suspends the current goroutine for pipe writing given the context $context, the file descriptor $fd, the buffer $string, the length $length, and the offset $offset.
-
-=head2 gosched_pipe_cancel
-
-B<Deprecated:> This method will be removed in the near future.
-
-C<static method gosched_pipe_cancel : void ($fd : int);>
-
-Cancels suspending the current goroutine for pipe read/write given the file descriptor $fd.
-
 =head2 sleep
 
 C<static method sleep : void ($duration : L<Go::Duration_1l|SPVM::Go::Duration_1l>);>

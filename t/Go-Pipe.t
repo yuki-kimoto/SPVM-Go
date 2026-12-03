@@ -14,8 +14,6 @@ ok(SPVM::TestCase::Go::Pipe->basic);
 
 ok(SPVM::TestCase::Go::Pipe->timeout);
 
-ok(SPVM::TestCase::Go::Pipe->gosched_pipe_cancel);
-
 ok(SPVM::TestCase::Go::Pipe->basic_tcp);
 
 ok(SPVM::TestCase::Go::Pipe->timeout_tcp);
