@@ -141,8 +141,6 @@ class Go::Timer {
     
     my $uv_timer = $self->{uv_timer};
     
-    $self->stop;
-    
     my $close_wg = $self->{close_wg};
     $close_wg->add(1);
     
