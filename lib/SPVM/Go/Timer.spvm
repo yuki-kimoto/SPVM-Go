@@ -149,8 +149,9 @@ class Go::Timer {
     my $wg = $self->{close_wg};
     $wg->add(1);
     
-    my $close_cb = [$wg : ] method : void ($uv_handle : UV::Handle) {
+    my $close_cb = [$self : , $wg : ] method : void ($uv_handle : UV::Handle) {
       $wg->done;
+      $self->{uv_timer} = undef;
     };
     
     $uv_timer->close($close_cb);
