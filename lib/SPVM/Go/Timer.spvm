@@ -140,9 +140,6 @@ class Go::Timer {
     }
     
     my $uv_timer = $self->{uv_timer};
-    unless ($uv_timer) {
-      return;
-    }
     
     $self->stop;
     
@@ -165,6 +162,8 @@ class Go::Timer {
   
   method DESTROY : void () {
     $self->close;
+    my $close_wg = $self->{close_wg};
+    
   }
   
 }
