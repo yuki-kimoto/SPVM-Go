@@ -134,30 +134,6 @@ C<static method new_command : L<Go::OS::Exec::Cmd|SPVM::Go::OS::Exec::Cmd> ($con
 
 Creates a new L<Go::OS::Exec::Cmd|SPVM::Go::OS::Exec::Cmd> object given the context $context and the command arguments $command.
 
-=head2 gosched_poll_read
-
-B<Deprecated:> This method will be removed in the near future.
-
-C<static method gosched_poll_read : void ($context : Go::Context, $fd : int);>
-
-Suspends the current goroutine for IO reading given the context $context and the file descriptor $fd.
-
-The control is transferred to the scheduler.
-
-=head2 gosched_poll_write
-
-B<Deprecated:> This method will be removed in the near future.
-
-C<static method gosched_poll_write : void ($context : Go::Context, $fd : int);>
-
-Suspends the current goroutine for IO writing given the context $context and the file descriptor $fd.
-
-The control is transferred to the scheduler.
-
-=head2 gosched_poll_cancel
-
-B<Deprecated:> This method will be removed in the near future.
-
 =head2 sleep
 
 C<static method sleep : void ($duration : L<Go::Duration_1l|SPVM::Go::Duration_1l>);>
