@@ -1,5 +1,14 @@
 Revision history for SPVM::Go
 
+0.065 2026-12-03
+  [Requirement Changes]
+    - Require SPVM::UV 0.016.
+  [Bug Fix]
+    - Fix Go::Timer#stopped bug when the timer is closed.
+  [Changes]
+    - Refactor Go::Timer close and DESTROY lifecycle to wait for close completion and stop before closing.
+    - Change Go::Timer#stop return value and stop timer in timer callback.
+
 0.064 2026-12-03
   [Bug Fix]
     - Fix close problems in Go::Timer, Go::OS::File, Go::OS::Poll, and Go::Fsnotify.
