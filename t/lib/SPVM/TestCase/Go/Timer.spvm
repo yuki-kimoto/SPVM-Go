@@ -199,11 +199,48 @@ class TestCase::Go::Timer {
         return 0;
       }
       
-      eval { $timer->stop; };
-      unless ($@) {
+    }
+    
+    # Check stop return values on active and stopped timer
+    {
+      my $duration = Go::Duration_1l->new_from_sec(10);
+      my $timer = Go->new_timer($duration);
+      
+      # Stop active timer
+      my $stopped = $timer->stop;
+      unless ($stopped == 1) {
         diag;
         return 0;
       }
+      
+      # Stop already stopped timer
+      my $stopped_again = $timer->stop;
+      unless ($stopped_again == 0) {
+        diag;
+        return 0;
+      }
+      
+      $timer->close;
+    }
+    
+    # Check stop return value after timer fires
+    {
+      my $timer = Go->new_timer_sec(0.05);
+      my $ok = 0;
+      $timer->c->read(\$ok);
+      unless ($ok) {
+        diag;
+        return 0;
+      }
+      
+      # Stop already fired timer
+      my $stopped = $timer->stop;
+      unless ($stopped == 0) {
+        diag;
+        return 0;
+      }
+      
+      $timer->close;
     }
     
     return 1;

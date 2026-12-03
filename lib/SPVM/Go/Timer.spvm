@@ -120,15 +120,17 @@ class Go::Timer {
     $self->reset($duration);
   }
   
-  method stop : void () {
+  method stop : int () {
     
-    if  ($self->{closed}) {
-      die "The timer is already closed.";
+    my $do_stop = 0;
+    
+    unless  ($self->stopped) {
+      my $uv_timer = $self->{uv_timer};
+      $uv_timer->stop;
+      $do_stop = 1;
     }
     
-    my $uv_timer = $self->{uv_timer};
-    
-    $uv_timer->stop;
+    return $do_stop;
   }
   
   private method stopped : int () {

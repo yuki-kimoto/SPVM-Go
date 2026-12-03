@@ -100,9 +100,11 @@ Same as L</"reset">, but resets the timer for the seconds $seconds.
 
 =head2 stop
 
-C<method stop : void ();>
+C<method stop : int ();>
 
 Stops the timer from expiring.
+
+Returns 1 if the timer was active and stopped, or 0 if it was already expired or stopped.
 
 Exceptions:
 
