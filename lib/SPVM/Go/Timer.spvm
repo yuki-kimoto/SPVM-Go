@@ -17,9 +17,11 @@ class Go::Timer {
   # Fields
   has c : ro Go::Channel;
   
+  has duration_nsec : long;
+  
   has uv_timer : UV::Handle::Timer;
   
-  has duration_nsec : long;
+  has closed : byte;
   
   has close_wg : Go::Sync::WaitGroup;
   
@@ -87,10 +89,11 @@ class Go::Timer {
   
   method reset : void ($duration : Go::Duration_1l) {
     
-    my $uv_timer = $self->{uv_timer};
-    unless ($uv_timer) {
+    if  ($self->{closed}) {
       die "The timer is already closed.";
     }
+    
+    my $uv_timer = $self->{uv_timer};
     
     $self->{duration_nsec} = $duration->{nsec};
     
@@ -121,10 +124,11 @@ class Go::Timer {
   
   method stop : void () {
     
-    my $uv_timer = $self->{uv_timer};
-    unless ($uv_timer) {
+    if  ($self->{closed}) {
       die "The timer is already closed.";
     }
+    
+    my $uv_timer = $self->{uv_timer};
     
     $uv_timer->stop;
   }
@@ -146,6 +150,8 @@ class Go::Timer {
     };
     
     $uv_timer->close($close_cb);
+    
+    $self->{closed} = 1;
     
     $wg->wait;
     
