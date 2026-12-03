@@ -135,6 +135,10 @@ class Go::Timer {
   
   method close : void () {
     
+    if ($self->{closed}) {
+      return;
+    }
+    
     my $uv_timer = $self->{uv_timer};
     unless ($uv_timer) {
       return;
