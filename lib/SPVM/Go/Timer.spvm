@@ -97,8 +97,6 @@ class Go::Timer {
     
     $self->{duration_nsec} = $duration->{nsec};
     
-    $uv_timer->stop;
-    
     my $ch = $self->{c};
     
     my $timer_cb = [$self : , $ch : , $uv_timer : ] method : void ($uv_handle : UV::Handle::Timer) {
