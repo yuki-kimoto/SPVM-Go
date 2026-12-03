@@ -1,5 +1,10 @@
 Revision history for SPVM::Go
 
+0.066 2026-12-03
+  [Incompatible Changes]
+    - Remove deprecated Go#gosched_pipe_(read/write/cancel) methods.
+    - Remove deprecated Go#gosched_poll_(read/write/cancel) methods.
+    
 0.065 2026-12-03
   [Requirement Changes]
     - Require SPVM::UV 0.016.
