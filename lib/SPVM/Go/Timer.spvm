@@ -131,6 +131,19 @@ class Go::Timer {
     $uv_timer->stop;
   }
   
+  private method stopped : int () {
+    
+    my $stopped = 0;
+    
+    unless  ($self->{closed}) {
+      my $uv_timer = $self->{uv_timer};
+      
+      $stopped = !$uv_timer->is_active;
+    }
+    
+    return $stopped;
+  }
+  
   method close : void () {
     
     if ($self->{closed}) {
