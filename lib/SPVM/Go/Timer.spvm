@@ -164,6 +164,7 @@ class Go::Timer {
     };
     weaken $close_cb->{self};
     
+    $self->stop;
     $uv_timer->close($close_cb);
     
     $self->{closed} = 1;
