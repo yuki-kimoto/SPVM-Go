@@ -152,8 +152,6 @@ class Go::Timer {
     $self->{closed} = 1;
     
     $close_wg->wait;
-    
-    $self->{uv_timer} = undef;
   }
   
   method DESTROY : void () {
