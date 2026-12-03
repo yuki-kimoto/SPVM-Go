@@ -146,18 +146,17 @@ class Go::Timer {
       $close_wg->done;
       $self->{uv_timer} = undef;
     };
+    weaken $close_cb->{self};
     
     $uv_timer->close($close_cb);
     
     $self->{closed} = 1;
-    
-    $close_wg->wait;
   }
   
   method DESTROY : void () {
     $self->close;
     my $close_wg = $self->{close_wg};
-    
+    $close_wg->wait;
   }
   
 }
