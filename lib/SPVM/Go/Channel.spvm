@@ -4,7 +4,6 @@
 class Go::Channel {
   version_from Go;
   allow Go::Schedule;
-  allow Go;
   allow Go::Select;
   
   use Hash;
