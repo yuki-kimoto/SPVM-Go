@@ -440,4 +440,45 @@ class TestCase::Go::Channel {
     
     return 1;
   }
+  
+  static method write : int () {
+    
+    {
+      my $not_success_ref = [2];
+      
+      Go->go([$not_success_ref : ] method : void () {
+        
+        my $ch = Go->make;
+        
+        Go->go([$ch : ] method : void () {
+          
+          $ch->write;
+        });
+        
+        my $ok = 0;
+        my $val = $ch->read(\$ok);
+        if ($ok == 1) {
+          $not_success_ref->[0]--;
+        }
+        else {
+          diag;
+        }
+        unless ($val) {
+          $not_success_ref->[0]--;
+        }
+        else {
+          diag;
+        }
+      });
+      
+      Go->gosched;
+      
+      unless ($not_success_ref->[0] == 0) {
+        return 0;
+      }
+    }
+    
+    return 1;
+  }
+  
 }

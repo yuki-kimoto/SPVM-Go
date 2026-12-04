@@ -141,7 +141,7 @@ class Go::Channel {
     return undef;
   }
   
-  method write : void ($value : object) {
+  method write : void ($value : object = undef) {
     my $closed = $self->{closed};
     
     if ($closed) {
