@@ -25,18 +25,18 @@ class TestCase::Go::Select {
       
       my $ok = $result->ok;
       
-      if ($value == 1) {
-        $not_success_ref->[0]--;
+      unless ($value == 1) {
+        diag;
       }
       else {
-        diag;
+        $not_success_ref->[0]--;
       }
       
-      if ($ok == 1) {
-        $not_success_ref->[0]--;
+      unless ($ok == 1) {
+        diag;
       }
       else {
-        diag;
+        $not_success_ref->[0]--;
       }
     });
     
@@ -126,11 +126,11 @@ class TestCase::Go::Select {
     
     Sort->sort_int_asc($got);
     
-    if (Array->equals_int($got, [1, 2, 3, 4])) {
-      $not_success_ref->[0]--;
+    unless (Array->equals_int($got, [1, 2, 3, 4])) {
+      diag;
     }
     else {
-      diag;
+      $not_success_ref->[0]--;
     }
     
     unless ($not_success_ref->[0] == 0) {
@@ -224,11 +224,11 @@ class TestCase::Go::Select {
     
     Sort->sort_int_asc($got);
     
-    if (Array->equals_int($got, [1, 2, 3, 4])) {
-      $not_success_ref->[0]--;
+    unless (Array->equals_int($got, [1, 2, 3, 4])) {
+      diag;
     }
     else {
-      diag;
+      $not_success_ref->[0]--;
     }
     
     unless ($not_success_ref->[0] == 0) {
@@ -266,11 +266,11 @@ class TestCase::Go::Select {
     
     Go->gosched;
     
-    if (Array->equals_int($result_list->to_array, [1])) {
-      $not_success_ref->[0]--;
+    unless (Array->equals_int($result_list->to_array, [1])) {
+      diag;
     }
     else {
-      diag;
+      $not_success_ref->[0]--;
     }
     
     unless ($not_success_ref->[0] == 0) {
@@ -283,7 +283,7 @@ class TestCase::Go::Select {
   
   static method add_write : int () {
     
-    # add_write optional value
+    # Test optional value in add_write
     {
       my $not_success_ref = [4];
       
@@ -296,18 +296,18 @@ class TestCase::Go::Select {
           my $ok = 0;
           my $value = $ch->read(\$ok);
           
-          unless ($value) {
-            $not_success_ref->[0]--;
+          if ($value) {
+            diag;
           }
           else {
-            diag;
+            $not_success_ref->[0]--;
           }
           
-          if ($ok == 1) {
-            $not_success_ref->[0]--;
+          unless ($ok == 1) {
+            diag;
           }
           else {
-            diag;
+            $not_success_ref->[0]--;
           }
         });
         
@@ -317,18 +317,18 @@ class TestCase::Go::Select {
         
         my $result = $select->select;
         
-        if ($result && $result->ok == 1) {
-          $not_success_ref->[0]--;
+        unless ($result && $result->ok == 1) {
+          diag;
         }
         else {
-          diag;
+          $not_success_ref->[0]--;
         }
         
-        if ($result->value == undef) {
-          $not_success_ref->[0]--;
+        unless ($result->value == undef) {
+          diag;
         }
         else {
-          diag;
+          $not_success_ref->[0]--;
         }
       });
       
