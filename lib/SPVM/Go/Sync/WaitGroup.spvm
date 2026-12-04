@@ -4,7 +4,6 @@
 class Go::Sync::WaitGroup {
   version_from Go;
   use Go;
-  use Go::Schedule;
   use Sync::Mutex;
   use Fn;
   use UV::Handle::Async;
@@ -12,8 +11,6 @@ class Go::Sync::WaitGroup {
   has count : int;
   
   has mutex : Sync::Mutex;
-  
-  has schedule : Go::Schedule;
   
   has uv_async : UV::Handle::Async;
   
@@ -23,8 +20,6 @@ class Go::Sync::WaitGroup {
     my $self = new Go::Sync::WaitGroup;
     
     $self->{mutex} = Sync::Mutex->new;
-    
-    $self->{schedule} = Go->schedule;
     
     return $self;
   }
@@ -89,7 +84,7 @@ class Go::Sync::WaitGroup {
     
     my $uv_loop = Go->uv_loop;
     
-    my $schedule = $self->{schedule};
+    my $schedule = Go->schedule;
     
     my $disabled_current_goroutine = $schedule->disable_current_goroutine;
     
