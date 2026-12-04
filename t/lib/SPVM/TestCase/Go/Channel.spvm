@@ -6,6 +6,7 @@ class TestCase::Go::Channel {
   
   static method unbuffered_minimal : int () {
     
+    my $not_success_ref = [1];
     my $result = IntList->new;
     
     Go->go([$result : ] method : void () {
@@ -24,7 +25,14 @@ class TestCase::Go::Channel {
     
     Go->gosched;
     
-    unless (Array->equals_int($result->to_array, [1])) {
+    if (Array->equals_int($result->to_array, [1])) {
+      $not_success_ref->[0]--;
+    }
+    else {
+      diag;
+    }
+    
+    unless ($not_success_ref->[0] == 0) {
       return 0;
     }
     
@@ -33,6 +41,7 @@ class TestCase::Go::Channel {
   
   static method unbuffered : int () {
     
+    my $not_success_ref = [1];
     my $result = IntList->new;
     
     Go->go([$result : ] method : void () {
@@ -75,14 +84,21 @@ class TestCase::Go::Channel {
     
     Go->gosched;
     
-    # value, ok
+    # Expected value and ok pairs
     my $expected = [
       1, 1,
       2, 1,
       0, 0
     ];
     
-    unless (Array->equals_int($result->to_array, $expected)) {
+    if (Array->equals_int($result->to_array, $expected)) {
+      $not_success_ref->[0]--;
+    }
+    else {
+      diag;
+    }
+    
+    unless ($not_success_ref->[0] == 0) {
       return 0;
     }
     
@@ -91,6 +107,7 @@ class TestCase::Go::Channel {
   
   static method buffered_minimal : int () {
     
+    my $not_success_ref = [1];
     my $result = IntList->new;
     
     Go->go([$result : ] method : void () {
@@ -113,7 +130,14 @@ class TestCase::Go::Channel {
     
     Go->gosched;
     
-    unless (Array->equals_int($result->to_array, [1, 2])) {
+    if (Array->equals_int($result->to_array, [1, 2])) {
+      $not_success_ref->[0]--;
+    }
+    else {
+      diag;
+    }
+    
+    unless ($not_success_ref->[0] == 0) {
       return 0;
     }
     
@@ -122,6 +146,7 @@ class TestCase::Go::Channel {
   
   static method buffered : int () {
     
+    my $not_success_ref = [1];
     my $result = IntList->new;
     
     Go->go([$result : ] method : void () {
@@ -160,7 +185,14 @@ class TestCase::Go::Channel {
     
     Go->gosched;
     
-    unless (Array->equals_int($result->to_array, [-1, 1, -2, 0, 10, -3, 11, -4])) {
+    if (Array->equals_int($result->to_array, [-1, 1, -2, 0, 10, -3, 11, -4])) {
+      $not_success_ref->[0]--;
+    }
+    else {
+      diag;
+    }
+    
+    unless ($not_success_ref->[0] == 0) {
       return 0;
     }
     
@@ -169,28 +201,43 @@ class TestCase::Go::Channel {
   
   static method cap : int () {
     
+    my $not_success_ref = [3];
+    
     {
       my $ch = Go->make;
       
-      unless ($ch->cap == 0) {
-        return 0;
+      if ($ch->cap == 0) {
+        $not_success_ref->[0]--;
+      }
+      else {
+        diag;
       }
     }
     
     {
       my $ch = Go->make(0);
       
-      unless ($ch->cap == 0) {
-        return 0;
+      if ($ch->cap == 0) {
+        $not_success_ref->[0]--;
+      }
+      else {
+        diag;
       }
     }
     
     {
       my $ch = Go->make(2);
       
-      unless ($ch->cap == 2) {
-        return 0;
+      if ($ch->cap == 2) {
+        $not_success_ref->[0]--;
       }
+      else {
+        diag;
+      }
+    }
+    
+    unless ($not_success_ref->[0] == 0) {
+      return 0;
     }
     
     return 1;
@@ -198,19 +245,27 @@ class TestCase::Go::Channel {
   
   static method len : int () {
     
+    my $not_success_ref = [3];
+    
     {
       my $ch = Go->make;
       
-      unless ($ch->len == 0) {
-        return 0;
+      if ($ch->len == 0) {
+        $not_success_ref->[0]--;
+      }
+      else {
+        diag;
       }
     }
     
     {
       my $ch = Go->make(0);
       
-      unless ($ch->len == 0) {
-        return 0;
+      if ($ch->len == 0) {
+        $not_success_ref->[0]--;
+      }
+      else {
+        diag;
       }
     }
     
@@ -239,15 +294,24 @@ class TestCase::Go::Channel {
       
       Go->gosched;
       
-      unless (Array->equals_int($result->to_array, [1, 0])) {
-        return 0;
+      if (Array->equals_int($result->to_array, [1, 0])) {
+        $not_success_ref->[0]--;
       }
+      else {
+        diag;
+      }
+    }
+    
+    unless ($not_success_ref->[0] == 0) {
+      return 0;
     }
     
     return 1;
   }
   
   static method close : int () {
+    
+    my $not_success_ref = [3];
     
     {
       my $ch = Go->make;
@@ -260,12 +324,18 @@ class TestCase::Go::Channel {
       my $ok = 0;
       my $value = $ch->read(\$ok);
       
-      unless ($ok == 0) {
-        return 0;
+      if ($ok == 0) {
+        $not_success_ref->[0]--;
+      }
+      else {
+        diag;
       }
       
-      if ($value) {
-        return 0;
+      unless ($value) {
+        $not_success_ref->[0]--;
+      }
+      else {
+        diag;
       }
     }
     
@@ -312,22 +382,31 @@ class TestCase::Go::Channel {
       
       Go->gosched;
       
-      # value, ok
+      # Expected value and ok pairs
       my $expected = [
         1, 1,
         2, 1,
         0, 0
       ];
       
-      unless (Array->equals_int($result->to_array, $expected)) {
-        return 0;
+      if (Array->equals_int($result->to_array, $expected)) {
+        $not_success_ref->[0]--;
       }
+      else {
+        diag;
+      }
+    }
+    
+    unless ($not_success_ref->[0] == 0) {
+      return 0;
     }
     
     return 1;
   }
   
   static method extra : int () {
+    
+    my $not_success_ref = [1];
     
     Go->go(method : void () {
       Go->go(method : void () {
@@ -418,10 +497,18 @@ class TestCase::Go::Channel {
     
     Go->gosched;
     
+    $not_success_ref->[0]--;
+    
+    unless ($not_success_ref->[0] == 0) {
+      return 0;
+    }
+    
     return 1;
   }
   
   static method issues8 : int () {
+    
+    my $not_success_ref = [1];
     
     Go->go(method : void () {
       my $ch = Go->make;
@@ -437,6 +524,12 @@ class TestCase::Go::Channel {
     });
     
     Go->gosched;
+    
+    $not_success_ref->[0]--;
+    
+    unless ($not_success_ref->[0] == 0) {
+      return 0;
+    }
     
     return 1;
   }
