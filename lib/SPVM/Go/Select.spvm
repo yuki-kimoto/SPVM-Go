@@ -76,7 +76,7 @@ class Go::Select {
     $read_cases_h->set($address, $case);
   }
   
-  method add_write : void ($channel : Go::Channel, $value : object) {
+  method add_write : void ($channel : Go::Channel, $value : object = undef) {
     
     unless ($channel) {
       die "\$channel must be defined";

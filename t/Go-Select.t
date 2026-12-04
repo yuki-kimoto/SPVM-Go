@@ -18,6 +18,8 @@ ok(SPVM::TestCase::Go::Select->non_blocking);
 
 ok(SPVM::TestCase::Go::Select->select_closed_channel);
 
+ok(SPVM::TestCase::Go::Select->add_write);
+
 $api->destroy_runtime_permanent_vars;
 
 my $end_memory_blocks_count = $api->get_memory_blocks_count;

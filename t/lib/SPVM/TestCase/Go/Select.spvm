@@ -277,4 +277,65 @@ class TestCase::Go::Select {
     return 1;
   }
   
+  static method add_write : int () {
+    
+    # add_write optional value
+    {
+      my $not_success_ref = [4];
+      
+      Go->go([$not_success_ref : ] method : void () {
+        
+        my $ch = Go->make;
+        
+        Go->go([$ch : , $not_success_ref : ] method : void () {
+          
+          my $ok = 0;
+          my $value = $ch->read(\$ok);
+          
+          unless ($value) {
+            $not_success_ref->[0]--;
+          }
+          else {
+            diag;
+          }
+          
+          if ($ok == 1) {
+            $not_success_ref->[0]--;
+          }
+          else {
+            diag;
+          }
+        });
+        
+        my $select = Go->new_select;
+        
+        $select->add_write($ch);
+        
+        my $result = $select->select;
+        
+        if ($result && $result->ok == 1) {
+          $not_success_ref->[0]--;
+        }
+        else {
+          diag;
+        }
+        
+        if ($result->value == undef) {
+          $not_success_ref->[0]--;
+        }
+        else {
+          diag;
+        }
+      });
+      
+      Go->gosched;
+      
+      unless ($not_success_ref->[0] == 0) {
+        return 0;
+      }
+    }
+    
+    return 1;
+  }
+  
 }
