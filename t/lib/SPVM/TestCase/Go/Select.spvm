@@ -4,9 +4,9 @@ class TestCase::Go::Select {
   
   static method minimal : int () {
     
-    my $not_success_ref = [2];
+    my $success_ref = [0];
     
-    Go->go([$not_success_ref : ] method : void () {
+    Go->go([$success_ref : ] method : void () {
       
       my $ch = Go->make;
       
@@ -29,20 +29,20 @@ class TestCase::Go::Select {
         diag;
       }
       else {
-        $not_success_ref->[0]--;
+        $success_ref->[0]++;
       }
       
       unless ($ok == 1) {
         diag;
       }
       else {
-        $not_success_ref->[0]--;
+        $success_ref->[0]++;
       }
     });
     
     Go->gosched;
     
-    unless ($not_success_ref->[0] == 0) {
+    unless ($success_ref->[0] == 2) {
       diag;
       return 0;
     }
@@ -52,10 +52,10 @@ class TestCase::Go::Select {
   
   static method blocking : int () {
     
-    my $not_success_ref = [1];
+    my $success_ref = [0];
     my $result_list = IntList->new;
     
-    Go->go([$not_success_ref : , $result_list : ] method : void () {
+    Go->go([$success_ref : , $result_list : ] method : void () {
       
       my $ch0 = Go->make;
       
@@ -130,10 +130,10 @@ class TestCase::Go::Select {
       diag;
     }
     else {
-      $not_success_ref->[0]--;
+      $success_ref->[0]++;
     }
     
-    unless ($not_success_ref->[0] == 0) {
+    unless ($success_ref->[0] == 1) {
       diag;
       return 0;
     }
@@ -143,10 +143,10 @@ class TestCase::Go::Select {
   
   static method non_blocking : int () {
     
-    my $not_success_ref = [1];
+    my $success_ref = [0];
     my $result_list = IntList->new;
     
-    Go->go([$not_success_ref : , $result_list : ] method : void () {
+    Go->go([$success_ref : , $result_list : ] method : void () {
       
       my $ch0 = Go->make;
       
@@ -228,10 +228,10 @@ class TestCase::Go::Select {
       diag;
     }
     else {
-      $not_success_ref->[0]--;
+      $success_ref->[0]++;
     }
     
-    unless ($not_success_ref->[0] == 0) {
+    unless ($success_ref->[0] == 1) {
       diag;
       return 0;
     }
@@ -241,10 +241,10 @@ class TestCase::Go::Select {
   
   static method select_closed_channel : int () {
     
-    my $not_success_ref = [1];
+    my $success_ref = [0];
     my $result_list = IntList->new;
     
-    Go->go([$not_success_ref : , $result_list : ] method : void () {
+    Go->go([$success_ref : , $result_list : ] method : void () {
       
       my $ch0 = Go->make;
       
@@ -270,10 +270,10 @@ class TestCase::Go::Select {
       diag;
     }
     else {
-      $not_success_ref->[0]--;
+      $success_ref->[0]++;
     }
     
-    unless ($not_success_ref->[0] == 0) {
+    unless ($success_ref->[0] == 1) {
       diag;
       return 0;
     }
@@ -285,13 +285,13 @@ class TestCase::Go::Select {
     
     # Test optional value in add_write
     {
-      my $not_success_ref = [4];
+      my $success_ref = [0];
       
-      Go->go([$not_success_ref : ] method : void () {
+      Go->go([$success_ref : ] method : void () {
         
         my $ch = Go->make;
         
-        Go->go([$ch : , $not_success_ref : ] method : void () {
+        Go->go([$ch : , $success_ref : ] method : void () {
           
           my $ok = 0;
           my $value = $ch->read(\$ok);
@@ -300,14 +300,14 @@ class TestCase::Go::Select {
             diag;
           }
           else {
-            $not_success_ref->[0]--;
+            $success_ref->[0]++;
           }
           
           unless ($ok == 1) {
             diag;
           }
           else {
-            $not_success_ref->[0]--;
+            $success_ref->[0]++;
           }
         });
         
@@ -321,20 +321,20 @@ class TestCase::Go::Select {
           diag;
         }
         else {
-          $not_success_ref->[0]--;
+          $success_ref->[0]++;
         }
         
         unless ($result->value == undef) {
           diag;
         }
         else {
-          $not_success_ref->[0]--;
+          $success_ref->[0]++;
         }
       });
       
       Go->gosched;
       
-      unless ($not_success_ref->[0] == 0) {
+      unless ($success_ref->[0] == 4) {
         diag;
         return 0;
       }
