@@ -246,7 +246,7 @@ class Go::Channel {
     }
   }
   
-  method channel_wait : void ($wait : Go::Channel::Wait) {
+  private method channel_wait : void ($wait : Go::Channel::Wait) {
     
     my $uv_loop = Go->uv_loop;
     
