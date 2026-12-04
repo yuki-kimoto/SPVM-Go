@@ -25,6 +25,15 @@ class Go::Channel {
   has write_waits : List of Go::Channel::Wait;
   
   # Class Methods
+  static method make : Go::Channel ($capacity : int = 0) {
+    
+    my $schedule = Go->schedule;
+    
+    my $channel = Go::Channel->new({capacity => $capacity});
+    
+    return $channel;
+  }
+  
   private static method new : Go::Channel ($options : object[] = undef) {
     
     Fn->check_option_names($options, ["capacity"]);

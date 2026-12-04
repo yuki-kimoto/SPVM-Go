@@ -49,11 +49,7 @@ class Go {
   
   static method make : Go::Channel ($capacity : int = 0) {
     
-    my $schedule = Go->schedule;
-    
-    my $channel = Go::Channel->new({capacity => $capacity});
-    
-    return $channel;
+    return Go::Channel->make($capacity);
   }
   
   static method bg : Go::Context () {

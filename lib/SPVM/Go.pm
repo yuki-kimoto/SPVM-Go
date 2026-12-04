@@ -102,7 +102,9 @@ This method must be called from the main thread. Otherwise an exception is throw
 
 C<static method make : L<Go::Channel|SPVM::Go::Channel> ($capacity : int = 0);>
 
-Creates a channel(L<Go::Channel|SPVM::Go::Channel>) given the capacity of its buffer $capacity.
+Creates a new L<Go::Channel|SPVM::Go::Channel> object given the buffer capacity C<$capacity>, and returns it.
+
+Same as L<Go::Channel#make|SPVM::Go::Channel/make> method.
 
 =head2 bg
 

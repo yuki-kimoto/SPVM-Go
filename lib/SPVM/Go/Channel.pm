@@ -17,10 +17,10 @@ The Go::Channel class in L<SPVM> has methods to manipulate channels.
   use Go;
   
   # A non-buffered channel
-  my $channel = Go->make;
+  my $channel = Go::Channel->make;
   
   # A buffered channel
-  my $channel = Go->make(3);
+  my $channel = Go::Channel->make(3);
   
   # Read channel
   my $ok = 0;
@@ -28,6 +28,18 @@ The Go::Channel class in L<SPVM> has methods to manipulate channels.
   
   # Write channel
   $channel->write($value);
+
+=head1 Class Methods
+
+=head2 make
+
+C<static method make : Go::Channel ($capacity : int = 0);>
+
+Creates a new L<Go::Channel|SPVM::Go::Channel> object with the buffer capacity $capacity.
+
+Exceptions:
+
+The C<$capacity> must be greater than or equal to 0.
 
 =head1 Instance Methods
 
