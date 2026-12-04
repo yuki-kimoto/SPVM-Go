@@ -1,14 +1,14 @@
 class TestCase::Go::Channel {
   use Go;
   use Go::Timer;
-  
-  our $RESULT : IntList;
+  use IntList;
+  use Array;
   
   static method unbuffered_minimal : int () {
     
-    $RESULT = IntList->new;
+    my $result = IntList->new;
     
-    Go->go(method : void () {
+    Go->go([$result : ] method : void () {
       
       my $ch = Go->make;
       
@@ -19,25 +19,23 @@ class TestCase::Go::Channel {
       
       my $value = (int)$ch->read;
       
-      $RESULT->push($value);
+      $result->push($value);
     });
     
     Go->gosched;
     
-    unless (Array->equals_int($RESULT->to_array, [1])) {
+    unless (Array->equals_int($result->to_array, [1])) {
       return 0;
     }
-    
-    $RESULT = undef;
     
     return 1;
   }
   
   static method unbuffered : int () {
     
-    $RESULT = IntList->new;
+    my $result = IntList->new;
     
-    Go->go(method : void () {
+    Go->go([$result : ] method : void () {
       
       my $ch = Go->make;
       
@@ -54,25 +52,25 @@ class TestCase::Go::Channel {
       
       my $value1 = (int)$ch->read(\$ok);
       
-      $RESULT->push($value1);
+      $result->push($value1);
       
-      $RESULT->push($ok);
+      $result->push($ok);
       
       my $value2 = (int)$ch->read(\$ok);
       
-      $RESULT->push($value2);
+      $result->push($value2);
       
-      $RESULT->push($ok);
+      $result->push($ok);
       my $value3 = $ch->read(\$ok);
       
       if ($value3) {
-        $RESULT->push(1);
+        $result->push(1);
       }
       else {
-        $RESULT->push(0);
+        $result->push(0);
       }
       
-      $RESULT->push($ok);
+      $result->push($ok);
     });
     
     Go->gosched;
@@ -84,93 +82,87 @@ class TestCase::Go::Channel {
       0, 0
     ];
     
-    unless (Array->equals_int($RESULT->to_array, $expected)) {
+    unless (Array->equals_int($result->to_array, $expected)) {
       return 0;
     }
-    
-    $RESULT = undef;
     
     return 1;
   }
   
   static method buffered_minimal : int () {
     
-    $RESULT = IntList->new;
+    my $result = IntList->new;
     
-    Go->go(method : void () {
+    Go->go([$result : ] method : void () {
       
       my $ch = Go->make(1);
       
-      Go->go([$ch : ] method : void () {
+      Go->go([$ch : , $result : ] method : void () {
         
         my $ok = 0;
         
         my $value = (int)$ch->read(\$ok);
         
-        $RESULT->push($value);
+        $result->push($value);
       });
       
       $ch->write(2);
       
-      $RESULT->push(1);
+      $result->push(1);
     });
     
     Go->gosched;
     
-    unless (Array->equals_int($RESULT->to_array, [1, 2])) {
+    unless (Array->equals_int($result->to_array, [1, 2])) {
       return 0;
     }
-    
-    $RESULT = undef;
     
     return 1;
   }
   
   static method buffered : int () {
     
-    $RESULT = IntList->new;
+    my $result = IntList->new;
     
-    Go->go(method : void () {
+    Go->go([$result : ] method : void () {
       
       my $ch = Go->make(1);
       
-      Go->go([$ch : ] method : void () {
+      Go->go([$ch : , $result : ] method : void () {
         
         my $ok = 0;
         
         my $value1 = (int)$ch->read(\$ok);
         
-        $RESULT->push(-2);
+        $result->push(-2);
         
-        $RESULT->push($ch->len);
+        $result->push($ch->len);
         
-        $RESULT->push($value1);
+        $result->push($value1);
         
         my $value2 = (int)$ch->read(\$ok);
         
-        $RESULT->push(-3);
+        $result->push(-3);
         
-        $RESULT->push($value2);
+        $result->push($value2);
       });
       
       $ch->write(10);
       
-      $RESULT->push(-1);
+      $result->push(-1);
       
-      $RESULT->push($ch->len);
+      $result->push($ch->len);
       
       $ch->write(11);
       
-      $RESULT->push(-4);
+      $result->push(-4);
     });
     
     Go->gosched;
     
-    unless (Array->equals_int($RESULT->to_array, [-1, 1, -2, 0, 10, -3, 11, -4])) {
+    unless (Array->equals_int($result->to_array, [-1, 1, -2, 0, 10, -3, 11, -4])) {
       return 0;
     }
-    
-    $RESULT = undef;
     
     return 1;
   }
@@ -223,17 +215,17 @@ class TestCase::Go::Channel {
     }
     
     {
-      $RESULT = IntList->new;
+      my $result = IntList->new;
       
-      Go->go(method : void () {
+      Go->go([$result : ] method : void () {
         
         my $ch = Go->make(1);
         
-        Go->go([$ch : ] method : void () {
+        Go->go([$ch : , $result : ] method : void () {
           
           $ch->write(1);
           
-          $RESULT->push($ch->len);
+          $result->push($ch->len);
         });
         
         Go::Timer->sleep_sec(0.1);
@@ -242,16 +234,14 @@ class TestCase::Go::Channel {
         
         $ch->read(\$ok);
         
-        $RESULT->push($ch->len);
+        $result->push($ch->len);
       });
       
       Go->gosched;
       
-      unless (Array->equals_int($RESULT->to_array, [1, 0])) {
+      unless (Array->equals_int($result->to_array, [1, 0])) {
         return 0;
       }
-      
-      $RESULT = undef;
     }
     
     return 1;
@@ -280,9 +270,9 @@ class TestCase::Go::Channel {
     }
     
     {
-      $RESULT = IntList->new;
+      my $result = IntList->new;
       
-      Go->go(method : void () {
+      Go->go([$result : ] method : void () {
         
         my $ch = Go->make;
         
@@ -299,25 +289,25 @@ class TestCase::Go::Channel {
         
         my $value1 = (int)$ch->read(\$ok);
         
-        $RESULT->push($value1);
+        $result->push($value1);
         
-        $RESULT->push($ok);
+        $result->push($ok);
         
         my $value2 = (int)$ch->read(\$ok);
         
-        $RESULT->push($value2);
+        $result->push($value2);
         
-        $RESULT->push($ok);
+        $result->push($ok);
         my $value3 = $ch->read(\$ok);
         
         if ($value3) {
-          $RESULT->push(1);
+          $result->push(1);
         }
         else {
-          $RESULT->push(0);
+          $result->push(0);
         }
         
-        $RESULT->push($ok);
+        $result->push($ok);
       });
       
       Go->gosched;
@@ -329,11 +319,9 @@ class TestCase::Go::Channel {
         0, 0
       ];
       
-      unless (Array->equals_int($RESULT->to_array, $expected)) {
+      unless (Array->equals_int($result->to_array, $expected)) {
         return 0;
       }
-      
-      $RESULT = undef;
     }
     
     return 1;
