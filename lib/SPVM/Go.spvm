@@ -51,7 +51,7 @@ class Go {
     
     my $schedule = Go->schedule;
     
-    my $channel = Go::Channel->new({schedule => $schedule, capacity => $capacity});
+    my $channel = Go::Channel->new({capacity => $capacity});
     
     return $channel;
   }

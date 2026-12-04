@@ -24,12 +24,10 @@ class Go::Channel {
   
   has write_waits : List of Go::Channel::Wait;
   
-  has schedule : Go::Schedule;
-  
   # Class Methods
   private static method new : Go::Channel ($options : object[] = undef) {
     
-    Fn->check_option_names($options, ["capacity", "schedule"]);
+    Fn->check_option_names($options, ["capacity"]);
     
     my $options_h = Hash->new($options);
     
@@ -40,13 +38,6 @@ class Go::Channel {
     
     unless ($capacity >= 0) {
       die "The \"capacity\" option must be greater than or equal to 0.";
-    }
-    
-    my $schedule = (Go::Schedule)$options_h->get_or_default("schedule", undef);
-    $self->{schedule} = $schedule;
-    
-    unless ($schedule) {
-      die "The \"schedule\" option must be defined.";
     }
     
     $self->{read_waits} = QList->new(new Go::Channel::Wait[0]);
@@ -91,8 +82,6 @@ class Go::Channel {
     }
     else {
       my $read_wait = Go::Channel::Wait->new;
-      
-      my $schedule = $self->{schedule};
       
       $read_wait->{is_wait} = 1;
       
@@ -190,8 +179,6 @@ class Go::Channel {
         
         $write_wait->{value} = $value;
         
-        my $schedule = $self->{schedule};
-        
         $write_wait->{is_wait} = 1;
         
         $self->{write_waits}->push($write_wait);
@@ -254,7 +241,7 @@ class Go::Channel {
     
     my $uv_loop = Go->uv_loop;
     
-    my $schedule = $self->{schedule};
+    my $schedule = Go->schedule;
     
     my $uv_async = UV::Handle::Async->new;
     $wait->{uv_async} = $uv_async;
