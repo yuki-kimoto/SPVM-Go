@@ -25,14 +25,15 @@ class TestCase::Go::Channel {
     
     Go->gosched;
     
-    if (Array->equals_int($result->to_array, [1])) {
-      $not_success_ref->[0]--;
+    unless (Array->equals_int($result->to_array, [1])) {
+      diag;
     }
     else {
-      diag;
+      $not_success_ref->[0]--;
     }
     
     unless ($not_success_ref->[0] == 0) {
+      diag;
       return 0;
     }
     
@@ -91,14 +92,15 @@ class TestCase::Go::Channel {
       0, 0
     ];
     
-    if (Array->equals_int($result->to_array, $expected)) {
-      $not_success_ref->[0]--;
+    unless (Array->equals_int($result->to_array, $expected)) {
+      diag;
     }
     else {
-      diag;
+      $not_success_ref->[0]--;
     }
     
     unless ($not_success_ref->[0] == 0) {
+      diag;
       return 0;
     }
     
@@ -130,14 +132,15 @@ class TestCase::Go::Channel {
     
     Go->gosched;
     
-    if (Array->equals_int($result->to_array, [1, 2])) {
-      $not_success_ref->[0]--;
+    unless (Array->equals_int($result->to_array, [1, 2])) {
+      diag;
     }
     else {
-      diag;
+      $not_success_ref->[0]--;
     }
     
     unless ($not_success_ref->[0] == 0) {
+      diag;
       return 0;
     }
     
@@ -185,14 +188,15 @@ class TestCase::Go::Channel {
     
     Go->gosched;
     
-    if (Array->equals_int($result->to_array, [-1, 1, -2, 0, 10, -3, 11, -4])) {
-      $not_success_ref->[0]--;
+    unless (Array->equals_int($result->to_array, [-1, 1, -2, 0, 10, -3, 11, -4])) {
+      diag;
     }
     else {
-      diag;
+      $not_success_ref->[0]--;
     }
     
     unless ($not_success_ref->[0] == 0) {
+      diag;
       return 0;
     }
     
@@ -206,37 +210,38 @@ class TestCase::Go::Channel {
     {
       my $ch = Go->make;
       
-      if ($ch->cap == 0) {
-        $not_success_ref->[0]--;
+      unless ($ch->cap == 0) {
+        diag;
       }
       else {
-        diag;
+        $not_success_ref->[0]--;
       }
     }
     
     {
       my $ch = Go->make(0);
       
-      if ($ch->cap == 0) {
-        $not_success_ref->[0]--;
+      unless ($ch->cap == 0) {
+        diag;
       }
       else {
-        diag;
+        $not_success_ref->[0]--;
       }
     }
     
     {
       my $ch = Go->make(2);
       
-      if ($ch->cap == 2) {
-        $not_success_ref->[0]--;
+      unless ($ch->cap == 2) {
+        diag;
       }
       else {
-        diag;
+        $not_success_ref->[0]--;
       }
     }
     
     unless ($not_success_ref->[0] == 0) {
+      diag;
       return 0;
     }
     
@@ -250,22 +255,22 @@ class TestCase::Go::Channel {
     {
       my $ch = Go->make;
       
-      if ($ch->len == 0) {
-        $not_success_ref->[0]--;
+      unless ($ch->len == 0) {
+        diag;
       }
       else {
-        diag;
+        $not_success_ref->[0]--;
       }
     }
     
     {
       my $ch = Go->make(0);
       
-      if ($ch->len == 0) {
-        $not_success_ref->[0]--;
+      unless ($ch->len == 0) {
+        diag;
       }
       else {
-        diag;
+        $not_success_ref->[0]--;
       }
     }
     
@@ -294,15 +299,16 @@ class TestCase::Go::Channel {
       
       Go->gosched;
       
-      if (Array->equals_int($result->to_array, [1, 0])) {
-        $not_success_ref->[0]--;
+      unless (Array->equals_int($result->to_array, [1, 0])) {
+        diag;
       }
       else {
-        diag;
+        $not_success_ref->[0]--;
       }
     }
     
     unless ($not_success_ref->[0] == 0) {
+      diag;
       return 0;
     }
     
@@ -324,18 +330,18 @@ class TestCase::Go::Channel {
       my $ok = 0;
       my $value = $ch->read(\$ok);
       
-      if ($ok == 0) {
-        $not_success_ref->[0]--;
+      unless ($ok == 0) {
+        diag;
       }
       else {
-        diag;
+        $not_success_ref->[0]--;
       }
       
-      unless ($value) {
-        $not_success_ref->[0]--;
+      if ($value) {
+        diag;
       }
       else {
-        diag;
+        $not_success_ref->[0]--;
       }
     }
     
@@ -389,15 +395,16 @@ class TestCase::Go::Channel {
         0, 0
       ];
       
-      if (Array->equals_int($result->to_array, $expected)) {
-        $not_success_ref->[0]--;
+      unless (Array->equals_int($result->to_array, $expected)) {
+        diag;
       }
       else {
-        diag;
+        $not_success_ref->[0]--;
       }
     }
     
     unless ($not_success_ref->[0] == 0) {
+      diag;
       return 0;
     }
     
@@ -500,6 +507,7 @@ class TestCase::Go::Channel {
     $not_success_ref->[0]--;
     
     unless ($not_success_ref->[0] == 0) {
+      diag;
       return 0;
     }
     
@@ -528,6 +536,7 @@ class TestCase::Go::Channel {
     $not_success_ref->[0]--;
     
     unless ($not_success_ref->[0] == 0) {
+      diag;
       return 0;
     }
     
@@ -550,23 +559,24 @@ class TestCase::Go::Channel {
         
         my $ok = 0;
         my $val = $ch->read(\$ok);
-        if ($ok == 1) {
-          $not_success_ref->[0]--;
-        }
-        else {
+        unless ($ok == 1) {
           diag;
         }
-        unless ($val) {
+        else {
           $not_success_ref->[0]--;
         }
-        else {
+        if ($val) {
           diag;
+        }
+        else {
+          $not_success_ref->[0]--;
         }
       });
       
       Go->gosched;
       
       unless ($not_success_ref->[0] == 0) {
+        diag;
         return 0;
       }
     }
