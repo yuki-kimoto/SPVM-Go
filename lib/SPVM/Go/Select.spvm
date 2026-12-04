@@ -22,10 +22,8 @@ class Go::Select {
   
   has seed : int;
   
-  has schedule : Go::Schedule;
-  
   # Class Methods
-  private static method new : Go::Select ($schedule : Go::Schedule) {
+  private static method new : Go::Select () {
     
     my $self = new Go::Select;
     
@@ -34,8 +32,6 @@ class Go::Select {
     $self->{write_cases_h} = Hash->new;
     
     $self->{seed} = Sys->process_id * (int)Sys->time;
-    
-    $self->{schedule} = $schedule;
     
     return $self;
   }

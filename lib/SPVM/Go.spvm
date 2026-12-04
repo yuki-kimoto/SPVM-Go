@@ -62,9 +62,7 @@ class Go {
   
   static method new_select : Go::Select () {
     
-    my $schedule = Go->schedule;
-    
-    my $select = Go::Select->new($schedule);
+    my $select = Go::Select->new;
     
     return $select;
   }
