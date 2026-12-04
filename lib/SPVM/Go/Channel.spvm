@@ -3,7 +3,8 @@
 
 class Go::Channel {
   version_from Go;
-  allow Go::Schedule;
+  
+  # Allow Go::Select to inspect internal queues and state for multi-channel selection and cancellation
   allow Go::Select;
   
   use Hash;
