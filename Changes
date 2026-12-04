@@ -1,5 +1,21 @@
 Revision history for SPVM::Go
 
+0.067 2026-12-04
+  [New Features]
+    - Add non_blocking, read, and write options to Go::Select#new and make Go::Select#new public.
+    - Add $options argument to Go#new_select.
+    - Add make method to Go::Channel.
+  [Changes]
+    - Go::Channel#write 1th argument becomes optional.
+    - Go::Select#add_write 2th argument becomes optional.
+  [Internal Changes]
+    - Remove schedule field from Go::Channel, Go::Select, and Go::Sync::WaitGroup.
+    - Allow Go::Schedule from Go::Channel and remove allow Go from Go::Channel.
+    - Make Go::Channel#channel_wait private.
+  [Test Improvement]
+    - Refactor channel and select tests.
+    - Avoid using class variables in channel and select tests.
+
 0.066 2026-12-03
   [Incompatible Changes]
     - Remove deprecated Go#gosched_pipe_(read/write/cancel) methods.
