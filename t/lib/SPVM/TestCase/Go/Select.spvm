@@ -343,4 +343,121 @@ class TestCase::Go::Select {
     return 1;
   }
   
+  static method new : int () {
+    
+    # non_blocking option
+    {
+      my $success_ref = [0];
+      
+      my $select = Go::Select->new({non_blocking => 1});
+      
+      unless ($select->non_blocking == 1) {
+        diag;
+      }
+      else {
+        $success_ref->[0]++;
+      }
+      
+      unless ($success_ref->[0] == 1) {
+        diag;
+        return 0;
+      }
+    }
+    
+    # Go->new_select non_blocking option
+    {
+      my $success_ref = [0];
+      
+      my $select = Go->new_select({non_blocking => 1});
+      
+      unless ($select->non_blocking == 1) {
+        diag;
+      }
+      else {
+        $success_ref->[0]++;
+      }
+      
+      unless ($success_ref->[0] == 1) {
+        diag;
+        return 0;
+      }
+    }
+    
+    # read option
+    {
+      my $success_ref = [0];
+      
+      Go->go([$success_ref : ] method : void () {
+        
+        my $ch0 = Go->make;
+        my $ch1 = Go->make;
+        
+        Go->go([$ch1 : ] method : void () {
+          $ch1->write(2);
+        });
+        
+        my $select = Go::Select->new({read => [$ch0, $ch1]});
+        
+        my $result = $select->select;
+        
+        unless ($result && $result->ok == 1 && (int)$result->value == 2) {
+          diag;
+        }
+        else {
+          $success_ref->[0]++;
+        }
+      });
+      
+      Go->gosched;
+      
+      unless ($success_ref->[0] == 1) {
+        diag;
+        return 0;
+      }
+    }
+    
+    # write option
+    {
+      my $success_ref = [0];
+      
+      Go->go([$success_ref : ] method : void () {
+        
+        my $ch0 = Go->make;
+        my $ch1 = Go->make;
+        
+        Go->go([$ch1 : , $success_ref : ] method : void () {
+          my $ok = 0;
+          my $value = $ch1->read(\$ok);
+          
+          unless ($ok == 1 && $value == undef) {
+            diag;
+          }
+          else {
+            $success_ref->[0]++;
+          }
+        });
+        
+        my $select = Go::Select->new({write => [$ch0, $ch1]});
+        
+        my $result = $select->select;
+        
+        unless ($result && $result->ok == 1 && $result->is_write == 1) {
+          diag;
+        }
+        else {
+          $success_ref->[0]++;
+        }
+      });
+      
+      Go->gosched;
+      
+      unless ($success_ref->[0] == 2) {
+        diag;
+        return 0;
+      }
+    }
+    
+    return 1;
+  }
+  
 }

@@ -120,9 +120,11 @@ Returns a non-nil, empty L<Go::Context|SPVM::Go::Context> to be used when it is 
 
 =head2 new_select
 
-C<static method new_select : L<Go::Select|SPVM::Go::Select> ();>
+C<static method new_select : L<Go::Select|SPVM::Go::Select> ($options : object[] = undef);>
 
 Creates a new L<Go::Select|SPVM::Go::Select> object.
+
+Same as L<Go::Select#new|SPVM::Go::Select/new> method.
 
 =head2 new_wait_group
 

@@ -60,9 +60,9 @@ class Go {
     return Go::Context->todo;
   }
   
-  static method new_select : Go::Select () {
+  static method new_select : Go::Select ($options : object[] = undef) {
     
-    my $select = Go::Select->new;
+    my $select = Go::Select->new($options);
     
     return $select;
   }

@@ -3,7 +3,6 @@
 
 class Go::Select {
   version_from Go;
-  allow Go;
   
   use Go::Select::Case;
   use Go::Select::Result;
@@ -23,15 +22,35 @@ class Go::Select {
   has seed : int;
   
   # Class Methods
-  private static method new : Go::Select () {
+  static method new : Go::Select ($options : object[] = undef) {
     
     my $self = new Go::Select;
+    
+    my $options = Fn->to_hash($options);
     
     $self->{read_cases_h} = Hash->new;
     
     $self->{write_cases_h} = Hash->new;
     
     $self->{seed} = Sys->process_id * (int)Sys->time;
+    
+    if ($options->exists("non_blocking")) {
+      $self->{non_blocking} = (byte)$options->{"non_blocking"}->(int);
+    }
+    
+    if ($options->exists("read")) {
+      my $read_channels = (Go::Channel[])$options->{"read"};
+      for my $channel (@$read_channels) {
+        $self->add_read($channel);
+      }
+    }
+    
+    if ($options->exists("write")) {
+      my $write_channels = (Go::Channel[])$options->{"write"};
+      for my $channel (@$write_channels) {
+        $self->add_write($channel, undef);
+      }
+    }
     
     return $self;
   }

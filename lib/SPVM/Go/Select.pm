@@ -10,7 +10,7 @@ SPVM::Go::Select - Go select Statement
 
 =head1 Description
 
-The Go::Select class in L<SPVM> has methods to select a readable/writable channel.
+Go::Select class in L<SPVM> provies the features of Go select statement.
 
 =head1 Usage
 
@@ -47,7 +47,7 @@ The Go::Select class in L<SPVM> has methods to select a readable/writable channe
       my $value = (int)$ch3->read(\$ok);
     });
     
-    my $select = Go->new_select;
+    my $select = Go::Select->new;
     
     $select->add_read($ch2);
     
@@ -93,6 +93,32 @@ The Go::Select class in L<SPVM> has methods to select a readable/writable channe
 C<has non_blocking : rw byte;>
 
 Set the flag if this select is non-blocking.
+
+=head1 Class Methods
+
+=head2 new
+
+C<static method new : L<Go::Select|SPVM::Go::Select> ($options : object[] = undef);>
+
+Creates a new L<Go::Select|SPVM::Go::Select> object with options $options.
+
+Options:
+
+=over 2
+
+=item * C<non_blocking> : Int
+
+Sets the L</"non_blocking"> flag.
+
+=item * C<read> : L<Go::Channel|SPVM::Go::Channel>[]
+
+Adds read select cases for each channel in the array.
+
+=item * C<write> : L<Go::Channel|SPVM::Go::Channel>[]
+
+Adds write select cases with C<undef> as the write value for each channel in the array.
+
+=back
 
 =head1 Instance Methods
 
