@@ -6,6 +6,8 @@ SPVM::Go::Timer - Timers in Go
 
 L<Go::Timer|SPVM::Go::Timer> class in L<SPVM> provides timers for waiting and channel-based expiration notifications.
 
+When the timer expires, the current L<Go::Time|SPVM::Go::Time> is written to the channel and the channel is closed.
+
 =head1 Usage
 
   use Go;
@@ -50,18 +52,6 @@ C<static method sleep_sec : void ($seconds : double);>
 
 Same as L</"sleep">, but sleeps for the seconds $seconds.
 
-=head2 after
-
-C<static method after : L<Go::Channel|SPVM::Go::Channel> ($duration : L<Go::Duration_1l|SPVM::Go::Duration_1l>);>
-
-Waits for the duration $duration and returns a channel that receives the current L<Go::Time|SPVM::Go::Time> when the timer expires.
-
-=head2 after_sec
-
-C<static method after_sec : L<Go::Channel|SPVM::Go::Channel> ($seconds : double);>
-
-Same as L</"after">, but waits for the seconds $seconds.
-
 =head2 new_timer
 
 C<static method new_timer : L<Go::Timer|SPVM::Go::Timer> ($duration : L<Go::Duration_1l|SPVM::Go::Duration_1l>);>
@@ -80,13 +70,17 @@ Same as L</"new_timer">, but creates a timer for the seconds $seconds.
 
 C<method c : L<Go::Channel|SPVM::Go::Channel> ();>
 
-Returns the channel on which the expiration time is sent.
+Returns the channel on which the expiration L<Go::Time|SPVM::Go::Time> is sent. When the timer expires, the current L<Go::Time|SPVM::Go::Time> is written to this channel and the channel is closed.
+
+After calling L</"reset"> or L</"reset_sec">, a new channel is created, so you must re-fetch C<c> instead of reusing a previously obtained channel reference.
 
 =head2 reset
 
 C<method reset : void ($duration : L<Go::Duration_1l|SPVM::Go::Duration_1l>);>
 
-Stops the timer, updates its duration to $duration, and restarts it.
+Updates the timer duration to $duration, recreates the notification channel C<c>, and starts the timer.
+
+You must re-fetch C<c> after calling this method; any previously saved channel reference still points to the old channel.
 
 Exceptions:
 
@@ -100,21 +94,15 @@ Same as L</"reset">, but resets the timer for the seconds $seconds.
 
 =head2 stop
 
-C<method stop : int ();>
+C<method stop : void ();>
 
-Stops the timer from expiring.
-
-Returns 1 if the timer was active and stopped, or 0 if it was already expired or stopped.
-
-Exceptions:
-
-The timer is already closed. Otherwise an exception is thrown.
+Stops the timer if it is currently active.
 
 =head2 close
 
 C<method close : void ();>
 
-Stops the timer and closes the underlying libuv timer handle, waiting until close completes.
+Stops the timer and closes the underlying libuv timer handle.
 
 =head1 See Also
 
