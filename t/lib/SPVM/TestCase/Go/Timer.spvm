@@ -8,6 +8,8 @@ class TestCase::Go::Timer {
   
   static method sleep : int () {
     
+    my $success_ref = [0];
+    
     # Sleep with duration
     {
       my $start = Go::Time->now;
@@ -17,7 +19,9 @@ class TestCase::Go::Timer {
       
       unless ($elapsed_nsec >= 30_000_000L) {
         diag;
-        return 0;
+      }
+      else {
+        $success_ref->[0]++;
       }
     }
     
@@ -29,7 +33,9 @@ class TestCase::Go::Timer {
       
       unless ($elapsed_nsec >= 30_000_000L) {
         diag;
-        return 0;
+      }
+      else {
+        $success_ref->[0]++;
       }
     }
     
@@ -42,7 +48,9 @@ class TestCase::Go::Timer {
       
       unless ($elapsed_nsec >= 30_000_000L) {
         diag;
-        return 0;
+      }
+      else {
+        $success_ref->[0]++;
       }
     }
     
@@ -54,14 +62,22 @@ class TestCase::Go::Timer {
       
       unless ($elapsed_nsec >= 30_000_000L) {
         diag;
-        return 0;
       }
+      else {
+        $success_ref->[0]++;
+      }
+    }
+    
+    unless ($success_ref->[0] == 4) {
+      return 0;
     }
     
     return 1;
   }
   
   static method timer : int () {
+    
+    my $success_ref = [0];
     
     # Normal fire with duration
     {
@@ -75,7 +91,9 @@ class TestCase::Go::Timer {
       
       unless ($ok && $val isa Go::Time && $elapsed_nsec >= 30_000_000L) {
         diag;
-        return 0;
+      }
+      else {
+        $success_ref->[0]++;
       }
       
       # Stop already fired timer safely
@@ -94,7 +112,9 @@ class TestCase::Go::Timer {
       
       unless ($ok && $val isa Go::Time && $elapsed_nsec >= 30_000_000L) {
         diag;
-        return 0;
+      }
+      else {
+        $success_ref->[0]++;
       }
       
       $timer->close;
@@ -112,7 +132,9 @@ class TestCase::Go::Timer {
       
       unless ($ok && $val isa Go::Time && $elapsed_nsec >= 30_000_000L) {
         diag;
-        return 0;
+      }
+      else {
+        $success_ref->[0]++;
       }
       
       $timer->close;
@@ -126,6 +148,7 @@ class TestCase::Go::Timer {
       $timer->stop;
       $timer->stop;
       $timer->close;
+      $success_ref->[0]++;
     }
     
     # reset with duration
@@ -143,7 +166,9 @@ class TestCase::Go::Timer {
       
       unless ($ok && $val isa Go::Time && $elapsed_nsec >= 30_000_000L) {
         diag;
-        return 0;
+      }
+      else {
+        $success_ref->[0]++;
       }
       
       $timer->close;
@@ -162,7 +187,9 @@ class TestCase::Go::Timer {
       
       unless ($ok && $val isa Go::Time && $elapsed_nsec >= 30_000_000L) {
         diag;
-        return 0;
+      }
+      else {
+        $success_ref->[0]++;
       }
       
       $timer->close;
@@ -177,77 +204,72 @@ class TestCase::Go::Timer {
       
       unless ($elapsed_nsec >= 50_000_000L) {
         diag;
-        return 0;
+      }
+      else {
+        $success_ref->[0]++;
       }
     }
     
-    # Exception after close on reset, and stop returns 0 after close
+    # Exception after close on reset, and stop after close safely
     {
       my $timer = Go->new_timer_sec(10);
       $timer->close;
       $timer->close;
       
-      # Stop after close returns 0 because stopped returns 1 when closed
-      my $stopped = $timer->stop;
-      unless ($stopped == 0) {
-        diag;
-        return 0;
-      }
+      $timer->stop;
       
+      my $ok_reset = 0;
       eval { $timer->reset(Go::Duration_1l->new_from_sec(1)); };
-      unless ($@) {
+      if ($@) {
+        $ok_reset++;
+      }
+      else {
         diag;
-        return 0;
       }
       
       eval { $timer->reset_sec(1); };
-      unless ($@) {
+      if ($@) {
+        $ok_reset++;
+      }
+      else {
         diag;
-        return 0;
       }
       
+      if ($ok_reset == 2) {
+        $success_ref->[0]++;
+      }
     }
     
-    # Check stop return values on active and stopped timer
+    # Stop active and stopped timer safely
     {
       my $duration = Go::Duration_1l->new_from_sec(10);
       my $timer = Go->new_timer($duration);
       
-      # Stop active timer
-      my $stopped = $timer->stop;
-      unless ($stopped == 1) {
-        diag;
-        return 0;
-      }
-      
-      # Stop already stopped timer
-      my $stopped_again = $timer->stop;
-      unless ($stopped_again == 0) {
-        diag;
-        return 0;
-      }
+      $timer->stop;
+      $timer->stop;
       
       $timer->close;
+      $success_ref->[0]++;
     }
     
-    # Check stop return value after timer fires
+    # Stop already fired timer safely
     {
       my $timer = Go->new_timer_sec(0.05);
       my $ok = 0;
       $timer->c->read(\$ok);
       unless ($ok) {
         diag;
-        return 0;
       }
-      
-      # Stop already fired timer
-      my $stopped = $timer->stop;
-      unless ($stopped == 0) {
-        diag;
-        return 0;
+      else {
+        $timer->stop;
+        $success_ref->[0]++;
       }
       
       $timer->close;
+    }
+    
+    unless ($success_ref->[0] == 10) {
+      return 0;
     }
     
     return 1;

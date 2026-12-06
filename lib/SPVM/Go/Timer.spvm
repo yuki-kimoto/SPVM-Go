@@ -102,11 +102,13 @@ class Go::Timer {
       $self->{stop_ch} = Go->make;
     }
     
-    my $ch = $self->{c};
+    my $ch = Go->make(1);
+    $self->{c} = $ch;
     
     my $timer_cb = [$self : , $ch : , $uv_timer : ] method : void ($uv_handle : UV::Handle::Timer) {
       my $now = Go::Time->now;
       $ch->write($now);
+      $ch->close;
       $self->stop;
     };
     weaken $timer_cb->{self};
@@ -126,9 +128,7 @@ class Go::Timer {
     $self->reset($duration);
   }
   
-  method stop : int () {
-    
-    my $do_stop = 0;
+  method stop : void () {
     
     unless ($self->stopped) {
       my $uv_timer = $self->{uv_timer};
@@ -139,11 +139,7 @@ class Go::Timer {
         $stop_ch->close;
         $self->{stop_ch} = undef;
       }
-      
-      $do_stop = 1;
     }
-    
-    return $do_stop;
   }
   
   private method stopped : int () {
