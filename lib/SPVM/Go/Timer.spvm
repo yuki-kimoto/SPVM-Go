@@ -24,6 +24,8 @@ class Go::Timer {
   
   has close_ch : Go::Channel;
   
+  has stop_ch : Go::Channel;
+  
   # Class Methods
   static method new : Go::Timer ($options : object[] = undef) {
     
@@ -88,13 +90,17 @@ class Go::Timer {
   
   method reset : void ($duration : Go::Duration_1l) {
     
-    if  ($self->{closed}) {
+    if ($self->{closed}) {
       die "The timer is already closed.";
     }
     
     my $uv_timer = $self->{uv_timer};
     
     $self->{duration_nsec} = $duration->{nsec};
+    
+    unless ($self->{stop_ch}) {
+      $self->{stop_ch} = Go->make;
+    }
     
     my $ch = $self->{c};
     
@@ -124,9 +130,16 @@ class Go::Timer {
     
     my $do_stop = 0;
     
-    unless  ($self->stopped) {
+    unless ($self->stopped) {
       my $uv_timer = $self->{uv_timer};
       $uv_timer->stop;
+      
+      my $stop_ch = $self->{stop_ch};
+      if ($stop_ch) {
+        $stop_ch->close;
+        $self->{stop_ch} = undef;
+      }
+      
       $do_stop = 1;
     }
     
@@ -141,9 +154,9 @@ class Go::Timer {
       $stopped = 1;
     }
     else {
-      my $uv_timer = $self->{uv_timer};
-      
-      $stopped = !$uv_timer->is_active;
+      unless ($self->{stop_ch}) {
+        $stopped = 1;
+      }
     }
     
     return $stopped;
