@@ -174,6 +174,28 @@ class TestCase::Go::Timer {
       $timer->close;
     }
     
+    # Reset before timer fires
+    {
+      my $timer = Go->new_timer_sec(10);
+      
+      my $start = Go::Time->now;
+      my $duration = Go::Duration_1l->new_from_sec(0.05);
+      $timer->reset($duration);
+      
+      my $ok = 0;
+      my $val = $timer->c->read(\$ok);
+      my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
+      
+      unless ($ok && $val isa Go::Time && $elapsed_nsec >= 30_000_000L) {
+        diag;
+      }
+      else {
+        $success_ref->[0]++;
+      }
+      
+      $timer->close;
+    }
+    
     # reset_sec with seconds
     {
       my $timer = Go->new_timer_sec(10);
@@ -268,7 +290,7 @@ class TestCase::Go::Timer {
       $timer->close;
     }
     
-    unless ($success_ref->[0] == 10) {
+    unless ($success_ref->[0] == 11) {
       return 0;
     }
     
