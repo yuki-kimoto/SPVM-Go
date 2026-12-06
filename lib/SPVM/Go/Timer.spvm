@@ -9,7 +9,6 @@ class Go::Timer {
   use Go::Channel;
   use Go::Duration_1l;
   use Go::Time;
-  use Go::Sync::WaitGroup;
   use UV;
   use UV::Handle;
   use UV::Handle::Timer;
@@ -23,7 +22,7 @@ class Go::Timer {
   
   has closed : byte;
   
-  has close_wg : Go::Sync::WaitGroup;
+  has close_ch : Go::Channel;
   
   # Class Methods
   static method new : Go::Timer ($options : object[] = undef) {
@@ -76,8 +75,8 @@ class Go::Timer {
     my $ch = Go->make(1);
     $self->{c} = $ch;
     
-    my $close_wg = Go->new_wait_group;
-    $self->{close_wg} = $close_wg;
+    my $close_ch = Go->make;
+    $self->{close_ch} = $close_ch;
     
     my $uv_loop = Go->uv_loop;
     my $uv_timer = UV::Handle::Timer->new;
@@ -158,11 +157,10 @@ class Go::Timer {
     
     my $uv_timer = $self->{uv_timer};
     
-    my $close_wg = $self->{close_wg};
-    $close_wg->add(1);
+    my $close_ch = $self->{close_ch};
     
-    my $close_cb = [$self : , $close_wg : ] method : void ($uv_handle : UV::Handle) {
-      $close_wg->done;
+    my $close_cb = [$self : , $close_ch : ] method : void ($uv_handle : UV::Handle) {
+      $close_ch->close;
       $self->{uv_timer} = undef;
     };
     weaken $close_cb->{self};
@@ -175,8 +173,8 @@ class Go::Timer {
   
   method DESTROY : void () {
     $self->close;
-    my $close_wg = $self->{close_wg};
-    $close_wg->wait;
+    my $close_ch = $self->{close_ch};
+    $close_ch->read;
   }
   
 }
