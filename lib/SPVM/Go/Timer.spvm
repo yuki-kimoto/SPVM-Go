@@ -72,9 +72,6 @@ class Go::Timer {
     
     $self->{duration_nsec} = $duration_nsec;
     
-    my $ch = Go->make(1);
-    $self->{c} = $ch;
-    
     my $close_ch = Go->make;
     $self->{close_ch} = $close_ch;
     
