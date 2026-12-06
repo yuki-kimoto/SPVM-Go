@@ -1,5 +1,16 @@
 Revision history for SPVM::Go
 
+0.068 2026-12-07
+  [Incompatible Changes]
+    - Go::Timer#stop return type becomes void.
+    - Go::Timer#c is closed after the current time is written on expiration, and recreated on reset.
+  [Internal Changes]
+    - Replace close_wg with close_ch in Go::Timer.
+  [Test Improvement]
+    - Add reset tests for Go::Timer.
+  [Document Improvement]
+    - Update Go::Timer POD documentation for expiration channel behavior, reset channel re-fetching, and current methods.
+
 0.067 2026-12-04
   [New Features]
     - Add non_blocking, read, and write options to Go::Select#new and make Go::Select#new public.
