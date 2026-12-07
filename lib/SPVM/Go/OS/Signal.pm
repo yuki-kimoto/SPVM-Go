@@ -8,7 +8,7 @@ SPVM::Go::OS::Signal - Signal Manipulation
 
 =head1 Description
 
-Go::OS::Signal class in L<SPVM> provides a way to handle OS signals using channels.
+L<Go::OS::Signal|SPVM::Go::Signal> class in L<SPVM> provides a way to handle OS signals using L<Go::Channel|SPVM::Go::Channel> objects.
 
 =head1 Usage
 
@@ -30,9 +30,9 @@ Go::OS::Signal class in L<SPVM> provides a way to handle OS signals using channe
 
 =head2 new
 
-C<static method new : L<Go::OS::Signal|SPVM::Go::OS::Signal> ();>
+C<static method new : L<Go::OS::Signal|SPVM::Go::Signal> ();>
 
-Creates a new L<Go::OS::Signal|SPVM::Go::OS::Signal> object.
+Creates a new L<Go::OS::Signal|SPVM::Go::Signal> object. Dies if signal handling cannot be initialized.
 
 =head1 Instance Methods
 
@@ -40,37 +40,43 @@ Creates a new L<Go::OS::Signal|SPVM::Go::OS::Signal> object.
 
 C<method ignore : void ($signal : int);>
 
-Ignores the signal $signal.
+Ignores C<$signal> and clears any channels registered for C<$signal>. Dies if C<$self> is closed.
 
-See L<Sys::Signal::Constant|SPVM::Sys::Signal::Constant> about the values of signals.
+See L<Sys::Signal::Constant|SPVM::Sys::Signal::Constant> for signal constants.
 
 =head2 notify
 
 C<method notify : void ($channel : L<Go::Channel|SPVM::Go::Channel>, $signal : int);>
 
-Creates a goroutine to read the sent signal and write it to the $channel.
+Registers C<$channel> to receive C<$signal> when C<$signal> occurs. If C<$channel> cannot accept a value immediately, the notification is skipped without blocking. Duplicate registrations of the same channel for C<$signal> are ignored. Dies if C<$self> is closed or C<$channel> is not defined.
 
-See L<Sys::Signal::Constant|SPVM::Sys::Signal::Constant> about the values of signals.
+See L<Sys::Signal::Constant|SPVM::Sys::Signal::Constant> for signal constants.
 
 =head2 stop
 
 C<method stop : void ($channel : L<Go::Channel|SPVM::Go::Channel>, $signal : int);>
 
-Stops the signal handling for the signal $signal and the channel $channel.
+Stops sending C<$signal> to C<$channel>. The channel itself is not closed, and other channels registered for C<$signal> continue to receive notifications. Does nothing if C<$self> is closed or C<$channel> is not defined.
 
-See L<Sys::Signal::Constant|SPVM::Sys::Signal::Constant> about the values of signals.
+See L<Sys::Signal::Constant|SPVM::Sys::Signal::Constant> for signal constants.
 
 =head2 reset
 
 C<method reset : void ();>
 
-Resets all signal handlers and clears registered channels.
+Stops all signal notifications and clears all registered channels on C<$self>, allowing new notifications to be registered afterward. Does nothing if C<$self> is closed.
+
+=head2 close
+
+C<method close : void ();>
+
+Calls L</"reset"> and closes C<$self> so no further signals are handled by this instance. Does nothing if C<$self> is already closed.
 
 =head2 DESTROY
 
 C<method DESTROY : void ();>
 
-Destructor. Calls L</"reset">.
+Destructor. Calls L</"close"> and waits for signal cleanup to finish.
 
 =head1 Copyright & License
 
