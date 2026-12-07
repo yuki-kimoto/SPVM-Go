@@ -297,18 +297,21 @@ class Go::OS::File {
     $self->{stop_ch} = Go->make(1);
     my $stop_ch = $self->{stop_ch};
     my $done_ref = [0];
+    my $written_ref = [0];
+    my $status_ref = [0];
     
     my $write_buf = new_string_len $length;
     Fn->memcpy($write_buf, 0, $string, $offset, $length);
     
     # Finish write once with optional result or cancel
-    my $finish_cb = [$self : , $stop_ch : , $done_ref : ] method : void ($written : int = 0, $status : int = 0, $has_result : int = 0) {
+    my $finish_cb = [$self : , $stop_ch : , $done_ref : , $written_ref : , $status_ref : ] method : void ($written : int = 0, $status : int = 0, $has_result : int = 0) {
       if ($done_ref->[0]) {
         return;
       }
       $done_ref->[0] = 1;
       if ($has_result) {
-        $stop_ch->write([$written, $status]);
+        $written_ref->[0] = $written;
+        $status_ref->[0] = $status;
       }
       $stop_ch->close;
       $self->{stop_ch} = undef;
@@ -334,7 +337,7 @@ class Go::OS::File {
     
     Go::Context->monitor_context($context, $finish_cb, $stop_ch);
     
-    my $res = (int[])$stop_ch->read;
+    $stop_ch->read;
     
     $self->{finish_cb} = undef;
     
@@ -342,12 +345,8 @@ class Go::OS::File {
       die $context->err, $context->cause;
     }
     
-    unless ($res) {
-      return 0;
-    }
-    
-    my $written = $res->[0];
-    my $status = $res->[1];
+    my $written = $written_ref->[0];
+    my $status = $status_ref->[0];
     if ($status < 0) {
       die "libuv write error:" . UV->strerror($status);
     }
