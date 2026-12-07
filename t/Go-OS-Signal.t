@@ -26,6 +26,8 @@ ok(SPVM::TestCase::Go::OS::Signal->ignore);
 
 ok(SPVM::TestCase::Go::OS::Signal->stop);
 
+ok(SPVM::TestCase::Go::OS::Signal->extra);
+
 $api->destroy_runtime_permanent_vars;
 
 my $end_memory_blocks_count = $api->get_memory_blocks_count;

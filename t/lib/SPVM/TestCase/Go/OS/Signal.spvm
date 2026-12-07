@@ -3,6 +3,8 @@ class TestCase::Go::OS::Signal {
   use Go::OS::Signal;
   use Sys::Signal::Constant as SIGNAL;
   use Sys::Signal;
+  use IntList;
+  use Array;
   
   static method minimal : int () {
     
@@ -196,6 +198,147 @@ class TestCase::Go::OS::Signal {
     
     unless (Array->equals_int($result->to_array, [SIGNAL->SIGINT])) {
       return 0;
+    }
+    
+    return 1;
+  }
+  
+  static method extra : int () {
+    
+    # Verify stop removes only target channel while keeping others
+    {
+      my $result = IntList->new;
+      
+      Go->go([$result : ] method : void () {
+        my $sig = Go::OS::Signal->new;
+        my $ch0 = Go->make(1);
+        my $ch1 = Go->make(1);
+        
+        $sig->notify($ch0, SIGNAL->SIGTERM);
+        $sig->notify($ch1, SIGNAL->SIGTERM);
+        $sig->stop($ch0, SIGNAL->SIGTERM);
+        
+        my $process_id = Sys->process_id;
+        Sys->kill(SIGNAL->SIGTERM, $process_id);
+        
+        my $ok1 = 0;
+        my $val1 = (int)$ch1->read(\$ok1);
+        $result->push($val1);
+        $result->push($ok1);
+        
+        my $sel = Go::Select->new;
+        $sel->set_non_blocking(1);
+        $sel->add_read($ch0);
+        my $select_result = $sel->select;
+        if ($select_result) {
+          $result->push((int)$select_result->ok);
+        }
+        else {
+          $result->push(0);
+        }
+      });
+      
+      Go->gosched;
+      
+      unless (Array->equals_int($result->to_array, [SIGNAL->SIGTERM, 1, 0])) {
+        return 0;
+      }
+    }
+    
+    # Verify duplicate channel registration does not send duplicate values
+    {
+      my $result = IntList->new;
+      
+      Go->go([$result : ] method : void () {
+        my $sig = Go::OS::Signal->new;
+        my $ch = Go->make(2);
+        
+        $sig->notify($ch, SIGNAL->SIGTERM);
+        $sig->notify($ch, SIGNAL->SIGTERM);
+        
+        my $process_id = Sys->process_id;
+        Sys->kill(SIGNAL->SIGTERM, $process_id);
+        
+        my $ok0 = 0;
+        my $val0 = (int)$ch->read(\$ok0);
+        $result->push($val0);
+        
+        my $sel = Go::Select->new;
+        $sel->set_non_blocking(1);
+        $sel->add_read($ch);
+        my $select_result = $sel->select;
+        if ($select_result) {
+          $result->push((int)$select_result->ok);
+        }
+        else {
+          $result->push(0);
+        }
+      });
+      
+      Go->gosched;
+      
+      unless (Array->equals_int($result->to_array, [SIGNAL->SIGTERM, 0])) {
+        return 0;
+      }
+    }
+    
+    # Verify close idempotency and guards on closed signal
+    {
+      my $result = IntList->new;
+      
+      Go->go([$result : ] method : void () {
+        my $sig = Go::OS::Signal->new;
+        my $ch = Go->make(1);
+        
+        $sig->notify($ch, SIGNAL->SIGTERM);
+        $sig->close;
+        $sig->close;
+        
+        eval { $sig->notify($ch, SIGNAL->SIGTERM); };
+        if ($@) {
+          $result->push(1);
+        }
+        else {
+          $result->push(0);
+        }
+        
+        eval { $sig->ignore(SIGNAL->SIGTERM); };
+        if ($@) {
+          $result->push(1);
+        }
+        else {
+          $result->push(0);
+        }
+      });
+      
+      Go->gosched;
+      
+      unless (Array->equals_int($result->to_array, [1, 1])) {
+        return 0;
+      }
+    }
+    
+    # Verify notify dies when channel is undef
+    {
+      my $result = IntList->new;
+      
+      Go->go([$result : ] method : void () {
+        my $sig = Go::OS::Signal->new;
+        
+        eval { $sig->notify(undef, SIGNAL->SIGTERM); };
+        if ($@) {
+          $result->push(1);
+        }
+        else {
+          $result->push(0);
+        }
+      });
+      
+      Go->gosched;
+      
+      unless (Array->equals_int($result->to_array, [1])) {
+        return 0;
+      }
     }
     
     return 1;
