@@ -180,10 +180,13 @@ class Go::OS::File {
     $self->{read_stop_ch} = Go->make(1);
     my $read_stop_ch = $self->{read_stop_ch};
     my $done_ref = [0];
+    my $nread_ref = [0];
+    my $err_ref = [0];
+    my $data_ref = [(string)undef];
     my $read_buf = new_string_len $length;
     
     # Finish read once with optional result or cancel
-    my $finish_cb = [$self : , $uv_stream : , $read_stop_ch : , $done_ref : ] method : void ($nread : int = 0, $buf : string = undef, $err : int = 0, $has_result : int = 0) {
+    my $finish_cb = [$self : , $uv_stream : , $read_stop_ch : , $done_ref : , $nread_ref : , $err_ref : , $data_ref : ] method : void ($nread : int = 0, $buf : string = undef, $err : int = 0, $has_result : int = 0) {
       if ($done_ref->[0]) {
         return;
       }
@@ -192,7 +195,9 @@ class Go::OS::File {
         $uv_stream->read_stop;
       }
       if ($has_result) {
-        $read_stop_ch->write([(object)$nread, $buf, $err]);
+        $nread_ref->[0] = $nread;
+        $err_ref->[0] = $err;
+        $data_ref->[0] = $buf;
       }
       $read_stop_ch->close;
       $self->{read_stop_ch} = undef;
@@ -229,7 +234,7 @@ class Go::OS::File {
     
     Go::Context->monitor_context($context, $finish_cb, $read_stop_ch);
     
-    my $res = (object[])$read_stop_ch->read;
+    $read_stop_ch->read;
     
     $self->{finish_cb} = undef;
     
@@ -237,18 +242,13 @@ class Go::OS::File {
       die $context->err, $context->cause;
     }
     
-    unless ($res) {
-      return 0;
-    }
-    
-    my $nread = (int)$res->[0];
-    my $err = (int)$res->[2];
+    my $nread = $nread_ref->[0];
+    my $err = $err_ref->[0];
     if ($err < 0) {
       die "libuv read error:" . UV->strerror($err);
     }
     if ($nread > 0) {
-      my $data = (string)$res->[1];
-      Fn->memcpy($string, $offset, $data, 0, $nread);
+      Fn->memcpy($string, $offset, $data_ref->[0], 0, $nread);
     }
     
     return $nread;
