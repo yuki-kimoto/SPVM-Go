@@ -52,7 +52,11 @@ class Go::OS::File {
   
   has uv_stream : UV::Handle::Stream;
   
-  has stop_ch : Go::Channel;
+  has finish_cb : Callback;
+  
+  has read_stop_ch : Go::Channel;
+  
+  has write_stop_ch : Go::Channel;
   
   has no_close : byte;
   
@@ -142,8 +146,8 @@ class Go::OS::File {
       die "The file is already closed.";
     }
     
-    if ($self->{stop_ch}) {
-      die "The file is already being read or written.";
+    if ($self->{read_stop_ch}) {
+      die "The file is already being read.";
     }
     
     my $type = $self->{type};
@@ -173,13 +177,13 @@ class Go::OS::File {
       return 0;
     }
     
-    $self->{stop_ch} = Go->make(1);
-    my $stop_ch = $self->{stop_ch};
+    $self->{read_stop_ch} = Go->make(1);
+    my $read_stop_ch = $self->{read_stop_ch};
     my $done_ref = [0];
     my $read_buf = new_string_len $length;
     
     # Finish read once with optional result or cancel
-    my $finish_cb = [$self : , $uv_stream : , $stop_ch : , $done_ref : ] method : void ($nread : int = 0, $buf : string = undef, $err : int = 0, $has_result : int = 0) {
+    my $finish_cb = [$self : , $uv_stream : , $read_stop_ch : , $done_ref : ] method : void ($nread : int = 0, $buf : string = undef, $err : int = 0, $has_result : int = 0) {
       if ($done_ref->[0]) {
         return;
       }
@@ -188,13 +192,15 @@ class Go::OS::File {
         $uv_stream->read_stop;
       }
       if ($has_result) {
-        $stop_ch->write([(object)$nread, $buf, $err]);
+        $read_stop_ch->write([(object)$nread, $buf, $err]);
       }
-      $stop_ch->close;
-      $self->{stop_ch} = undef;
+      $read_stop_ch->close;
+      $self->{read_stop_ch} = undef;
     };
     weaken $finish_cb->{self};
     weaken $finish_cb->{uv_stream};
+    
+    $self->{finish_cb} = $finish_cb;
     
     my $read_cb = [$finish_cb : , $done_ref : ] method : void ($stream : UV::Handle::Stream, $nread : int, $buf : mutable string) {
       $stream->read_stop;
@@ -221,9 +227,11 @@ class Go::OS::File {
     
     $uv_stream->read_start($read_buf, $length, $read_cb);
     
-    Go::Context->monitor_context($context, $finish_cb, $stop_ch);
+    Go::Context->monitor_context($context, $finish_cb, $read_stop_ch);
     
-    my $res = (object[])$stop_ch->read;
+    my $res = (object[])$read_stop_ch->read;
+    
+    $self->{finish_cb} = undef;
     
     if ($context->err > 0) {
       die $context->err, $context->cause;
@@ -252,8 +260,8 @@ class Go::OS::File {
       die "The file is already closed.";
     }
     
-    if ($self->{stop_ch}) {
-      die "The file is already being read or written.";
+    if ($self->{write_stop_ch}) {
+      die "The file is already being written.";
     }
     
     my $type = $self->{type};
@@ -287,8 +295,8 @@ class Go::OS::File {
       return 0;
     }
     
-    $self->{stop_ch} = Go->make(1);
-    my $stop_ch = $self->{stop_ch};
+    $self->{write_stop_ch} = Go->make(1);
+    my $write_stop_ch = $self->{write_stop_ch};
     my $done_ref = [0];
     my $written_ref = [0];
     my $status_ref = [0];
@@ -297,7 +305,7 @@ class Go::OS::File {
     Fn->memcpy($write_buf, 0, $string, $offset, $length);
     
     # Finish write once with optional result or cancel
-    my $finish_cb = [$self : , $stop_ch : , $done_ref : , $written_ref : , $status_ref : ] method : void ($written : int = 0, $status : int = 0, $has_result : int = 0) {
+    my $finish_cb = [$self : , $write_stop_ch : , $done_ref : , $written_ref : , $status_ref : ] method : void ($written : int = 0, $status : int = 0, $has_result : int = 0) {
       if ($done_ref->[0]) {
         return;
       }
@@ -306,10 +314,12 @@ class Go::OS::File {
         $written_ref->[0] = $written;
         $status_ref->[0] = $status;
       }
-      $stop_ch->close;
-      $self->{stop_ch} = undef;
+      $write_stop_ch->close;
+      $self->{write_stop_ch} = undef;
     };
     weaken $finish_cb->{self};
+    
+    $self->{finish_cb} = $finish_cb;
     
     my $write_req = UV::Request::Write->new;
     my $write_cb = [$finish_cb : , $done_ref : , $length : ] method : void ($req : UV::Request::Write, $status : int) {
@@ -326,9 +336,11 @@ class Go::OS::File {
     
     $write_req->write($uv_stream, $write_buf, $length, $write_cb);
     
-    Go::Context->monitor_context($context, $finish_cb, $stop_ch);
+    Go::Context->monitor_context($context, $finish_cb, $write_stop_ch);
     
-    $stop_ch->read;
+    $write_stop_ch->read;
+    
+    $self->{finish_cb} = undef;
     
     if ($context->err > 0) {
       die $context->err, $context->cause;
@@ -351,6 +363,11 @@ class Go::OS::File {
     
     if ($self->{closed}) {
       return;
+    }
+    
+    if (my $finish_cb = $self->{finish_cb}) {
+      $self->{finish_cb} = undef;
+      $finish_cb->();
     }
     
     if (my $uv_stream = $self->{uv_stream}) {
