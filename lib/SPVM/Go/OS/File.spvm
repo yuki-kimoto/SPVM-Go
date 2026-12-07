@@ -343,6 +343,7 @@ class Go::OS::File {
       weaken $close_cb->{self};
       
       $uv_stream->close($close_cb);
+      $self->{closed} = 1;
       
       if (my $read_stop_ch = $self->{read_stop_ch}) {
         $read_stop_ch->close;
@@ -356,7 +357,6 @@ class Go::OS::File {
     }
     
     $self->{fd} = -1;
-    $self->{closed} = 1;
   }
   
   method DESTROY : void () {
