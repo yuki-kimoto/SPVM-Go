@@ -341,6 +341,47 @@ class TestCase::Go::OS::Signal {
       }
     }
     
+    # Verify reset clears notifications and allows re-registration
+    {
+      my $result = IntList->new;
+      
+      Go->go([$result : ] method : void () {
+        my $sig = Go::OS::Signal->new;
+        my $ch = Go->make(1);
+        
+        $sig->notify($ch, SIGNAL->SIGTERM);
+        $sig->reset;
+        Sys->signal(SIGNAL->SIGTERM, "IGNORE");
+        
+        my $process_id = Sys->process_id;
+        Sys->kill(SIGNAL->SIGTERM, $process_id);
+        
+        my $sel = Go::Select->new;
+        $sel->set_non_blocking(1);
+        $sel->add_read($ch);
+        my $select_result = $sel->select;
+        if ($select_result) {
+          $result->push((int)$select_result->ok);
+        }
+        else {
+          $result->push(0);
+        }
+        
+        $sig->notify($ch, SIGNAL->SIGINT);
+        Sys->kill(SIGNAL->SIGINT, $process_id);
+        
+        my $ok1 = 0;
+        my $val1 = (int)$ch->read(\$ok1);
+        $result->push($val1);
+      });
+      
+      Go->gosched;
+      
+      unless (Array->equals_int($result->to_array, [0, SIGNAL->SIGINT])) {
+        return 0;
+      }
+    }
+    
     return 1;
   }
   
