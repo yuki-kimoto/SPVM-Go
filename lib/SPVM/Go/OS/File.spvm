@@ -184,7 +184,7 @@ class Go::OS::File {
     my $read_buf = new_string_len $length;
     
     # Finish read once with optional result or cancel
-    my $finish_cb = [$self : , $uv_stream : , $read_stop_ch : , $done_ref : , $nread_ref : , $err_ref : , $data_ref : ] method : void ($nread : int = 0, $buf : string = undef, $err : int = 0, $has_result : int = 0) {
+    my $finish_cb = [$uv_stream : , $read_stop_ch : , $done_ref : , $nread_ref : , $err_ref : , $data_ref : ] method : void ($nread : int = 0, $buf : string = undef, $err : int = 0, $has_result : int = 0) {
       if ($done_ref->[0]) {
         return;
       }
@@ -198,9 +198,7 @@ class Go::OS::File {
         $data_ref->[0] = $buf;
       }
       $read_stop_ch->close;
-      $self->{read_stop_ch} = undef;
     };
-    weaken $finish_cb->{self};
     weaken $finish_cb->{uv_stream};
     
     my $read_cb = [$finish_cb : , $done_ref : ] method : void ($stream : UV::Handle::Stream, $nread : int, $buf : mutable string) {
@@ -231,6 +229,7 @@ class Go::OS::File {
     Go::Context->monitor_context($context, $finish_cb, $read_stop_ch);
     
     $read_stop_ch->read;
+    $self->{read_stop_ch} = undef;
     
     if ($context->err > 0) {
       die $context->err, $context->cause;
@@ -299,7 +298,7 @@ class Go::OS::File {
     Fn->memcpy($write_buf, 0, $string, $offset, $length);
     
     # Finish write once with optional result or cancel
-    my $finish_cb = [$self : , $write_stop_ch : , $done_ref : , $written_ref : , $status_ref : ] method : void ($written : int = 0, $status : int = 0, $has_result : int = 0) {
+    my $finish_cb = [$write_stop_ch : , $done_ref : , $written_ref : , $status_ref : ] method : void ($written : int = 0, $status : int = 0, $has_result : int = 0) {
       if ($done_ref->[0]) {
         return;
       }
@@ -309,9 +308,7 @@ class Go::OS::File {
         $status_ref->[0] = $status;
       }
       $write_stop_ch->close;
-      $self->{write_stop_ch} = undef;
     };
-    weaken $finish_cb->{self};
     
     my $write_req = UV::Request::Write->new;
     my $write_cb = [$finish_cb : , $done_ref : , $length : ] method : void ($req : UV::Request::Write, $status : int) {
@@ -331,6 +328,7 @@ class Go::OS::File {
     Go::Context->monitor_context($context, $finish_cb, $write_stop_ch);
     
     $write_stop_ch->read;
+    $self->{write_stop_ch} = undef;
     
     if ($context->err > 0) {
       die $context->err, $context->cause;
