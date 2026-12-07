@@ -10,7 +10,7 @@ SPVM::Go::Fsnotify - File System Watcher
 
 =head1 Description
 
-The L<Go::Fsnotify|SPVM::Go::Fsnotify> class in L<SPVM|SPVM> has methods to watch file system changes, compatible with Go's fsnotify.
+The L<Go::Fsnotify|SPVM::Go::Fsnotify> class in L<SPVM|SPVM> provides methods to watch file system changes and receive events through a L<Go::Channel|SPVM::Go::Channel>.
 
 =head1 Usage
 
@@ -39,29 +39,39 @@ C<static method new : L<Go::Fsnotify|SPVM::Go::Fsnotify> ();>
 
 Creates a new L<Go::Fsnotify|SPVM::Go::Fsnotify> watcher instance.
 
+Exceptions:
+
+Dies if the runtime environment for watching file system events is not initialized.
+
 =head1 Instance Methods
 
 =head2 add
 
 C<method add : void ($dir : string);>
 
-Adds a directory to watch for file system events.
+Adds a directory C<$dir> to watch for file system changes and sends detected L<Go::Fsnotify::Event|SPVM::Go::Fsnotify::Event> objects to the events channel. If C<$dir> is already being watched, does nothing.
 
 Exceptions:
 
-If this watcher is closed, an exception is thrown.
+Dies if the watcher is already closed.
 
 =head2 events
 
 C<method events : L<Go::Channel|SPVM::Go::Channel> ();>
 
-Gets the L<Go::Channel|SPVM::Go::Channel> object for receiving file system events (L<Go::Fsnotify::Event|SPVM::Go::Fsnotify::Event>).
+Returns the L<Go::Channel|SPVM::Go::Channel> object used to receive L<Go::Fsnotify::Event|SPVM::Go::Fsnotify::Event> notifications.
 
 =head2 close
 
 C<method close : void ();>
 
-Closes the watcher, stops all active file system event handles, and closes the events channel.
+Stops watching all directories, closes the events channel, and marks the watcher as closed. Does nothing if the watcher is already closed.
+
+=head2 DESTROY
+
+C<method DESTROY : void ();>
+
+Destructor. Closes the watcher and waits for resource cleanup to complete.
 
 =head1 Repository
 

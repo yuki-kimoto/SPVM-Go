@@ -19,8 +19,11 @@ class Go::Fsnotify {
   
   # Fields
   has fs_events_h : Hash of UV::Handle::FsEvent;
+  
   has events_ch : Go::Channel;
-  has closed : int;
+  
+  has closed : byte;
+  
   has close_wg : Go::Sync::WaitGroup;
   
   # Class Methods
@@ -41,6 +44,7 @@ class Go::Fsnotify {
   
   # Instance Methods
   method add : void ($dir : string) {
+    
     if ($self->{closed}) {
       die "Watcher is closed.";
     }
