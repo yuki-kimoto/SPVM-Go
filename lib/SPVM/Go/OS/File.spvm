@@ -362,7 +362,6 @@ class Go::OS::File {
       };
       
       $uv_stream->close($close_cb);
-      $wg->wait;
       
       $self->{uv_stream} = undef;
     }
@@ -375,6 +374,9 @@ class Go::OS::File {
     
     unless ($self->{no_close}) {
       $self->close;
+      if (my $wg = $self->{close_wg}) {
+        $wg->wait;
+      }
     }
   }
   
