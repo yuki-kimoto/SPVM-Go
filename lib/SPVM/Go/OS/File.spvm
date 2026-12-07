@@ -12,7 +12,7 @@ class Go::OS::File {
   use Go::Context;
   use Go::Select;
   use Go::Select::Result;
-  use Go::Sync::WaitGroup;
+  use Go::Channel;
   use UV;
   use UV::Constant as UV_C;
   use UV::Handle;
@@ -58,7 +58,7 @@ class Go::OS::File {
   
   has closed : ro byte;
   
-  has close_wg : Go::Sync::WaitGroup;
+  has close_ch : Go::Channel;
   
   # Class Methods
   static method new_file : Go::OS::File ($fd : int) {
@@ -72,6 +72,7 @@ class Go::OS::File {
     $self->{fd} = $fd;
     $self->{type} = &TYPE_FILE;
     $self->{no_close} = 1;
+    $self->{close_ch} = Go->make;
     
     return $self;
   }
@@ -95,7 +96,7 @@ class Go::OS::File {
     $self->{fd} = $dup_fd;
     $self->{type} = &TYPE_TCP;
     $self->{uv_stream} = $uv_tcp;
-    $self->{close_wg} = Go->new_wait_group;
+    $self->{close_ch} = Go->make;
     
     return $self;
   }
@@ -119,7 +120,7 @@ class Go::OS::File {
     $self->{fd} = $dup_fd;
     $self->{type} = &TYPE_PIPE;
     $self->{uv_stream} = $uv_pipe;
-    $self->{close_wg} = Go->new_wait_group;
+    $self->{close_ch} = Go->make;
     
     return $self;
   }
@@ -130,7 +131,7 @@ class Go::OS::File {
     
     $self->{fd} = -1;
     $self->{type} = &TYPE_PIPE;
-    $self->{close_wg} = Go->new_wait_group;
+    $self->{close_ch} = Go->make;
     
     return $self;
   }
@@ -354,16 +355,15 @@ class Go::OS::File {
     }
     
     if (my $uv_stream = $self->{uv_stream}) {
-      my $wg = $self->{close_wg};
-      $wg->add(1);
+      my $close_ch = $self->{close_ch};
       
-      my $close_cb = [$wg : ] method : void ($uv_handle : UV::Handle) {
-        $wg->done;
+      my $close_cb = [$self : , $close_ch : ] method : void ($uv_handle : UV::Handle) {
+        $self->{uv_stream} = undef;
+        $close_ch->close;
       };
+      weaken $close_cb->{self};
       
       $uv_stream->close($close_cb);
-      
-      $self->{uv_stream} = undef;
     }
     
     $self->{fd} = -1;
@@ -374,9 +374,7 @@ class Go::OS::File {
     
     unless ($self->{no_close}) {
       $self->close;
-      if (my $wg = $self->{close_wg}) {
-        $wg->wait;
-      }
+      $self->{close_ch}->read;
     }
   }
   
