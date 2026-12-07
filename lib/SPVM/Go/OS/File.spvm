@@ -209,8 +209,7 @@ class Go::OS::File {
         $finish_cb->($nread, $copy_buf, 0, 1);
       }
       elsif ($nread == 0) {
-        # Retry read on empty callback
-        $stream->read_start($buf, length $buf, $self);
+        # Do nothing
       }
       elsif ($nread == UV_C->UV_EOF) {
         $finish_cb->(0, undef, 0, 1);
