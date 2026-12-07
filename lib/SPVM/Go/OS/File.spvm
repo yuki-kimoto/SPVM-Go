@@ -249,6 +249,10 @@ class Go::OS::File {
   
   method write : int ($context : Go::Context, $string : string, $length : int = -1, $offset : int = 0) {
     
+    unless ($context) {
+      die "Go::Context \$context must be defined.";
+    }
+    
     if ($self->{closed}) {
       die "The file is already closed.";
     }
@@ -302,10 +306,6 @@ class Go::OS::File {
     };
     
     $write_req->write($uv_stream, $write_buf, $length, $write_cb);
-    
-    unless ($context) {
-      die "Go::Context \$context must be defined.";
-    }
     
     my $select = Go->new_select({read => $context->done ? [$write_stop_ch, $context->done] : [$write_stop_ch]})->select;
     $self->{write_stop_ch} = undef;
