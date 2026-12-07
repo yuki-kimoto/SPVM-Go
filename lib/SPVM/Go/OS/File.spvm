@@ -290,7 +290,6 @@ class Go::OS::File {
     
     $self->{write_stop_ch} = Go->make(1);
     my $write_stop_ch = $self->{write_stop_ch};
-    my $done_ref = [0];
     my $written_ref = [0];
     my $status_ref = [0];
     
@@ -298,11 +297,7 @@ class Go::OS::File {
     Fn->memcpy($write_buf, 0, $string, $offset, $length);
     
     my $write_req = UV::Request::Write->new;
-    my $write_cb = [$write_stop_ch : , $done_ref : , $written_ref : , $status_ref : , $length : ] method : void ($req : UV::Request::Write, $status : int) {
-      if ($done_ref->[0]) {
-        return;
-      }
-      $done_ref->[0] = 1;
+    my $write_cb = [$write_stop_ch : , $written_ref : , $status_ref : , $length : ] method : void ($req : UV::Request::Write, $status : int) {
       if ($status < 0) {
         $written_ref->[0] = -1;
         $status_ref->[0] = $status;
