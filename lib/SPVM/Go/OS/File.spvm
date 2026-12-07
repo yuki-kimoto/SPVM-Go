@@ -140,6 +140,10 @@ class Go::OS::File {
   
   method read : int ($context : Go::Context, $string : mutable string, $length : int = -1, $offset : int = 0) {
     
+    unless ($context) {
+      die "Go::Context \$context must be defined.";
+    }
+    
     if ($self->{closed}) {
       die "The file is already closed.";
     }
@@ -175,73 +179,53 @@ class Go::OS::File {
       return 0;
     }
     
-    $self->{read_stop_ch} = Go->make(1);
-    my $read_stop_ch = $self->{read_stop_ch};
-    my $done_ref = [0];
+    my $read_stop_ch = $self->{read_stop_ch} = Go->make(1);
     my $nread_ref = [0];
-    my $err_ref = [0];
     my $data_ref = [(string)undef];
     my $read_buf = new_string_len $length;
     
-    # Finish read once with optional result or cancel
-    my $finish_cb = [$uv_stream : , $read_stop_ch : , $done_ref : , $nread_ref : , $err_ref : , $data_ref : ] method : void ($nread : int = 0, $buf : string = undef, $err : int = 0, $has_result : int = 0) {
-      if ($done_ref->[0]) {
-        return;
-      }
-      $done_ref->[0] = 1;
-      if ($uv_stream) {
-        $uv_stream->read_stop;
-      }
-      if ($has_result) {
-        $nread_ref->[0] = $nread;
-        $err_ref->[0] = $err;
-        $data_ref->[0] = $buf;
-      }
-      $read_stop_ch->close;
-    };
-    weaken $finish_cb->{uv_stream};
-    
-    my $read_cb = [$finish_cb : , $done_ref : ] method : void ($stream : UV::Handle::Stream, $nread : int, $buf : mutable string) {
-      $stream->read_stop;
-      
-      if ($done_ref->[0]) {
-        return;
-      }
-      
+    # Handle read completion or error
+    my $read_cb = [$read_stop_ch : , $nread_ref : , $data_ref : ] method : void ($stream : UV::Handle::Stream, $nread : int, $buf : mutable string) {
       if ($nread > 0) {
+        $stream->read_stop;
         my $copy_buf = new_string_len $nread;
         Fn->memcpy($copy_buf, 0, $buf, 0, $nread);
-        $finish_cb->($nread, $copy_buf, 0, 1);
+        $nread_ref->[0] = $nread;
+        $data_ref->[0] = $copy_buf;
+        $read_stop_ch->close;
       }
       elsif ($nread == 0) {
-        # Do nothing
+        # Wait for more data
       }
       elsif ($nread == UV_C->UV_EOF) {
-        $finish_cb->(0, undef, 0, 1);
+        $stream->read_stop;
+        $nread_ref->[0] = 0;
+        $read_stop_ch->close;
       }
       else {
-        $finish_cb->(-1, undef, $nread, 1);
+        $stream->read_stop;
+        $nread_ref->[0] = $nread;
+        $read_stop_ch->close;
       }
     };
     
     $uv_stream->read_start($read_buf, $length, $read_cb);
     
-    unless ($context) {
-      die "Go::Context \$context must be defined.";
-    }
-    
     my $select = Go->new_select({read => $context->done ? [$read_stop_ch, $context->done] : [$read_stop_ch]})->select;
     $self->{read_stop_ch} = undef;
     
-    if ($context->err > 0) {
+    my $nread = $nread_ref->[0];
+    
+    if ($self->{closed}) {
+      die "The file is closed.";
+    }
+    elsif ($context->err > 0) {
       die $context->err, $context->cause;
     }
-    
-    my $nread = $nread_ref->[0];
-    my $err = $err_ref->[0];
-    if ($err < 0) {
-      die "libuv read error:" . UV->strerror($err);
+    elsif ($nread < 0) {
+      die "libuv read error:" . UV->strerror($nread);
     }
+    
     if ($nread > 0) {
       Fn->memcpy($string, $offset, $data_ref->[0], 0, $nread);
     }
