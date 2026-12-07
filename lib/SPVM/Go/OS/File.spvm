@@ -325,9 +325,11 @@ class Go::OS::File {
     
     $write_req->write($uv_stream, $write_buf, $length, $write_cb);
     
-    Go::Context->monitor_context($context, $finish_cb, $write_stop_ch);
+    unless ($context) {
+      die "Go::Context \$context must be defined.";
+    }
     
-    $write_stop_ch->read;
+    my $select = Go->new_select({read => $context->done ? [$write_stop_ch, $context->done] : [$write_stop_ch]})->select;
     $self->{write_stop_ch} = undef;
     
     if ($context->err > 0) {
