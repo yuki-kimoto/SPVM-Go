@@ -184,8 +184,9 @@ class Go::OS::File {
     my $read_buf = new_string_len $length;
     
     my $read_cb = [$read_stop_ch : , $nread_ref : , $string : , $offset : ] method : void ($stream : UV::Handle::Stream, $nread : int, $buf : mutable string) {
+      $stream->read_stop;
+      
       if ($nread > 0) {
-        $stream->read_stop;
         Fn->memcpy($string, $offset, $buf, 0, $nread);
         $nread_ref->[0] = $nread;
       }
