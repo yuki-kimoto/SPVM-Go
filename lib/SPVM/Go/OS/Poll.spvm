@@ -95,6 +95,7 @@ class Go::OS::Poll {
     my $status_ref = [(int)0];
     my $events = $is_read ? UV_C->UV_READABLE : UV_C->UV_WRITABLE;
     my $poll_cb = [$status_ref : , $close_cb : ,] method : void ($uv_poll : UV::Handle::Poll, $status : int, $events : int) {
+      $uv_poll->stop;
       
       $status_ref->[0] = $status;
       
@@ -103,9 +104,9 @@ class Go::OS::Poll {
     
     $uv_poll->start($poll_cb, $events);
     
-    Go::Context->monitor_context($context, $close_cb, $close_ch);
-    
-    $close_ch->read;
+    my $select = Go->new_select({read => $context->done ? [$close_ch, $context->done] : [$close_ch]})->select;
+    $uv_poll->stop;
+    $close_cb->();
     
     my $error_id = 0;
     my $exception = (string)undef;
