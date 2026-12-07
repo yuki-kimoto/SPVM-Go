@@ -1,5 +1,14 @@
 Revision history for SPVM::Go
 
+0.070 2026-12-07
+  [Internal Changes]
+    - Refactor Go::OS::File read and write with separate read_stop_ch and write_stop_ch, select-based context cancellation/timeout handling, and unified read_cb and write_cb callbacks.
+    - Remove finish_cb and monitor_context usage in Go::OS::File and Go::OS::Exec::Cmd.
+    - Always stop libuv stream reading in read_cb and copy read data once into caller buffer.
+    - Defer close_wg wait to DESTROY and weaken self in close_cb in Go::OS::File, and wait in Go::Fsnotify#DESTROY.
+  [Test Improvement]
+    - Update pipe and timeout test cases for Go::OS::File read/write behavior and goroutine execution.
+
 0.069 2026-12-07
   [Incompatible Changes]
     - Separate reset and close in Go::OS::Signal, and update DESTROY to call close and wait on close_wg.
