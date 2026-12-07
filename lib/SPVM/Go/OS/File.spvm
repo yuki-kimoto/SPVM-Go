@@ -297,12 +297,7 @@ class Go::OS::File {
     
     my $write_req = UV::Request::Write->new;
     my $write_cb = [$write_stop_ch : , $status_ref : , $length : ] method : void ($req : UV::Request::Write, $status : int) {
-      if ($status < 0) {
-        $status_ref->[0] = $status;
-      }
-      else {
-        $status_ref->[0] = 0;
-      }
+      $status_ref->[0] = $status;
       $write_stop_ch->close;
     };
     
