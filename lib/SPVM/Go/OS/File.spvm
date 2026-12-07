@@ -297,30 +297,21 @@ class Go::OS::File {
     my $write_buf = new_string_len $length;
     Fn->memcpy($write_buf, 0, $string, $offset, $length);
     
-    # Finish write once with optional result or cancel
-    my $finish_cb = [$write_stop_ch : , $done_ref : , $written_ref : , $status_ref : ] method : void ($written : int = 0, $status : int = 0, $has_result : int = 0) {
+    my $write_req = UV::Request::Write->new;
+    my $write_cb = [$write_stop_ch : , $done_ref : , $written_ref : , $status_ref : , $length : ] method : void ($req : UV::Request::Write, $status : int) {
       if ($done_ref->[0]) {
         return;
       }
       $done_ref->[0] = 1;
-      if ($has_result) {
-        $written_ref->[0] = $written;
+      if ($status < 0) {
+        $written_ref->[0] = -1;
         $status_ref->[0] = $status;
       }
-      $write_stop_ch->close;
-    };
-    
-    my $write_req = UV::Request::Write->new;
-    my $write_cb = [$finish_cb : , $done_ref : , $length : ] method : void ($req : UV::Request::Write, $status : int) {
-      if ($done_ref->[0]) {
-        return;
-      }
-      if ($status < 0) {
-        $finish_cb->(-1, $status, 1);
-      }
       else {
-        $finish_cb->($length, 0, 1);
+        $written_ref->[0] = $length;
+        $status_ref->[0] = 0;
       }
+      $write_stop_ch->close;
     };
     
     $write_req->write($uv_stream, $write_buf, $length, $write_cb);
