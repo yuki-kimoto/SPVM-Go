@@ -1,5 +1,16 @@
 Revision history for SPVM::Go
 
+0.069 2026-12-07
+  [Incompatible Changes]
+    - Separate reset and close in Go::OS::Signal, and update DESTROY to call close and wait on close_wg.
+  [Internal Changes]
+    - Refactor Go::OS::Signal lifecycle, add start_signal helper, guard closed state, and stop signal handles when no channels remain in stop.
+  [Test Improvement]
+    - Add signal tests and extra test cases for Go::OS::Signal, and avoid using class variables.
+    - Widen sleep elapsed time check in t/Go.t for macOS CI timing stability.
+  [Document Improvement]
+    - Update Go::OS::Signal POD documentation.
+
 0.068 2026-12-07
   [Incompatible Changes]
     - Go::Timer#stop return type becomes void.
