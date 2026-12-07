@@ -4,13 +4,11 @@ class TestCase::Go::OS::Signal {
   use Sys::Signal::Constant as SIGNAL;
   use Sys::Signal;
   
-  our $RESULT : IntList;
-  
   static method minimal : int () {
     
-    $RESULT = IntList->new;
+    my $result = IntList->new;
     
-    Go->go(method : void () {
+    Go->go([$result : ] method : void () {
       
       my $sig = Go::OS::Signal->new;
       
@@ -25,25 +23,23 @@ class TestCase::Go::OS::Signal {
       
       my $signal = $ch->read(\$ok);
       
-      $RESULT->push($signal);
+      $result->push($signal);
     });
     
     Go->gosched;
     
-    unless (Array->equals_int($RESULT->to_array, [SIGNAL->SIGTERM])) {
+    unless (Array->equals_int($result->to_array, [SIGNAL->SIGTERM])) {
       return 0;
     }
-    
-    $RESULT = undef;
     
     return 1;
   }
   
   static method multi_channles : int () {
     
-    $RESULT = IntList->new;
+    my $result = IntList->new;
     
-    Go->go(method : void () {
+    Go->go([$result : ] method : void () {
       
       my $sig = Go::OS::Signal->new;
       
@@ -58,7 +54,7 @@ class TestCase::Go::OS::Signal {
       
       my $signal0 = $ch0->read(\$ok);
       
-      $RESULT->push($signal0);
+      $result->push($signal0);
       
       my $ch1 = Go->make(1);
       
@@ -68,25 +64,23 @@ class TestCase::Go::OS::Signal {
       
       my $signal1 = $ch1->read(\$ok);
       
-      $RESULT->push($signal1);
+      $result->push($signal1);
     });
     
     Go->gosched;
     
-    unless (Array->equals_int($RESULT->to_array, [SIGNAL->SIGTERM, SIGNAL->SIGTERM])) {
+    unless (Array->equals_int($result->to_array, [SIGNAL->SIGTERM, SIGNAL->SIGTERM])) {
       return 0;
     }
-    
-    $RESULT = undef;
     
     return 1;
   }
   
   static method multi_signals : int () {
     
-    $RESULT = IntList->new;
+    my $result = IntList->new;
     
-    Go->go(method : void () {
+    Go->go([$result : ] method : void () {
       
       my $sig = Go::OS::Signal->new;
       
@@ -106,29 +100,27 @@ class TestCase::Go::OS::Signal {
       
       my $signal0 = $ch0->read(\$ok);
       
-      $RESULT->push($signal0);
+      $result->push($signal0);
       
       my $signal1 = $ch0->read(\$ok);
       
-      $RESULT->push($signal1);
+      $result->push($signal1);
     });
     
     Go->gosched;
     
-    unless (Array->equals_int($RESULT->to_array, [SIGNAL->SIGTERM, SIGNAL->SIGINT])) {
+    unless (Array->equals_int($result->to_array, [SIGNAL->SIGTERM, SIGNAL->SIGINT])) {
       return 0;
     }
-    
-    $RESULT = undef;
     
     return 1;
   }
   
   static method duplicated_signals : int () {
     
-    $RESULT = IntList->new;
+    my $result = IntList->new;
     
-    Go->go(method : void () {
+    Go->go([$result : ] method : void () {
       
       my $sig = Go::OS::Signal->new;
       
@@ -144,25 +136,23 @@ class TestCase::Go::OS::Signal {
       my $ok = 0;
       my $signal = $ch->read(\$ok);
       
-      $RESULT->push($signal);
+      $result->push($signal);
     });
     
     Go->gosched;
     
-    unless (Array->equals_int($RESULT->to_array, [SIGNAL->SIGTERM])) {
+    unless (Array->equals_int($result->to_array, [SIGNAL->SIGTERM])) {
       return 0;
     }
-    
-    $RESULT = undef;
     
     return 1;
   }
   
   static method stop : int () {
     
-    $RESULT = IntList->new;
+    my $result = IntList->new;
     
-    Go->go(method : void () {
+    Go->go([$result : ] method : void () {
       
       my $sig = Go::OS::Signal->new;
       
@@ -174,16 +164,14 @@ class TestCase::Go::OS::Signal {
     
     Go->gosched;
     
-    $RESULT = undef;
-    
     return 1;
   }
   
   static method ignore : int () {
     
-    $RESULT = IntList->new;
+    my $result = IntList->new;
     
-    Go->go(method : void () {
+    Go->go([$result : ] method : void () {
       
       my $sig = Go::OS::Signal->new;
       
@@ -201,16 +189,14 @@ class TestCase::Go::OS::Signal {
       
       my $signal = $ch->read(\$ok);
       
-      $RESULT->push($signal);
+      $result->push($signal);
     });
     
     Go->gosched;
     
-    unless (Array->equals_int($RESULT->to_array, [SIGNAL->SIGINT])) {
+    unless (Array->equals_int($result->to_array, [SIGNAL->SIGINT])) {
       return 0;
     }
-    
-    $RESULT = undef;
     
     return 1;
   }
