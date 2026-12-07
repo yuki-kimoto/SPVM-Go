@@ -332,6 +332,10 @@ class Go::OS::File {
     my $select = Go->new_select({read => $context->done ? [$write_stop_ch, $context->done] : [$write_stop_ch]})->select;
     $self->{write_stop_ch} = undef;
     
+    if ($self->{closed}) {
+      die "The file is closed.";
+    }
+    
     if ($context->err > 0) {
       die $context->err, $context->cause;
     }
