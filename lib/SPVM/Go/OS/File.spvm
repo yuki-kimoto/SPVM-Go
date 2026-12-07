@@ -183,8 +183,8 @@ class Go::OS::File {
     my $nread_ref = [0];
     my $read_buf = new_string_len $length;
     
-    my $read_cb = [$read_stop_ch : , $nread_ref : , $string : , $offset : ] method : void ($stream : UV::Handle::Stream, $nread : int, $buf : mutable string) {
-      $stream->read_stop;
+    my $read_cb = [$read_stop_ch : , $nread_ref : , $string : , $offset : ] method : void ($uv_stream : UV::Handle::Stream, $nread : int, $buf : mutable string) {
+      $uv_stream->read_stop;
       
       if ($nread > 0) {
         Fn->memcpy($string, $offset, $buf, 0, $nread);
@@ -194,19 +194,19 @@ class Go::OS::File {
         # Wait for more data
       }
       elsif ($nread == UV_C->UV_EOF) {
-        $stream->read_stop;
         $nread_ref->[0] = 0;
       }
       else {
-        $stream->read_stop;
         $nread_ref->[0] = $nread;
       }
+      
       $read_stop_ch->close;
     };
     
     $uv_stream->read_start($read_buf, $length, $read_cb);
     
     my $select = Go->new_select({read => $context->done ? [$read_stop_ch, $context->done] : [$read_stop_ch]})->select;
+    $uv_stream->read_stop;
     $self->{read_stop_ch} = undef;
     
     my $nread = $nread_ref->[0];
