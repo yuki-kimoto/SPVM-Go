@@ -1,6 +1,6 @@
 package SPVM::Go;
 
-our $VERSION = "0.069";
+our $VERSION = "0.070";
 
 1;
 

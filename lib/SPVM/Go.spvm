@@ -2,7 +2,7 @@
 # MIT License
 
 class Go {
-  version "0.069";
+  version "0.070";
   
   use Go::Schedule;
   use Go::Context;
