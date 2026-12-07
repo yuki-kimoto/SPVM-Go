@@ -181,17 +181,13 @@ class Go::OS::File {
     
     my $read_stop_ch = $self->{read_stop_ch} = Go->make(1);
     my $nread_ref = [0];
-    my $data_ref = [(string)undef];
     my $read_buf = new_string_len $length;
     
-    # Handle read completion or error
-    my $read_cb = [$read_stop_ch : , $nread_ref : , $data_ref : ] method : void ($stream : UV::Handle::Stream, $nread : int, $buf : mutable string) {
+    my $read_cb = [$read_stop_ch : , $nread_ref : , $string : , $offset : ] method : void ($stream : UV::Handle::Stream, $nread : int, $buf : mutable string) {
       if ($nread > 0) {
         $stream->read_stop;
-        my $copy_buf = new_string_len $nread;
-        Fn->memcpy($copy_buf, 0, $buf, 0, $nread);
+        Fn->memcpy($string, $offset, $buf, 0, $nread);
         $nread_ref->[0] = $nread;
-        $data_ref->[0] = $copy_buf;
       }
       elsif ($nread == 0) {
         # Wait for more data
@@ -222,10 +218,6 @@ class Go::OS::File {
     }
     elsif ($nread < 0) {
       die "libuv read error:" . UV->strerror($nread);
-    }
-    
-    if ($nread > 0) {
-      Fn->memcpy($string, $offset, $data_ref->[0], 0, $nread);
     }
     
     return $nread;
