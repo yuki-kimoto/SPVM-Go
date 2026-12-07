@@ -109,8 +109,6 @@ class Go::Fsnotify {
       }
     }
     
-    $wg->wait;
-    
     # Reset hash to release handle references
     $self->{fs_events_h} = Hash->new;
     
@@ -119,5 +117,6 @@ class Go::Fsnotify {
   
   method DESTROY : void () {
     $self->close;
+    $self->{close_wg}->wait;
   }
 }
