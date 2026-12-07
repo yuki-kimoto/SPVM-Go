@@ -192,7 +192,6 @@ class Go::OS::File {
         Fn->memcpy($copy_buf, 0, $buf, 0, $nread);
         $nread_ref->[0] = $nread;
         $data_ref->[0] = $copy_buf;
-        $read_stop_ch->close;
       }
       elsif ($nread == 0) {
         # Wait for more data
@@ -200,13 +199,12 @@ class Go::OS::File {
       elsif ($nread == UV_C->UV_EOF) {
         $stream->read_stop;
         $nread_ref->[0] = 0;
-        $read_stop_ch->close;
       }
       else {
         $stream->read_stop;
         $nread_ref->[0] = $nread;
-        $read_stop_ch->close;
       }
+      $read_stop_ch->close;
     };
     
     $uv_stream->read_start($read_buf, $length, $read_cb);
