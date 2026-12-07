@@ -52,8 +52,6 @@ class Go::OS::File {
   
   has uv_stream : UV::Handle::Stream;
   
-  has finish_cb : Callback;
-  
   has read_stop_ch : Go::Channel;
   
   has write_stop_ch : Go::Channel;
@@ -205,8 +203,6 @@ class Go::OS::File {
     weaken $finish_cb->{self};
     weaken $finish_cb->{uv_stream};
     
-    $self->{finish_cb} = $finish_cb;
-    
     my $read_cb = [$finish_cb : , $done_ref : ] method : void ($stream : UV::Handle::Stream, $nread : int, $buf : mutable string) {
       $stream->read_stop;
       
@@ -235,8 +231,6 @@ class Go::OS::File {
     Go::Context->monitor_context($context, $finish_cb, $read_stop_ch);
     
     $read_stop_ch->read;
-    
-    $self->{finish_cb} = undef;
     
     if ($context->err > 0) {
       die $context->err, $context->cause;
@@ -319,8 +313,6 @@ class Go::OS::File {
     };
     weaken $finish_cb->{self};
     
-    $self->{finish_cb} = $finish_cb;
-    
     my $write_req = UV::Request::Write->new;
     my $write_cb = [$finish_cb : , $done_ref : , $length : ] method : void ($req : UV::Request::Write, $status : int) {
       if ($done_ref->[0]) {
@@ -339,8 +331,6 @@ class Go::OS::File {
     Go::Context->monitor_context($context, $finish_cb, $write_stop_ch);
     
     $write_stop_ch->read;
-    
-    $self->{finish_cb} = undef;
     
     if ($context->err > 0) {
       die $context->err, $context->cause;
@@ -365,11 +355,6 @@ class Go::OS::File {
       return;
     }
     
-    if (my $finish_cb = $self->{finish_cb}) {
-      $self->{finish_cb} = undef;
-      $finish_cb->();
-    }
-    
     if (my $uv_stream = $self->{uv_stream}) {
       my $close_ch = $self->{close_ch};
       
@@ -380,6 +365,16 @@ class Go::OS::File {
       weaken $close_cb->{self};
       
       $uv_stream->close($close_cb);
+      
+      if (my $read_stop_ch = $self->{read_stop_ch}) {
+        $read_stop_ch->close;
+        $self->{read_stop_ch} = undef;
+      }
+      
+      if (my $write_stop_ch = $self->{write_stop_ch}) {
+        $write_stop_ch->close;
+        $self->{write_stop_ch} = undef;
+      }
     }
     
     $self->{fd} = -1;
