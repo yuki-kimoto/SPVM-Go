@@ -292,34 +292,31 @@ class Go::OS::File {
       return 0;
     }
     
-    $self->{write_stop_ch} = Go->make(1);
-    my $write_stop_ch = $self->{write_stop_ch};
+    my $write_stop_ch = $self->{write_stop_ch} = Go->make(1);
     my $status_ref = [0];
     
-    my $write_buf = new_string_len $length;
-    Fn->memcpy($write_buf, 0, $string, $offset, $length);
-    
     my $write_req = UV::Request::Write->new;
-    my $write_cb = [$write_stop_ch : , $status_ref : , $length : ] method : void ($req : UV::Request::Write, $status : int) {
+    my $write_cb = [$write_stop_ch : , $status_ref : ,] method : void ($req : UV::Request::Write, $status : int) {
       $status_ref->[0] = $status;
       $write_stop_ch->close;
     };
     
+    my $write_buf = new_string_len $length;
+    Fn->memcpy($write_buf, 0, $string, $offset, $length);
     $write_req->write($uv_stream, $write_buf, $length, $write_cb);
     
     my $select = Go->new_select({read => $context->done ? [$write_stop_ch, $context->done] : [$write_stop_ch]})->select;
     $self->{write_stop_ch} = undef;
     
+    my $status = $status_ref->[0];
+    
     if ($self->{closed}) {
       die "The file is closed.";
     }
-    
-    if ($context->err > 0) {
+    elsif ($context->err > 0) {
       die $context->err, $context->cause;
     }
-    
-    my $status = $status_ref->[0];
-    if ($status < 0) {
+    elsif ($status < 0) {
       die "libuv write error:" . UV->strerror($status);
     }
     
