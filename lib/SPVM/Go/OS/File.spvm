@@ -226,9 +226,11 @@ class Go::OS::File {
     
     $uv_stream->read_start($read_buf, $length, $read_cb);
     
-    Go::Context->monitor_context($context, $finish_cb, $read_stop_ch);
+    unless ($context) {
+      die "Go::Context \$context must be defined.";
+    }
     
-    $read_stop_ch->read;
+    my $select = Go->new_select({read => $context->done ? [$read_stop_ch, $context->done] : [$read_stop_ch]})->select;
     $self->{read_stop_ch} = undef;
     
     if ($context->err > 0) {

@@ -237,12 +237,13 @@ class Go::Context {
       $child->{uv_timer} = $uv_timer;
       $uv_timer_ref->[0] = $uv_timer;
       
-      # Trigger deadline error and clean up timer handle on expiration
-      my $timer_cb = [$cancel_with_err : , $uv_timer_ref : , $timer_cb_ref : ] method : void ($timer : UV::Handle::Timer) {
+      my $timer_cb = [$child : , $cancel_with_err : , $uv_timer_ref : , $timer_cb_ref : ] method : void ($timer : UV::Handle::Timer) {
         if (my $t = $uv_timer_ref->[0]) {
           $t->stop;
           $t->close;
           $uv_timer_ref->[0] = undef;
+          $child->{uv_timer}->close;
+          $child->{uv_timer} = undef;
         }
         $timer_cb_ref->[0] = undef;
         $cancel_with_err->(basic_type_id Go::Context::Error::DeadlineExceeded, "context deadline exceeded");
@@ -250,6 +251,7 @@ class Go::Context {
       weaken $timer_cb->{uv_timer_ref};
       weaken $timer_cb->{cancel_with_err};
       weaken $timer_cb->{timer_cb_ref};
+      weaken $timer_cb->{child};
       $timer_cb_ref->[0] = $timer_cb;
       
       $uv_timer->start($timer_cb, $timeout_msec);
