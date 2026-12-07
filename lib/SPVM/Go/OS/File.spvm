@@ -52,8 +52,6 @@ class Go::OS::File {
   
   has uv_stream : UV::Handle::Stream;
   
-  has finish_cb : Callback;
-  
   has stop_ch : Go::Channel;
   
   has no_close : byte;
@@ -198,8 +196,6 @@ class Go::OS::File {
     weaken $finish_cb->{self};
     weaken $finish_cb->{uv_stream};
     
-    $self->{finish_cb} = $finish_cb;
-    
     my $read_cb = [$finish_cb : , $done_ref : ] method : void ($stream : UV::Handle::Stream, $nread : int, $buf : mutable string) {
       $stream->read_stop;
       
@@ -229,8 +225,6 @@ class Go::OS::File {
     Go::Context->monitor_context($context, $finish_cb, $stop_ch);
     
     my $res = (object[])$stop_ch->read;
-    
-    $self->{finish_cb} = undef;
     
     if ($context->err > 0) {
       die $context->err, $context->cause;
@@ -318,8 +312,6 @@ class Go::OS::File {
     };
     weaken $finish_cb->{self};
     
-    $self->{finish_cb} = $finish_cb;
-    
     my $write_req = UV::Request::Write->new;
     my $write_cb = [$finish_cb : , $done_ref : , $length : ] method : void ($req : UV::Request::Write, $status : int) {
       if ($done_ref->[0]) {
@@ -338,8 +330,6 @@ class Go::OS::File {
     Go::Context->monitor_context($context, $finish_cb, $stop_ch);
     
     $stop_ch->read;
-    
-    $self->{finish_cb} = undef;
     
     if ($context->err > 0) {
       die $context->err, $context->cause;
@@ -362,11 +352,6 @@ class Go::OS::File {
     
     if ($self->{closed}) {
       return;
-    }
-    
-    if (my $finish_cb = $self->{finish_cb}) {
-      $self->{finish_cb} = undef;
-      $finish_cb->();
     }
     
     if (my $uv_stream = $self->{uv_stream}) {
