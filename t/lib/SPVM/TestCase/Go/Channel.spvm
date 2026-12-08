@@ -584,4 +584,102 @@ class TestCase::Go::Channel {
     return 1;
   }
   
+  static method read_non_blocking : int () {
+    
+    my $success_ref = [0];
+    
+    Go->go([$success_ref : ] method : void () {
+      
+      my $ch = Go->make(1);
+      
+      my $info_empty = $ch->read_non_blocking;
+      unless ($info_empty == undef) {
+        diag;
+      }
+      else {
+        $success_ref->[0]++;
+      }
+      
+      $ch->write(42);
+      my $info_read = $ch->read_non_blocking;
+      unless ($info_read && $info_read->ok == 1 && (int)$info_read->value == 42 && $info_read->channel == $ch && $info_read->is_write == 0) {
+        diag;
+      }
+      else {
+        $success_ref->[0]++;
+      }
+      
+      my $ch_closed = Go->make;
+      $ch_closed->close;
+      my $info_closed = $ch_closed->read_non_blocking;
+      unless ($info_closed && $info_closed->ok == 0 && $info_closed->value == undef && $info_closed->channel == $ch_closed && $info_closed->is_write == 0) {
+        diag;
+      }
+      else {
+        $success_ref->[0]++;
+      }
+    });
+    
+    Go->gosched;
+    
+    unless ($success_ref->[0] == 3) {
+      diag;
+      return 0;
+    }
+    
+    return 1;
+  }
+  
+  static method write_non_blocking : int () {
+    
+    my $success_ref = [0];
+    
+    Go->go([$success_ref : ] method : void () {
+      
+      my $ch_unbuf = Go->make;
+      my $info_unbuf = $ch_unbuf->write_non_blocking(1);
+      unless ($info_unbuf == undef) {
+        diag;
+      }
+      else {
+        $success_ref->[0]++;
+      }
+      
+      my $ch_buf = Go->make(1);
+      my $info_w1 = $ch_buf->write_non_blocking(100);
+      unless ($info_w1 && $info_w1->ok == 1 && $info_w1->channel == $ch_buf && $info_w1->is_write == 1) {
+        diag;
+      }
+      else {
+        $success_ref->[0]++;
+      }
+      
+      my $info_w2 = $ch_buf->write_non_blocking(200);
+      unless ($info_w2 == undef) {
+        diag;
+      }
+      else {
+        $success_ref->[0]++;
+      }
+      
+      my $ok = 0;
+      my $val = $ch_buf->read(\$ok);
+      unless ($ok == 1 && (int)$val == 100) {
+        diag;
+      }
+      else {
+        $success_ref->[0]++;
+      }
+    });
+    
+    Go->gosched;
+    
+    unless ($success_ref->[0] == 4) {
+      diag;
+      return 0;
+    }
+    
+    return 1;
+  }
+  
 }

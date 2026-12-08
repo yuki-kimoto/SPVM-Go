@@ -139,6 +139,12 @@ class Go::Channel {
     return undef;
   }
   
+  method read_non_blocking : Go::Channel::Info () {
+    my $select = Go::Select->new({non_blocking => 1, read => [$self]});
+    my $info = $select->select;
+    return $info;
+  }
+  
   method write : void ($value : object = undef) {
     my $closed = $self->{closed};
     
@@ -204,6 +210,13 @@ class Go::Channel {
         }
       }
     }
+  }
+  
+  method write_non_blocking : Go::Channel::Info ($value : object = undef) {
+    my $select = Go::Select->new({non_blocking => 1});
+    $select->add_write($self, $value);
+    my $info = $select->select;
+    return $info;
   }
   
   method close : void () {

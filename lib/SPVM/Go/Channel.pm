@@ -51,11 +51,27 @@ Reads a value from the channel. If the value is red from a closed channl, undef 
 
 If the channel is closed and any written values do not exist, the value referred by $ok_ref is set to 0, otherwise it is set to 1.
 
+=head2 read_non_blocking
+
+C<method read_non_blocking : L<Go::Channel::Info|SPVM::Go::Channel::Info> ();>
+
+Performs a non-blocking read from the channel and returns a L<Go::Channel::Info|SPVM::Go::Channel::Info> object if a read succeeds, or C<undef> if the channel is not ready.
+
 =head2 write
 
 C<method write : void ($value : object);>
 
 Writes a value to the channel. If the buffer is full, this method blocks until the value is red or there is free buffer space.
+
+Exceptions:
+
+If this channel is closed, an exception is thrown.
+
+=head2 write_non_blocking
+
+C<method write_non_blocking : L<Go::Channel::Info|SPVM::Go::Channel::Info> ($value : object = undef);>
+
+Performs a non-blocking write of $value to the channel and returns a L<Go::Channel::Info|SPVM::Go::Channel::Info> object if a write succeeds, or C<undef> if the channel is not ready.
 
 Exceptions:
 
