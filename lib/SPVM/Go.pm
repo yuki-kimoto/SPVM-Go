@@ -194,6 +194,38 @@ Creates a new L<Go::OS::Poll|SPVM::Go::OS::Poll> object given the file descripto
 
 This is simply the same as L<Go::OS::Poll#new_poll|SPVM::Go::OS::Poll/new_poll> method.
 
+=head2 new_file
+
+C<static method new_file : L<Go::OS::File|SPVM::Go::OS::File> ($fd : int);>
+
+Creates a new L<Go::OS::File|SPVM::Go::OS::File> object given the file descriptor C<$fd>.
+
+This is simply the same as L<Go::OS::File#new_file|SPVM::Go::OS::File/new_file> method.
+
+=head2 new_tcp
+
+C<static method new_tcp : L<Go::OS::File|SPVM::Go::OS::File> ($fd : int);>
+
+Creates a new L<Go::OS::File|SPVM::Go::OS::File> object for a TCP socket given the file descriptor C<$fd>.
+
+This is simply the same as L<Go::OS::File#new_tcp|SPVM::Go::OS::File/new_tcp> method.
+
+=head2 new_pipe_end
+
+C<static method new_pipe_end : L<Go::OS::File|SPVM::Go::OS::File> ($fd : int);>
+
+Creates a new L<Go::OS::File|SPVM::Go::OS::File> object for a pipe end given the file descriptor C<$fd>.
+
+This is simply the same as L<Go::OS::File#new_pipe_end|SPVM::Go::OS::File/new_pipe_end> method.
+
+=head2 prepare_pipe_end
+
+C<static method prepare_pipe_end : L<Go::OS::File|SPVM::Go::OS::File> ();>
+
+Prepares a new L<Go::OS::File|SPVM::Go::OS::File> object for a pipe end.
+
+This is simply the same as L<Go::OS::File#prepare_pipe_end|SPVM::Go::OS::File/prepare_pipe_end> method.
+
 =head1 Modules
 
 =over 2

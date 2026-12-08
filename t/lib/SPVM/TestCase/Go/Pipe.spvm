@@ -28,7 +28,7 @@ class TestCase::Go::Pipe {
         
         my $read_buffer = new_string_len 3;
         my $read_buffer_length = length $read_buffer;
-        my $read_length = Go::OS::File->new_pipe_end($read_fh)->read(Go->bg, $read_buffer, $read_buffer_length);
+        my $read_length = Go->new_pipe_end($read_fh)->read(Go->bg, $read_buffer, $read_buffer_length);
         
         unless ($write_length_ref->[0] == 3) {
           return 0;
@@ -321,7 +321,7 @@ class TestCase::Go::Pipe {
       
       # Wrap TCP sockets in Go::OS::File
       my $file1 = Go::OS::File->new_tcp($fd1);
-      my $file2 = Go::OS::File->new_tcp($fd2);
+      my $file2 = Go->new_tcp($fd2);
       
       {
         my $write_length_ref = [-1];

@@ -365,7 +365,7 @@ class TestCase::Go::OS::Exec {
       });
       
       my $stdin = Go::OS::File->prepare_pipe_end;
-      my $stdout = Go::OS::File->prepare_pipe_end;
+      my $stdout = Go->prepare_pipe_end;
       
       # Write input data to child stdin in a goroutine
       Go->go([$stdin : ] method : void () {
@@ -477,6 +477,14 @@ class TestCase::Go::OS::Exec {
   }
   
   static method new_file : int () {
+    
+    {
+      my $stderr = Go::OS::File->new_file(2);
+    }
+    
+    {
+      my $stderr = Go->new_file(2);
+    }
     
     my $success_ref = [1];
     

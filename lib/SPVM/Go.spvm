@@ -13,6 +13,7 @@ class Go {
   use Go::Timer;
   use Go::Ticker;
   use Go::OS::Poll;
+  use Go::OS::File;
   
   use UV::Constant as UV_C;
   
@@ -117,6 +118,26 @@ class Go {
   static method new_poll : Go::OS::Poll ($fd : int) {
     
     return Go::OS::Poll->new_poll($fd);
+  }
+  
+  static method new_file : Go::OS::File ($fd : int) {
+    
+    return Go::OS::File->new_file($fd);
+  }
+  
+  static method new_tcp : Go::OS::File ($fd : int) {
+    
+    return Go::OS::File->new_tcp($fd);
+  }
+  
+  static method new_pipe_end : Go::OS::File ($fd : int) {
+    
+    return Go::OS::File->new_pipe_end($fd);
+  }
+  
+  static method prepare_pipe_end : Go::OS::File () {
+    
+    return Go::OS::File->prepare_pipe_end;
   }
   
 }
