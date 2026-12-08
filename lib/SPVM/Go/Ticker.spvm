@@ -1,0 +1,167 @@
+# Copyright (c) 2026 Yuki Kimoto
+# MIT License
+
+class Go::Ticker {
+  version_from Go;
+  
+  use Fn;
+  use Go;
+  use Go::Channel;
+  use Go::Duration_1l;
+  use Go::Time;
+  use UV;
+  use UV::Handle;
+  use UV::Handle::Timer;
+  
+  # Fields
+  has c : ro Go::Channel;
+  
+  has duration_nsec : long;
+  
+  has uv_timer : UV::Handle::Timer;
+  
+  has closed : byte;
+  
+  has close_ch : Go::Channel;
+  
+  # Class Methods
+  static method new : Go::Ticker ($options : object[] = undef) {
+    
+    my $self = new Go::Ticker;
+    
+    $self->init($options);
+    
+    return $self;
+  }
+  
+  static method new_ticker : Go::Ticker ($duration : Go::Duration_1l) {
+    
+    return Go::Ticker->new({duration_nsec => $duration->{nsec}});
+  }
+  
+  static method new_ticker_sec : Go::Ticker ($seconds : double) {
+    
+    my $duration = Go::Duration_1l->new_from_sec($seconds);
+    
+    return &new_ticker($duration);
+  }
+  
+  # Instance Methods
+  protected method init : void ($options : object[] = undef) {
+    
+    my $options_h = Fn->to_hash($options);
+    
+    my $ch = Go->make(1);
+    $self->{c} = $ch;
+    
+    my $uv_loop = Go->uv_loop;
+    my $uv_timer = UV::Handle::Timer->new;
+    $uv_loop->timer_init($uv_timer);
+    $self->{uv_timer} = $uv_timer;
+    $self->{closed} = 0;
+    
+    my $close_ch = Go->make;
+    $self->{close_ch} = $close_ch;
+    
+    unless ($options_h->exists("duration_nsec")) {
+      die "The duration_nsec option must be specified.";
+    }
+    my $duration_nsec = $options_h->get("duration_nsec")->(long);
+    
+    $self->{duration_nsec} = $duration_nsec;
+    
+    $self->reset(Go::Duration_1l->new($duration_nsec));
+  }
+  
+  method reset : void ($duration : Go::Duration_1l) {
+    
+    if ($self->{closed}) {
+      die "The ticker is already closed.";
+    }
+    
+    my $uv_timer = $self->{uv_timer};
+    
+    $self->{duration_nsec} = $duration->{nsec};
+    
+    my $ch = $self->{c};
+    
+    my $timer_cb = [$self : , $ch : , $uv_timer : ] method : void ($uv_handle : UV::Handle::Timer) {
+      my $now = Go::Time->now;
+      $ch->write_non_blocking($now);
+    };
+    weaken $timer_cb->{self};
+    
+    my $timeout_ms = (long)($self->{duration_nsec} / 1_000_000L);
+    if ($timeout_ms < 0) {
+      $timeout_ms = 0L;
+    }
+    
+    # Repeat interval matches the timeout for periodic ticks
+    $uv_timer->start($timer_cb, $timeout_ms, $timeout_ms);
+  }
+  
+  method reset_sec : void ($seconds : double) {
+    
+    my $duration = Go::Duration_1l->new_from_sec($seconds);
+    
+    $self->reset($duration);
+  }
+  
+  method stop : void () {
+    
+    unless ($self->stopped) {
+      my $uv_timer = $self->{uv_timer};
+      $uv_timer->stop;
+    }
+  }
+  
+  private method stopped : int () {
+    
+    my $stopped = 0;
+    
+    if ($self->{closed}) {
+      $stopped = 1;
+    }
+    else {
+      my $uv_timer = $self->{uv_timer};
+      
+      if ($uv_timer) {
+        $stopped = !$uv_timer->is_active;
+      }
+      else {
+        $stopped = 1;
+      }
+    }
+    
+    return $stopped;
+  }
+  
+  method close : void () {
+    
+    if ($self->{closed}) {
+      return;
+    }
+    
+    my $uv_timer = $self->{uv_timer};
+    
+    my $close_ch = $self->{close_ch};
+    
+    my $close_cb = [$self : , $close_ch : ] method : void ($uv_handle : UV::Handle) {
+      $close_ch->close;
+      $self->{uv_timer} = undef;
+    };
+    weaken $close_cb->{self};
+    
+    $self->stop;
+    $uv_timer->close($close_cb);
+    
+    $self->{closed} = 1;
+  }
+  
+  method DESTROY : void () {
+    $self->close;
+    my $close_ch = $self->{close_ch};
+    $close_ch->read;
+  }
+  
+}

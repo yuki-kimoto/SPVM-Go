@@ -143,7 +143,12 @@ class Go::Timer {
     else {
       my $uv_timer = $self->{uv_timer};
       
-      $stopped = !$uv_timer->is_active;
+      if ($uv_timer) {
+        $stopped = !$uv_timer->is_active;
+      }
+      else {
+        $stopped = 1;
+      }
     }
     
     return $stopped;

@@ -58,6 +58,8 @@ lib/SPVM/Go/Select.pm
 lib/SPVM/Go/Select.spvm
 lib/SPVM/Go/Sync/WaitGroup.pm
 lib/SPVM/Go/Sync/WaitGroup.spvm
+lib/SPVM/Go/Ticker.pm
+lib/SPVM/Go/Ticker.spvm
 lib/SPVM/Go/Time.pm
 lib/SPVM/Go/Time.spvm
 lib/SPVM/Go/Timer.pm
@@ -79,6 +81,7 @@ t/Go-Pipe.t
 t/Go-Poll.t
 t/Go-Select.t
 t/Go-Sync-WaitGroup.t
+t/Go-Ticker.t
 t/Go-Time.t
 t/Go-Timer.t
 t/Go.t
@@ -95,5 +98,6 @@ t/lib/SPVM/TestCase/Go/Pipe.spvm
 t/lib/SPVM/TestCase/Go/Poll.spvm
 t/lib/SPVM/TestCase/Go/Select.spvm
 t/lib/SPVM/TestCase/Go/Sync/WaitGroup.spvm
+t/lib/SPVM/TestCase/Go/Ticker.spvm
 t/lib/SPVM/TestCase/Go/Time.spvm
 t/lib/SPVM/TestCase/Go/Timer.spvm

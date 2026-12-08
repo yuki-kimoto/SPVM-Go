@@ -1,0 +1,480 @@
+class TestCase::Go::Ticker {
+  
+  use Go;
+  use Go::Ticker;
+  use Go::Duration_1l;
+  use Go::Time;
+  use Go::Channel;
+  use Go::Sync::WaitGroup;
+  use Fn;
+  
+  static method new : int () {
+    
+    my $success_ref = [0];
+    
+    # new with options
+    {
+      my $wg = Go->new_wait_group(1);
+      
+      Go->go([$success_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ,] method : void () {
+          $wg->done;
+        });
+        
+        my $start = Go::Time->now;
+        my $duration = Go::Duration_1l->new_from_sec(0.05);
+        my $ticker = Go::Ticker->new({duration_nsec => $duration->{nsec}});
+        
+        my $ok1 = 0;
+        my $val1 = $ticker->c->read(\$ok1);
+        my $elapsed1 = Go::Time->now->sub($start)->{nsec};
+        
+        my $ok2 = 0;
+        my $val2 = $ticker->c->read(\$ok2);
+        my $elapsed2 = Go::Time->now->sub($start)->{nsec};
+        
+        $ticker->close;
+        
+        unless ($ok1 && $val1 isa Go::Time && $elapsed1 >= 30_000_000L && $ok2 && $val2 isa Go::Time && $elapsed2 >= 60_000_000L) {
+          diag;
+        }
+        else {
+          $success_ref->[0]++;
+        }
+      });
+      
+      $wg->wait;
+    }
+    
+    # Missing duration_nsec option throws exception
+    {
+      my $wg = Go->new_wait_group(1);
+      
+      Go->go([$success_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ,] method : void () {
+          $wg->done;
+        });
+        
+        eval { Go::Ticker->new; };
+        if ($@) {
+          $success_ref->[0]++;
+        }
+        else {
+          diag;
+        }
+      });
+      
+      $wg->wait;
+    }
+    
+    unless ($success_ref->[0] == 2) {
+      return 0;
+    }
+    
+    return 1;
+  }
+  
+  static method new_ticker : int () {
+    
+    my $success_ref = [0];
+    
+    # new_ticker with duration
+    {
+      my $wg = Go->new_wait_group(1);
+      
+      Go->go([$success_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ,] method : void () {
+          $wg->done;
+        });
+        
+        my $start = Go::Time->now;
+        my $duration = Go::Duration_1l->new_from_sec(0.05);
+        my $ticker = Go::Ticker->new_ticker($duration);
+        
+        my $ok = 0;
+        my $val = $ticker->c->read(\$ok);
+        my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
+        
+        $ticker->close;
+        
+        unless ($ok && $val isa Go::Time && $elapsed_nsec >= 30_000_000L) {
+          diag;
+        }
+        else {
+          $success_ref->[0]++;
+        }
+      });
+      
+      $wg->wait;
+    }
+    
+    unless ($success_ref->[0] == 1) {
+      return 0;
+    }
+    
+    return 1;
+  }
+  
+  static method new_ticker_sec : int () {
+    
+    my $success_ref = [0];
+    
+    # new_ticker_sec with seconds
+    {
+      my $wg = Go->new_wait_group(1);
+      
+      Go->go([$success_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ,] method : void () {
+          $wg->done;
+        });
+        
+        my $start = Go::Time->now;
+        my $ticker = Go::Ticker->new_ticker_sec(0.05);
+        
+        my $ok = 0;
+        my $val = $ticker->c->read(\$ok);
+        my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
+        
+        $ticker->close;
+        
+        unless ($ok && $val isa Go::Time && $elapsed_nsec >= 30_000_000L) {
+          diag;
+        }
+        else {
+          $success_ref->[0]++;
+        }
+      });
+      
+      $wg->wait;
+    }
+    
+    unless ($success_ref->[0] == 1) {
+      return 0;
+    }
+    
+    return 1;
+  }
+  
+  static method c : int () {
+    
+    my $success_ref = [0];
+    
+    # Channel c is buffered with capacity 1 and receives ticks
+    {
+      my $wg = Go->new_wait_group(1);
+      
+      Go->go([$success_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ,] method : void () {
+          $wg->done;
+        });
+        
+        my $ticker = Go::Ticker->new_ticker_sec(0.05);
+        my $ch = $ticker->c;
+        
+        unless ($ch isa Go::Channel && $ch->cap == 1) {
+          diag;
+        }
+        else {
+          $success_ref->[0]++;
+        }
+        
+        my $ok = 0;
+        my $val = $ch->read(\$ok);
+        
+        $ticker->close;
+        
+        unless ($ok && $val isa Go::Time) {
+          diag;
+        }
+        else {
+          $success_ref->[0]++;
+        }
+      });
+      
+      $wg->wait;
+    }
+    
+    unless ($success_ref->[0] == 2) {
+      return 0;
+    }
+    
+    return 1;
+  }
+  
+  static method reset : int () {
+    
+    my $success_ref = [0];
+    
+    # reset with duration after stop keeps same channel c
+    {
+      my $wg = Go->new_wait_group(1);
+      
+      Go->go([$success_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ,] method : void () {
+          $wg->done;
+        });
+        
+        my $ticker = Go::Ticker->new_ticker_sec(10);
+        my $ch = $ticker->c;
+        $ticker->stop;
+        
+        my $start = Go::Time->now;
+        my $duration = Go::Duration_1l->new_from_sec(0.05);
+        $ticker->reset($duration);
+        
+        my $ok = 0;
+        my $val = $ch->read(\$ok);
+        my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
+        
+        $ticker->close;
+        
+        unless ($ch == $ticker->c && $ok && $val isa Go::Time && $elapsed_nsec >= 30_000_000L) {
+          diag;
+        }
+        else {
+          $success_ref->[0]++;
+        }
+      });
+      
+      $wg->wait;
+    }
+    
+    # reset before tick fires keeps same channel c
+    {
+      my $wg = Go->new_wait_group(1);
+      
+      Go->go([$success_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ,] method : void () {
+          $wg->done;
+        });
+        
+        my $ticker = Go::Ticker->new_ticker_sec(10);
+        my $ch = $ticker->c;
+        
+        my $start = Go::Time->now;
+        my $duration = Go::Duration_1l->new_from_sec(0.05);
+        $ticker->reset($duration);
+        
+        my $ok = 0;
+        my $val = $ch->read(\$ok);
+        my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
+        
+        $ticker->close;
+        
+        unless ($ch == $ticker->c && $ok && $val isa Go::Time && $elapsed_nsec >= 30_000_000L) {
+          diag;
+        }
+        else {
+          $success_ref->[0]++;
+        }
+      });
+      
+      $wg->wait;
+    }
+    
+    # Exception after close on reset
+    {
+      my $wg = Go->new_wait_group(1);
+      
+      Go->go([$success_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ,] method : void () {
+          $wg->done;
+        });
+        
+        my $ticker = Go::Ticker->new_ticker_sec(10);
+        $ticker->close;
+        
+        eval { $ticker->reset(Go::Duration_1l->new_from_sec(1)); };
+        if ($@) {
+          $success_ref->[0]++;
+        }
+        else {
+          diag;
+        }
+      });
+      
+      $wg->wait;
+    }
+    
+    unless ($success_ref->[0] == 3) {
+      return 0;
+    }
+    
+    return 1;
+  }
+  
+  static method reset_sec : int () {
+    
+    my $success_ref = [0];
+    
+    # reset_sec with seconds keeps same channel c
+    {
+      my $wg = Go->new_wait_group(1);
+      
+      Go->go([$success_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ,] method : void () {
+          $wg->done;
+        });
+        
+        my $ticker = Go::Ticker->new_ticker_sec(10);
+        my $ch = $ticker->c;
+        
+        my $start = Go::Time->now;
+        $ticker->reset_sec(0.05);
+        
+        my $ok = 0;
+        my $val = $ch->read(\$ok);
+        my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
+        
+        $ticker->close;
+        
+        unless ($ch == $ticker->c && $ok && $val isa Go::Time && $elapsed_nsec >= 30_000_000L) {
+          diag;
+        }
+        else {
+          $success_ref->[0]++;
+        }
+      });
+      
+      $wg->wait;
+    }
+    
+    # Exception after close on reset_sec
+    {
+      my $wg = Go->new_wait_group(1);
+      
+      Go->go([$success_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ,] method : void () {
+          $wg->done;
+        });
+        
+        my $ticker = Go::Ticker->new_ticker_sec(10);
+        $ticker->close;
+        
+        eval { $ticker->reset_sec(1); };
+        if ($@) {
+          $success_ref->[0]++;
+        }
+        else {
+          diag;
+        }
+      });
+      
+      $wg->wait;
+    }
+    
+    unless ($success_ref->[0] == 2) {
+      return 0;
+    }
+    
+    return 1;
+  }
+  
+  static method stop : int () {
+    
+    my $success_ref = [0];
+    
+    # Cancel ticker via stop and repeat stop safely
+    {
+      my $wg = Go->new_wait_group(1);
+      
+      Go->go([$success_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ,] method : void () {
+          $wg->done;
+        });
+        
+        my $duration = Go::Duration_1l->new_from_sec(10);
+        my $ticker = Go::Ticker->new_ticker($duration);
+        
+        $ticker->stop;
+        $ticker->stop;
+        $ticker->close;
+        $success_ref->[0]++;
+      });
+      
+      $wg->wait;
+    }
+    
+    # Stop after close safely
+    {
+      my $wg = Go->new_wait_group(1);
+      
+      Go->go([$success_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ,] method : void () {
+          $wg->done;
+        });
+        
+        my $ticker = Go::Ticker->new_ticker_sec(10);
+        $ticker->close;
+        
+        $ticker->stop;
+        $success_ref->[0]++;
+      });
+      
+      $wg->wait;
+    }
+    
+    unless ($success_ref->[0] == 2) {
+      return 0;
+    }
+    
+    return 1;
+  }
+  
+  static method close : int () {
+    
+    my $success_ref = [0];
+    
+    # Double close and channel stays open
+    {
+      my $wg = Go->new_wait_group(1);
+      
+      Go->go([$success_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ,] method : void () {
+          $wg->done;
+        });
+        
+        my $ticker = Go::Ticker->new_ticker_sec(0.05);
+        my $ch = $ticker->c;
+        
+        $ticker->close;
+        $ticker->close;
+        
+        $ticker->stop;
+        
+        my $ok_reset = 0;
+        eval { $ticker->reset(Go::Duration_1l->new_from_sec(1)); };
+        if ($@) {
+          $ok_reset++;
+        }
+        else {
+          diag;
+        }
+        
+        eval { $ticker->reset_sec(1); };
+        if ($@) {
+          $ok_reset++;
+        }
+        else {
+          diag;
+        }
+        
+        if ($ok_reset == 2) {
+          $success_ref->[0]++;
+        }
+        else {
+          diag;
+        }
+      });
+      
+      $wg->wait;
+    }
+    
+    unless ($success_ref->[0] == 1) {
+      return 0;
+    }
+    
+    return 1;
+  }
+  
+}
