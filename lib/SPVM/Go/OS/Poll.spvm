@@ -9,16 +9,24 @@ class Go::OS::Poll {
   use Go;
   use Go::Channel;
   use Go::Context;
-  use Go::Sync::WaitGroup;
+  use Go::Select;
   use UV;
   use UV::Constant as UV_C;
   use UV::Handle;
   use UV::Handle::Poll;
   
+  # Fields
   has fd : ro int;
   
-  has close_cb : Callback;
+  has uv_poll : UV::Handle::Poll;
   
+  has stop_ch : Go::Channel;
+  
+  has closed : ro byte;
+  
+  has close_ch : Go::Channel;
+  
+  # Class Methods
   static method new : Go::OS::Poll ($options : object[] = undef) {
     
     my $self = new Go::OS::Poll;
@@ -33,6 +41,7 @@ class Go::OS::Poll {
     return &new({fd => $fd});
   }
   
+  # Instance Methods
   protected method init : void ($options : object[] = undef) {
     
     my $options_h = Fn->to_hash($options);
@@ -46,95 +55,109 @@ class Go::OS::Poll {
       die "The file descriptor \$fd must be a non-negative value.";
     }
     
+    my $uv_loop = Go->uv_loop;
+    my $uv_poll = UV::Handle::Poll->new;
+    $uv_loop->poll_init($uv_poll, $fd);
+    
     $self->{fd} = $fd;
+    $self->{uv_poll} = $uv_poll;
+    $self->{close_ch} = Go->make;
   }
   
   method read : void ($context : Go::Context) {
-    
-    my $fd = $self->{fd};
     
     $self->poll($context, 1);
   }
   
   method write : void ($context : Go::Context) {
     
-    my $fd = $self->{fd};
-    
     $self->poll($context, 0);
   }
   
   private method poll : void ($context : Go::Context, $is_read : int) {
     
-    my $fd = $self->{fd};
-    
-    unless ($fd >= 0) {
-      die "The file descriptor \$fd must be a non-negative value.";
+    unless ($context) {
+      die "Go::Context \$context must be defined.";
     }
     
-    my $uv_loop = Go->uv_loop;
-    my $close_ch = Go->make;
+    if ($self->{closed}) {
+      die "The poll is already closed.";
+    }
     
-    my $uv_poll_ref = [(UV::Handle::Poll)undef];
-    my $uv_poll = UV::Handle::Poll->new;
-    $uv_poll_ref->[0] = $uv_poll;
-    $uv_loop->poll_init($uv_poll, $fd);
+    if ($self->{stop_ch}) {
+      die "The poll is already being polled.";
+    }
     
-    my $close_cb = [$self : , $close_ch : , $fd : , $uv_poll_ref : ] method : void () {
-      $close_ch->close;
-      $self->{close_cb} = undef;
-      
-      my $uv_poll = $uv_poll_ref->[0];
-      if ($uv_poll) {
-        $uv_poll->close;
-        $uv_poll_ref->[0] = undef;
-      }
-    };
+    my $uv_poll = $self->{uv_poll};
+    unless ($uv_poll) {
+      die "The uv_poll must be defined.";
+    }
     
-    $self->{close_cb} = $close_cb;
-    
+    my $stop_ch = $self->{stop_ch} = Go->make(1);
     my $status_ref = [(int)0];
-    my $events = $is_read ? UV_C->UV_READABLE : UV_C->UV_WRITABLE;
-    my $poll_cb = [$status_ref : , $close_cb : ,] method : void ($uv_poll : UV::Handle::Poll, $status : int, $events : int) {
+    
+    my $poll_cb = [$stop_ch : , $status_ref : ] method : void ($uv_poll : UV::Handle::Poll, $status : int, $events : int) {
       $uv_poll->stop;
-      
       $status_ref->[0] = $status;
-      
-      $close_cb->();
+      $stop_ch->close;
     };
     
+    my $events = $is_read ? UV_C->UV_READABLE : UV_C->UV_WRITABLE;
     $uv_poll->start($poll_cb, $events);
     
-    my $select = Go->new_select({read => $context->done ? [$close_ch, $context->done] : [$close_ch]})->select;
+    my $select = Go->new_select({read => $context->done ? [$stop_ch, $context->done] : [$stop_ch]})->select;
     $uv_poll->stop;
-    $close_cb->();
+    $self->{stop_ch} = undef;
     
-    my $error_id = 0;
-    my $exception = (string)undef;
+    my $status = $status_ref->[0];
     
-    my $err = $context->err;
-    if ($err > 0) {
-      $error_id = $err;
-      $exception = $context->cause;
+    if ($self->{closed}) {
+      die "The poll is closed.";
     }
-    elsif ($status_ref->[0] < 0) {
-      $error_id = basic_type_id Error;
-      $exception = UV->strerror($status_ref->[0]);
+    elsif ($context->err > 0) {
+      die $context->err, $context->cause;
     }
-    
-    if ($error_id) {
-      die $error_id, $exception;
+    elsif ($status < 0) {
+      die basic_type_id Error, UV->strerror($status);
     }
   }
   
   method close : void () {
     
-    my $fd = $self->{fd};
-    
-    my $uv_poll_close_cb = $self->{close_cb};
-    
-    if ($uv_poll_close_cb) {
-      $uv_poll_close_cb->();
+    if ($self->{closed}) {
+      return;
     }
+    
+    if (my $uv_poll = $self->{uv_poll}) {
+      my $close_ch = $self->{close_ch};
+      
+      my $close_cb = [$self : , $close_ch : ] method : void ($uv_handle : UV::Handle) {
+        if ($self) {
+          $self->{uv_poll} = undef;
+        }
+        $close_ch->close;
+      };
+      weaken $close_cb->{self};
+      
+      $uv_poll->close($close_cb);
+      $self->{closed} = 1;
+      
+      if (my $stop_ch = $self->{stop_ch}) {
+        $stop_ch->close;
+        $self->{stop_ch} = undef;
+      }
+    }
+    else {
+      $self->{closed} = 1;
+    }
+    
+    $self->{fd} = -1;
   }
-
+  
+  method DESTROY : void () {
+    
+    $self->close;
+    $self->{close_ch}->read;
+  }
+  
 }
