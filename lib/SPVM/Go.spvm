@@ -14,6 +14,7 @@ class Go {
   use Go::Ticker;
   use Go::OS::Poll;
   use Go::OS::File;
+  use Go::OS::Signal;
   
   use UV::Constant as UV_C;
   
@@ -138,6 +139,11 @@ class Go {
   static method prepare_pipe_end : Go::OS::File () {
     
     return Go::OS::File->prepare_pipe_end;
+  }
+  
+  static method new_signal : Go::OS::Signal () {
+    
+    return Go::OS::Signal->new;
   }
   
 }

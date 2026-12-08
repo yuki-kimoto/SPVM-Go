@@ -12,7 +12,7 @@ class TestCase::Go::OS::Signal {
     
     Go->go([$result : ] method : void () {
       
-      my $sig = Go::OS::Signal->new;
+      my $sig = Go->new_signal;
       
       my $ch = Go->make(1);
       
