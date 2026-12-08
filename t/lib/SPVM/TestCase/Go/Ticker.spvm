@@ -108,7 +108,36 @@ class TestCase::Go::Ticker {
       $wg->wait;
     }
     
-    unless ($success_ref->[0] == 1) {
+    {
+      my $wg = Go->new_wait_group(1);
+      
+      Go->go([$success_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ,] method : void () {
+          $wg->done;
+        });
+        
+        my $start = Go::Time->now;
+        my $duration = Go::Duration_1l->new_from_sec(0.05);
+        my $ticker = Go->new_ticker($duration);
+        
+        my $ok = 0;
+        my $val = $ticker->c->read(\$ok);
+        my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
+        
+        $ticker->close;
+        
+        unless ($ok && $val isa Go::Time && $elapsed_nsec >= 30_000_000L) {
+          diag;
+        }
+        else {
+          $success_ref->[0]++;
+        }
+      });
+      
+      $wg->wait;
+    }
+    
+    unless ($success_ref->[0] == 2) {
       return 0;
     }
     
