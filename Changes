@@ -1,5 +1,15 @@
 Revision history for SPVM::Go
 
+0.072 2026-12-09
+  [New Features]
+    - Add Go::Ticker class.
+    - Add read_non_blocking and write_non_blocking methods to Go::Channel.
+    - Add new_ticker, new_ticker_sec, new_poll, new_file, new_tcp, new_pipe_end, prepare_pipe_end, and new_signal class methods to Go.
+  [Incompatible Changes]
+    - Go::Timer#stop returns bool-like int and keeps channel c open and unreplaced on reset.
+    - Rename Go::Select::Result to Go::Channel::Info.
+    - Remove Go::Select::Case class.
+
 0.071 2026-12-08
   
   [Changes]
