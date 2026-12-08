@@ -148,7 +148,7 @@ Removes a corresponding select case for reading given a channel $channel.
 
 =head2 select
 
-C<method select : L<Go::Select::Result|SPVM::Go::Select::Result> ();>
+C<method select : L<Go::Channel::Info|SPVM::Go::Channel::Info> ();>
 
 Selects a channel and returns its result.
 

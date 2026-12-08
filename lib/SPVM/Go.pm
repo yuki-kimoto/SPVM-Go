@@ -180,7 +180,7 @@ This is simply the same as L<Go::Timer#new_timer_sec|SPVM::Go::Timer/new_timer_s
 
 =item * L<Go::Select|SPVM::Go::Select>
 
-=item * L<Go::Select::Result|SPVM::Go::Select::Result>
+=item * L<Go::Channel::Info|SPVM::Go::Channel::Info>
 
 =item * L<Go::Sync::WaitGroup|SPVM::Go::Sync::WaitGroup>
 

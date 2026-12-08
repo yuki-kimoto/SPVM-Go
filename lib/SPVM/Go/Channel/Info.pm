@@ -1,4 +1,4 @@
-package SPVM::Go::Select::Result;
+package SPVM::Go::Channel::Info;
 
 
 
@@ -6,15 +6,15 @@ package SPVM::Go::Select::Result;
 
 =head1 Name
 
-SPVM::Go::Select::Result - Result of select
+SPVM::Go::Channel::Info - Result of select
 
 =head1 Description
 
-The Go::Select::Result class in L<SPVM> has methods to manipulate the result of select.
+The Go::Channel::Info class in L<SPVM> has methods to manipulate the result of select.
 
 =head1 Usage
 
-  use Go::Select::Result;
+  use Go::Channel::Info;
 
 =head1 Fields
 

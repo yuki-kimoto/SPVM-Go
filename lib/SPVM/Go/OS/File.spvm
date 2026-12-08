@@ -11,7 +11,7 @@ class Go::OS::File {
   use Go;
   use Go::Context;
   use Go::Select;
-  use Go::Select::Result;
+  use Go::Channel::Info;
   use Go::Channel;
   use UV;
   use UV::Constant as UV_C;

@@ -4,8 +4,8 @@
 class Go::Select {
   version_from Go;
   
-  use Go::Select::Result;
-  use Go::Select::Result;
+  use Go::Channel::Info;
+  use Go::Channel::Info;
   use Go::Channel;
   use List;
   use QList;
@@ -13,9 +13,9 @@ class Go::Select {
   use Sys;
   
   # Fields
-  has read_cases_h : Hash of Go::Select::Result;
+  has read_cases_h : Hash of Go::Channel::Info;
   
-  has write_cases_h : Hash of Go::Select::Result;
+  has write_cases_h : Hash of Go::Channel::Info;
   
   has non_blocking : rw byte;
   
@@ -88,7 +88,7 @@ class Go::Select {
       die "\$channel is already exists";
     }
     
-    my $case = Go::Select::Result->new;
+    my $case = Go::Channel::Info->new;
     
     $case->{channel} = $channel;
     
@@ -111,7 +111,7 @@ class Go::Select {
       die "\$channel is already exists";
     }
     
-    my $case = Go::Select::Result->new;
+    my $case = Go::Channel::Info->new;
     
     $case->{channel} = $channel;
     
@@ -160,7 +160,7 @@ class Go::Select {
     $write_cases_h->delete($address);
   }
   
-  method select : Go::Select::Result () {
+  method select : Go::Channel::Info () {
     
     my $read_cases_h = $self->{read_cases_h};
     
@@ -170,7 +170,7 @@ class Go::Select {
     
     my $write_cases_length = $write_cases_h->keys_length;
     
-    my $cases_list = QList->new(new Go::Select::Result[0]);
+    my $cases_list = QList->new(new Go::Channel::Info[0]);
     
     for my $address (@{$read_cases_h->keys}) {
       my $read_case = $read_cases_h->get($address);
@@ -186,7 +186,7 @@ class Go::Select {
     
     my $cases_length = $cases_list->length;
     
-    my $cases = (Go::Select::Result[])$cases_list->to_array;
+    my $cases = (Go::Channel::Info[])$cases_list->to_array;
     
     my $seed = $self->{seed};
     
@@ -194,7 +194,7 @@ class Go::Select {
     
     $self->{seed} = $seed;
     
-    my $result = (Go::Select::Result)undef;
+    my $result = (Go::Channel::Info)undef;
     
     my $found = 0;
     
@@ -229,7 +229,7 @@ class Go::Select {
             
             $channel->write($value);
             
-            $result = Go::Select::Result->new;
+            $result = Go::Channel::Info->new;
             
             $result->{ok} = 1;
             
@@ -258,7 +258,7 @@ class Go::Select {
             
             my $value = $channel->read(\$ok);
             
-            $result = Go::Select::Result->new;
+            $result = Go::Channel::Info->new;
             
             $result->{ok} = (byte)$ok;
             

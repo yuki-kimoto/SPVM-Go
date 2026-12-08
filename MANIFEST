@@ -14,6 +14,8 @@ lib/SPVM/Go.pm
 lib/SPVM/Go.spvm
 lib/SPVM/Go/Channel.pm
 lib/SPVM/Go/Channel.spvm
+lib/SPVM/Go/Channel/Info.pm
+lib/SPVM/Go/Channel/Info.spvm
 lib/SPVM/Go/Channel/Wait.pm
 lib/SPVM/Go/Channel/Wait.spvm
 lib/SPVM/Go/Context.pm
@@ -54,8 +56,6 @@ lib/SPVM/Go/Schedule.pm
 lib/SPVM/Go/Schedule.spvm
 lib/SPVM/Go/Select.pm
 lib/SPVM/Go/Select.spvm
-lib/SPVM/Go/Select/Result.pm
-lib/SPVM/Go/Select/Result.spvm
 lib/SPVM/Go/Sync/WaitGroup.pm
 lib/SPVM/Go/Sync/WaitGroup.spvm
 lib/SPVM/Go/Time.pm
