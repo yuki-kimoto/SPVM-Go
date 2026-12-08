@@ -11,6 +11,7 @@ class Go {
   use Go::Sync::WaitGroup;
   use Go::OS::Exec::Cmd;
   use Go::Timer;
+  use Go::Ticker;
   
   use UV::Constant as UV_C;
   
@@ -100,6 +101,16 @@ class Go {
   static method new_timer_sec : Go::Timer ($seconds : double) {
     
     return Go::Timer->new_timer_sec($seconds);
+  }
+  
+  static method new_ticker : Go::Ticker ($duration : Go::Duration_1l) {
+    
+    return Go::Ticker->new_ticker($duration);
+  }
+  
+  static method new_ticker_sec : Go::Ticker ($seconds : double) {
+    
+    return Go::Ticker->new_ticker_sec($seconds);
   }
   
 }

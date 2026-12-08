@@ -170,6 +170,22 @@ Same as L</"new_timer">, but creates a timer given the seconds $seconds.
 
 This is simply the same as L<Go::Timer#new_timer_sec|SPVM::Go::Timer/new_timer_sec> method.
 
+=head2 new_ticker
+
+C<static method new_ticker : L<Go::Ticker|SPVM::Go::Ticker> ($duration : L<Go::Duration_1l|SPVM::Go::Duration_1l>);>
+
+Creates a new L<Go::Ticker|SPVM::Go::Ticker> object given the duration $duration.
+
+This is simply the same as L<Go::Ticker#new_ticker|SPVM::Go::Ticker/new_ticker> method.
+
+=head2 new_ticker_sec
+
+C<static method new_ticker_sec : L<Go::Ticker|SPVM::Go::Ticker> ($seconds : double);>
+
+Same as L</"new_ticker">, but creates a ticker given the seconds $seconds.
+
+This is simply the same as L<Go::Ticker#new_ticker_sec|SPVM::Go::Ticker/new_ticker_sec> method.
+
 =head1 Modules
 
 =over 2
@@ -215,6 +231,8 @@ This is simply the same as L<Go::Timer#new_timer_sec|SPVM::Go::Timer/new_timer_s
 =item * L<Go::Goroutine|SPVM::Go::Goroutine>
 
 =item * L<Go::Timer|SPVM::Go::Timer>
+
+=item * L<Go::Ticker|SPVM::Go::Ticker>
 
 =item * L<Go::Fsnotify|SPVM::Go::Fsnotify>
 
