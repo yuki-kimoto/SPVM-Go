@@ -1,5 +1,14 @@
 Revision history for SPVM::Go
 
+0.071 2026-12-08
+  
+  [Changes]
+    - poll is inited in Go::OS::Poll#new method and closed in DESTROY.
+  [Requirement Changes]
+    - Require SPVM::UV 0.020.
+  [Internal Changes]
+    - Remove using monitor_context in poll.
+
 0.070 2026-12-07
   [Internal Changes]
     - Refactor Go::OS::File read and write with separate read_stop_ch and write_stop_ch, select-based context cancellation/timeout handling, and unified read_cb and write_cb callbacks.
