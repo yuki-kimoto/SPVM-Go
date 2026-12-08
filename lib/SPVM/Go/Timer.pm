@@ -6,7 +6,7 @@ SPVM::Go::Timer - Timers in Go
 
 L<Go::Timer|SPVM::Go::Timer> class in L<SPVM> provides timers for waiting and channel-based expiration notifications.
 
-When the timer expires, the current L<Go::Time|SPVM::Go::Time> is written to the channel and the channel is closed.
+When the timer expires, the current L<Go::Time|SPVM::Go::Time> is written to the channel.
 
 =head1 Usage
 
@@ -70,17 +70,13 @@ Same as L</"new_timer">, but creates a timer for the seconds $seconds.
 
 C<method c : L<Go::Channel|SPVM::Go::Channel> ();>
 
-Returns the channel on which the expiration L<Go::Time|SPVM::Go::Time> is sent. When the timer expires, the current L<Go::Time|SPVM::Go::Time> is written to this channel and the channel is closed.
-
-After calling L</"reset"> or L</"reset_sec">, a new channel is created, so you must re-fetch C<c> instead of reusing a previously obtained channel reference.
+Returns the channel on which the expiration L<Go::Time|SPVM::Go::Time> is sent. When the timer expires, the current L<Go::Time|SPVM::Go::Time> is written to this channel.
 
 =head2 reset
 
 C<method reset : void ($duration : L<Go::Duration_1l|SPVM::Go::Duration_1l>);>
 
-Updates the timer duration to $duration, recreates the notification channel C<c>, and starts the timer.
-
-You must re-fetch C<c> after calling this method; any previously saved channel reference still points to the old channel.
+Updates the timer duration to $duration and starts the timer. The notification channel C<c> is not replaced.
 
 Exceptions:
 
@@ -94,9 +90,9 @@ Same as L</"reset">, but resets the timer for the seconds $seconds.
 
 =head2 stop
 
-C<method stop : void ();>
+C<method stop : int ();>
 
-Stops the timer if it is currently active.
+Stops the timer if it is currently active and returns 1. If the timer has already expired or been stopped, it returns 0.
 
 =head2 close
 

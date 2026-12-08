@@ -96,8 +96,15 @@ class TestCase::Go::Timer {
         $success_ref->[0]++;
       }
       
-      # Stop already fired timer safely
-      $timer->stop;
+      # Stop already fired timer returns 0
+      my $stopped = $timer->stop;
+      if ($stopped) {
+        diag;
+      }
+      else {
+        $success_ref->[0]++;
+      }
+      
       $timer->close;
     }
     
@@ -140,20 +147,27 @@ class TestCase::Go::Timer {
       $timer->close;
     }
     
-    # Cancel timer via stop and repeat stop safely
+    # Cancel timer via stop returns 1, repeat stop returns 0
     {
       my $duration = Go::Duration_1l->new_from_sec(10);
       my $timer = Go::Timer->new_timer($duration);
       
-      $timer->stop;
-      $timer->stop;
+      my $stopped1 = $timer->stop;
+      my $stopped2 = $timer->stop;
       $timer->close;
-      $success_ref->[0]++;
+      
+      unless ($stopped1 == 1 && $stopped2 == 0) {
+        diag;
+      }
+      else {
+        $success_ref->[0]++;
+      }
     }
     
-    # reset with duration
+    # reset with duration keeps same channel c
     {
       my $timer = Go->new_timer_sec(10);
+      my $ch = $timer->c;
       $timer->stop;
       
       my $start = Go::Time->now;
@@ -161,10 +175,10 @@ class TestCase::Go::Timer {
       $timer->reset($duration);
       
       my $ok = 0;
-      my $val = $timer->c->read(\$ok);
+      my $val = $ch->read(\$ok);
       my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
       
-      unless ($ok && $val isa Go::Time && $elapsed_nsec >= 30_000_000L) {
+      unless ($ch == $timer->c && $ok && $val isa Go::Time && $elapsed_nsec >= 30_000_000L) {
         diag;
       }
       else {
@@ -196,18 +210,19 @@ class TestCase::Go::Timer {
       $timer->close;
     }
     
-    # reset_sec with seconds
+    # reset_sec with seconds keeps same channel c
     {
       my $timer = Go->new_timer_sec(10);
+      my $ch = $timer->c;
       
       my $start = Go::Time->now;
       $timer->reset_sec(0.05);
       
       my $ok = 0;
-      my $val = $timer->c->read(\$ok);
+      my $val = $ch->read(\$ok);
       my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
       
-      unless ($ok && $val isa Go::Time && $elapsed_nsec >= 30_000_000L) {
+      unless ($ch == $timer->c && $ok && $val isa Go::Time && $elapsed_nsec >= 30_000_000L) {
         diag;
       }
       else {
@@ -232,13 +247,13 @@ class TestCase::Go::Timer {
       }
     }
     
-    # Exception after close on reset, and stop after close safely
+    # Exception after close on reset, and stop after close returns 0
     {
       my $timer = Go->new_timer_sec(10);
       $timer->close;
       $timer->close;
       
-      $timer->stop;
+      my $stopped = $timer->stop;
       
       my $ok_reset = 0;
       eval { $timer->reset(Go::Duration_1l->new_from_sec(1)); };
@@ -257,40 +272,50 @@ class TestCase::Go::Timer {
         diag;
       }
       
-      if ($ok_reset == 2) {
+      if ($stopped == 0 && $ok_reset == 2) {
         $success_ref->[0]++;
+      }
+      else {
+        diag;
       }
     }
     
-    # Stop active and stopped timer safely
+    # Stop active and stopped timer return values
     {
       my $duration = Go::Duration_1l->new_from_sec(10);
       my $timer = Go->new_timer($duration);
       
-      $timer->stop;
-      $timer->stop;
+      my $stopped1 = $timer->stop;
+      my $stopped2 = $timer->stop;
       
       $timer->close;
-      $success_ref->[0]++;
-    }
-    
-    # Stop already fired timer safely
-    {
-      my $timer = Go->new_timer_sec(0.05);
-      my $ok = 0;
-      $timer->c->read(\$ok);
-      unless ($ok) {
+      
+      unless ($stopped1 == 1 && $stopped2 == 0) {
         diag;
       }
       else {
-        $timer->stop;
+        $success_ref->[0]++;
+      }
+    }
+    
+    # Stop already fired timer returns 0 and channel remains open
+    {
+      my $timer = Go::Timer->new_timer_sec(0.05);
+      my $ok = 0;
+      $timer->c->read(\$ok);
+      my $stopped = $timer->stop;
+      
+      unless ($ok && $stopped == 0) {
+        diag;
+      }
+      else {
         $success_ref->[0]++;
       }
       
       $timer->close;
     }
     
-    unless ($success_ref->[0] == 11) {
+    unless ($success_ref->[0] == 12) {
       return 0;
     }
     
