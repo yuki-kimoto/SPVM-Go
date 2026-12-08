@@ -4,7 +4,7 @@
 class Go::Select {
   version_from Go;
   
-  use Go::Select::Case;
+  use Go::Select::Result;
   use Go::Select::Result;
   use Go::Channel;
   use List;
@@ -13,9 +13,9 @@ class Go::Select {
   use Sys;
   
   # Fields
-  has read_cases_h : Hash of Go::Select::Case;
+  has read_cases_h : Hash of Go::Select::Result;
   
-  has write_cases_h : Hash of Go::Select::Case;
+  has write_cases_h : Hash of Go::Select::Result;
   
   has non_blocking : rw byte;
   
@@ -88,7 +88,7 @@ class Go::Select {
       die "\$channel is already exists";
     }
     
-    my $case = Go::Select::Case->new;
+    my $case = Go::Select::Result->new;
     
     $case->{channel} = $channel;
     
@@ -111,7 +111,7 @@ class Go::Select {
       die "\$channel is already exists";
     }
     
-    my $case = Go::Select::Case->new;
+    my $case = Go::Select::Result->new;
     
     $case->{channel} = $channel;
     
@@ -170,7 +170,7 @@ class Go::Select {
     
     my $write_cases_length = $write_cases_h->keys_length;
     
-    my $cases_list = QList->new(new Go::Select::Case[0]);
+    my $cases_list = QList->new(new Go::Select::Result[0]);
     
     for my $address (@{$read_cases_h->keys}) {
       my $read_case = $read_cases_h->get($address);
@@ -186,7 +186,7 @@ class Go::Select {
     
     my $cases_length = $cases_list->length;
     
-    my $cases = (Go::Select::Case[])$cases_list->to_array;
+    my $cases = (Go::Select::Result[])$cases_list->to_array;
     
     my $seed = $self->{seed};
     
