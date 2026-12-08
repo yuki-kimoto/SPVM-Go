@@ -12,6 +12,7 @@ class Go {
   use Go::OS::Exec::Cmd;
   use Go::Timer;
   use Go::Ticker;
+  use Go::OS::Poll;
   
   use UV::Constant as UV_C;
   
@@ -111,6 +112,11 @@ class Go {
   static method new_ticker_sec : Go::Ticker ($seconds : double) {
     
     return Go::Ticker->new_ticker_sec($seconds);
+  }
+  
+  static method new_poll : Go::OS::Poll ($fd : int) {
+    
+    return Go::OS::Poll->new_poll($fd);
   }
   
 }

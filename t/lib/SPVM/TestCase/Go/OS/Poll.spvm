@@ -28,7 +28,7 @@ class TestCase::Go::OS::Poll {
     Sys::Socket::Util->set_blocking($fd1, 0);
     Sys::Socket::Util->set_blocking($fd2, 0);
     
-    my $poll1 = Go::OS::Poll->new_poll($fd1);
+    my $poll1 = Go->new_poll($fd1);
     my $poll2 = Go::OS::Poll->new_poll($fd2);
     
     # Run echo goroutine using Go::OS::Poll
