@@ -367,17 +367,16 @@ class TestCase::Go::Exec {
       my $stdin = Go::File->prepare_pipe_end;
       my $stdout = Go->prepare_pipe_end;
       
-      # Write input data to child stdin in a goroutine
-      Go->go([$stdin : ] method : void () {
-        $stdin->write(Go->bg, "in:hello");
-        $stdin->close;
-      });
-      
       my $cmd = Go::Exec->command(Go->bg, ["perl", "-e", "local \$/; my \$in = <STDIN>; print \$in;"]);
       $cmd->set_stdin($stdin);
       $cmd->set_stdout($stdout);
       
-      my $status = $cmd->run;
+      # Start child process and write to stdin before waiting
+      $cmd->start;
+      $stdin->write(Go->bg, "in:hello");
+      $stdin->close;
+      my $status = $cmd->wait;
+      
       my $exit_code = $status >> 8;
       my $term_signal = $status & 0xff;
       
