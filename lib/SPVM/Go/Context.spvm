@@ -101,7 +101,33 @@ class Go::Context {
   }
   
   method with_value : Go::Context ($key : object, $value : object) {
-    return Go::Context::Value->new_with_value($self, $key, $value);
+    return &_new_with_value($self, $key, $value);
+  }
+  
+  private static method _new_with_value : Go::Context::Value ($parent_context : Go::Context, $key : object, $value : object) {
+    
+    unless ($parent_context) {
+      die "Go::Context \$parent_context must be defined.";
+    }
+    
+    unless ($key) {
+      die "Key \$key must be defined.";
+    }
+    
+    my $self = new Go::Context::Value;
+    
+    $self->SUPER::init;
+    
+    $self->{parent} = $parent_context;
+    if (my $parent_children = $parent_context->{children}) {
+      List->new_ref($parent_children)->push($self);
+    }
+    weaken $self->{parent};
+    
+    $self->{key} = $key;
+    $self->{value} = $value;
+    
+    return $self;
   }
   
   private method with_cancel_common : Go::Context::Derived ($err : int = 0, $cause : string = undef, $deadline : Go::Time = undef) {
