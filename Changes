@@ -1,5 +1,9 @@
 Revision history for SPVM::Go
 
+0.073 2026-12-09
+  [Incompatible Changes]
+    - Rename Go::OS::Exec to Go::Exec, Go::OS::File to Go::File, Go::OS::Poll to Go::Poll, Go::Sync::WaitGroupt to Go::WaitGroup, Go::OS::Signal to Go::Signal.
+
 0.072 2026-12-09
   [New Features]
     - Add Go::Ticker class.
