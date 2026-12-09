@@ -539,7 +539,7 @@ class TestCase::Go::Exec {
       $wg->wait;
     }
     
-=pod TODO
+=pod TODO: These tests do not pass reliably in GitHub Actions environments.
 
     {
       my $wg = Go->new_wait_group(1);
