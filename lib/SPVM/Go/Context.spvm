@@ -10,6 +10,7 @@ class Go::Context {
   use Go::Context::Value;
   use Go::Context::Error::Canceled;
   use Go::Context::Error::DeadlineExceeded;
+  use UV::Handle;
   use UV::Handle::Timer;
   use UV::Callback::Timer;
   
@@ -32,9 +33,11 @@ class Go::Context {
   
   has children : Go::Context[];
   
-  has stop_ch : Go::Channel;
-  
   has uv_timer : UV::Handle::Timer;
+  
+  has closed : byte;
+  
+  has close_ch : Go::Channel;
   
   our $BACKGROUND_CONTEXT : Go::Context;
 
@@ -125,28 +128,15 @@ class Go::Context {
     weaken $child->{parent};
     
     $child->{done} = Go->make;
-    
-    my $stop_ch = Go->make;
-    $child->{stop_ch} = $stop_ch;
-    
-    my $uv_timer_ref = [(UV::Handle::Timer)undef];
-    my $timer_cb_ref = [(UV::Callback::Timer)undef];
+    $child->{close_ch} = Go->make;
     
     my $default_err = $err;
     my $default_cause = $cause;
     
-    # Cancel child context, close timer handle, and propagate to descendants
-    my $cancel_with_err = [$child : , $stop_ch : , $uv_timer_ref : , $timer_cb_ref : ] method : void ($cancel_err : int, $cancel_cause : string) {
+    # Cancel child context, close timer, and propagate to descendants
+    my $cancel_with_err = [$child : ] method : void ($cancel_err : int, $cancel_cause : string) {
       
-      if ($stop_ch) {
-        $stop_ch->close;
-      }
-      
-      if (my $t = $uv_timer_ref->[0]) {
-        $t->close;
-        $uv_timer_ref->[0] = undef;
-      }
-      $timer_cb_ref->[0] = undef;
+      $child->close;
       
       if ($child->err > 0) {
         return;
@@ -212,24 +202,15 @@ class Go::Context {
       my $uv_timer = UV::Handle::Timer->new;
       $uv_loop->timer_init($uv_timer);
       $child->{uv_timer} = $uv_timer;
-      $uv_timer_ref->[0] = $uv_timer;
       
-      my $timer_cb = [$child : , $cancel_with_err : , $uv_timer_ref : , $timer_cb_ref : ] method : void ($timer : UV::Handle::Timer) {
-        if (my $t = $uv_timer_ref->[0]) {
+      my $timer_cb = [$child : , $cancel_with_err : ] method : void ($timer : UV::Handle::Timer) {
+        if (my $t = $child->{uv_timer}) {
           $t->stop;
-          $t->close;
-          $uv_timer_ref->[0] = undef;
-          $child->{uv_timer}->close;
-          $child->{uv_timer} = undef;
         }
-        $timer_cb_ref->[0] = undef;
         $cancel_with_err->(basic_type_id Go::Context::Error::DeadlineExceeded, "context deadline exceeded");
       };
-      weaken $timer_cb->{uv_timer_ref};
-      weaken $timer_cb->{cancel_with_err};
-      weaken $timer_cb->{timer_cb_ref};
       weaken $timer_cb->{child};
-      $timer_cb_ref->[0] = $timer_cb;
+      weaken $timer_cb->{cancel_with_err};
       
       $uv_timer->start($timer_cb, $timeout_msec);
     }
@@ -265,16 +246,39 @@ class Go::Context {
     return $value;
   }
   
-  method DESTROY : void () {
+  method close : void () {
     
-    if (my $uv_timer = $self->{uv_timer}) {
-      $uv_timer->stop;
-      $uv_timer->close;
-      $self->{uv_timer} = undef;
+    if ($self->{closed}) {
+      return;
     }
     
-    if (my $stop_ch = $self->{stop_ch}) {
-      $stop_ch->close;
+    my $close_ch = $self->{close_ch};
+    
+    if (my $uv_timer = $self->{uv_timer}) {
+      my $close_cb = [$self : , $close_ch : ] method : void ($uv_handle : UV::Handle) {
+        if ($close_ch) {
+          $close_ch->close;
+        }
+        $self->{uv_timer} = undef;
+      };
+      weaken $close_cb->{self};
+      
+      $uv_timer->stop;
+      $uv_timer->close($close_cb);
+    }
+    else {
+      if ($close_ch) {
+        $close_ch->close;
+      }
+    }
+    
+    $self->{closed} = 1;
+  }
+  
+  method DESTROY : void () {
+    $self->close;
+    if (my $close_ch = $self->{close_ch}) {
+      $close_ch->read;
     }
   }
 }
