@@ -163,8 +163,6 @@ class Go::Context {
         
         my $descendant = $all_children->shift;
         
-        unweaken $descendant->{parent};
-        
         unless ($descendant isa Go::Context::Value) {
           if ($descendant->done) {
             $descendant->done->close;
