@@ -128,15 +128,15 @@ Same as L<Go::Select#new|SPVM::Go::Select/new> method.
 
 =head2 new_wait_group
 
-C<static method new_wait_group : L<Go::Sync::WaitGroup|SPVM::Go::Sync::WaitGroup> ($add : int = 0);>
+C<static method new_wait_group : L<Go::WaitGroup|SPVM::Go::WaitGroup> ($add : int = 0);>
 
-Creates a new L<Go::Sync::WaitGroup|SPVM::Go::Sync::WaitGroup> object given the initial counter value $add.
+Creates a new L<Go::WaitGroup|SPVM::Go::WaitGroup> object given the initial counter value $add.
 
 =head2 new_command
 
-C<static method new_command : L<Go::OS::Exec::Cmd|SPVM::Go::OS::Exec::Cmd> ($context : L<Go::Context|SPVM::Go::Context>, $command : string[]);>
+C<static method new_command : L<Go::Exec::Cmd|SPVM::Go::Exec::Cmd> ($context : L<Go::Context|SPVM::Go::Context>, $command : string[]);>
 
-Creates a new L<Go::OS::Exec::Cmd|SPVM::Go::OS::Exec::Cmd> object given the context $context and the command arguments $command.
+Creates a new L<Go::Exec::Cmd|SPVM::Go::Exec::Cmd> object given the context $context and the command arguments $command.
 
 =head2 sleep
 
@@ -188,43 +188,43 @@ This is simply the same as L<Go::Ticker#new_ticker_sec|SPVM::Go::Ticker/new_tick
 
 =head2 new_poll
 
-C<static method new_poll : L<Go::OS::Poll|SPVM::Go::OS::Poll> ($fd : int);>
+C<static method new_poll : L<Go::Poll|SPVM::Go::Poll> ($fd : int);>
 
-Creates a new L<Go::OS::Poll|SPVM::Go::OS::Poll> object given the file descriptor C<$fd>.
+Creates a new L<Go::Poll|SPVM::Go::Poll> object given the file descriptor C<$fd>.
 
-This is simply the same as L<Go::OS::Poll#new_poll|SPVM::Go::OS::Poll/new_poll> method.
+This is simply the same as L<Go::Poll#new_poll|SPVM::Go::Poll/new_poll> method.
 
 =head2 new_file
 
-C<static method new_file : L<Go::OS::File|SPVM::Go::OS::File> ($fd : int);>
+C<static method new_file : L<Go::File|SPVM::Go::File> ($fd : int);>
 
-Creates a new L<Go::OS::File|SPVM::Go::OS::File> object given the file descriptor C<$fd>.
+Creates a new L<Go::File|SPVM::Go::File> object given the file descriptor C<$fd>.
 
-This is simply the same as L<Go::OS::File#new_file|SPVM::Go::OS::File/new_file> method.
+This is simply the same as L<Go::File#new_file|SPVM::Go::File/new_file> method.
 
 =head2 new_tcp
 
-C<static method new_tcp : L<Go::OS::File|SPVM::Go::OS::File> ($fd : int);>
+C<static method new_tcp : L<Go::File|SPVM::Go::File> ($fd : int);>
 
-Creates a new L<Go::OS::File|SPVM::Go::OS::File> object for a TCP socket given the file descriptor C<$fd>.
+Creates a new L<Go::File|SPVM::Go::File> object for a TCP socket given the file descriptor C<$fd>.
 
-This is simply the same as L<Go::OS::File#new_tcp|SPVM::Go::OS::File/new_tcp> method.
+This is simply the same as L<Go::File#new_tcp|SPVM::Go::File/new_tcp> method.
 
 =head2 new_pipe_end
 
-C<static method new_pipe_end : L<Go::OS::File|SPVM::Go::OS::File> ($fd : int);>
+C<static method new_pipe_end : L<Go::File|SPVM::Go::File> ($fd : int);>
 
-Creates a new L<Go::OS::File|SPVM::Go::OS::File> object for a pipe end given the file descriptor C<$fd>.
+Creates a new L<Go::File|SPVM::Go::File> object for a pipe end given the file descriptor C<$fd>.
 
-This is simply the same as L<Go::OS::File#new_pipe_end|SPVM::Go::OS::File/new_pipe_end> method.
+This is simply the same as L<Go::File#new_pipe_end|SPVM::Go::File/new_pipe_end> method.
 
 =head2 prepare_pipe_end
 
-C<static method prepare_pipe_end : L<Go::OS::File|SPVM::Go::OS::File> ();>
+C<static method prepare_pipe_end : L<Go::File|SPVM::Go::File> ();>
 
-Prepares a new L<Go::OS::File|SPVM::Go::OS::File> object for a pipe end.
+Prepares a new L<Go::File|SPVM::Go::File> object for a pipe end.
 
-This is simply the same as L<Go::OS::File#prepare_pipe_end|SPVM::Go::OS::File/prepare_pipe_end> method.
+This is simply the same as L<Go::File#prepare_pipe_end|SPVM::Go::File/prepare_pipe_end> method.
 
 =head1 Modules
 
@@ -238,17 +238,17 @@ This is simply the same as L<Go::OS::File#prepare_pipe_end|SPVM::Go::OS::File/pr
 
 =item * L<Go::Channel::Info|SPVM::Go::Channel::Info>
 
-=item * L<Go::Sync::WaitGroup|SPVM::Go::Sync::WaitGroup>
+=item * L<Go::WaitGroup|SPVM::Go::WaitGroup>
 
-=item * L<Go::OS::Signal|SPVM::Go::OS::Signal>
+=item * L<Go::Signal|SPVM::Go::Signal>
 
-=item * L<Go::OS::File|SPVM::Go::OS::File>
+=item * L<Go::File|SPVM::Go::File>
 
-=item * L<Go::OS::Exec|SPVM::Go::OS::Exec>
+=item * L<Go::Exec|SPVM::Go::Exec>
 
-=item * L<Go::OS::Exec::Cmd|SPVM::Go::OS::Exec::Cmd>
+=item * L<Go::Exec::Cmd|SPVM::Go::Exec::Cmd>
 
-=item * L<Go::OS::Poll|SPVM::Go::OS::Poll>
+=item * L<Go::Poll|SPVM::Go::Poll>
 
 =item * L<Go::Time|SPVM::Go::Time>
 

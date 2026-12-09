@@ -1,4 +1,4 @@
-package SPVM::Go::OS::File;
+package SPVM::Go::File;
 
 
 
@@ -8,42 +8,42 @@ package SPVM::Go::OS::File;
 
 =head1 Name
 
-SPVM::Go::OS::File - File, TCP, and Pipe Descriptor Wrapper
+SPVM::Go::File - File, TCP, and Pipe Descriptor Wrapper
 
 =head1 Description
 
-Go::OS::File class in L<SPVM> represents an operating system file descriptor, TCP socket, or pipe endpoint, similar to C<os.File> in the Go programming language.
+Go::File class in L<SPVM> represents an operating system file descriptor, TCP socket, or pipe endpoint, similar to C<os.File> in the Go programming language.
 
 =head1 Usage
 
   use Go;
-  use Go::OS::File;
+  use Go::File;
   
-  my $file = Go::OS::File->new_pipe_end($fd);
+  my $file = Go::File->new_pipe_end($fd);
   $file->write(Go->bg, "hello");
   $file->close;
 
 =head1 Details
 
-L<Go::OS::File|SPVM::Go::OS::File> wraps file descriptors and libuv stream handles for standard I/O streams (C<$STDIN>, C<$STDOUT>, C<$STDERR>), existing file descriptors, TCP sockets, and pipe endpoints used with L<Go::OS::Exec::Cmd|SPVM::Go::OS::Exec::Cmd> and non-blocking I/O.
+L<Go::File|SPVM::Go::File> wraps file descriptors and libuv stream handles for standard I/O streams (C<$STDIN>, C<$STDOUT>, C<$STDERR>), existing file descriptors, TCP sockets, and pipe endpoints used with L<Go::Exec::Cmd|SPVM::Go::Exec::Cmd> and non-blocking I/O.
 
 =head1 Class Variables
 
 =head2 STDIN
 
-C<our $STDIN : ro L<Go::OS::File|SPVM::Go::OS::File>;>
+C<our $STDIN : ro L<Go::File|SPVM::Go::File>;>
 
 Standard input file wrapping file descriptor 0 with C<no_close> enabled.
 
 =head2 STDOUT
 
-C<our $STDOUT : ro L<Go::OS::File|SPVM::Go::OS::File>;>
+C<our $STDOUT : ro L<Go::File|SPVM::Go::File>;>
 
 Standard output file wrapping file descriptor 1 with C<no_close> enabled.
 
 =head2 STDERR
 
-C<our $STDERR : ro L<Go::OS::File|SPVM::Go::OS::File>;>
+C<our $STDERR : ro L<Go::File|SPVM::Go::File>;>
 
 Standard error file wrapping file descriptor 2 with C<no_close> enabled.
 
@@ -89,27 +89,27 @@ Indicates whether the file has been closed.
 
 =head2 new_file
 
-C<static method new_file : L<Go::OS::File|SPVM::Go::OS::File> ($fd : int);>
+C<static method new_file : L<Go::File|SPVM::Go::File> ($fd : int);>
 
-Creates a L<Go::OS::File|SPVM::Go::OS::File> object for a non-negative file descriptor C<$fd> with C<no_close> set to 1.
+Creates a L<Go::File|SPVM::Go::File> object for a non-negative file descriptor C<$fd> with C<no_close> set to 1.
 
 =head2 new_tcp
 
-C<static method new_tcp : L<Go::OS::File|SPVM::Go::OS::File> ($fd : int);>
+C<static method new_tcp : L<Go::File|SPVM::Go::File> ($fd : int);>
 
-Duplicates a non-negative TCP socket file descriptor C<$fd>, initializes a L<UV::Handle::TCP|SPVM::UV::Handle::TCP> handle on the event loop, opens the duplicated descriptor, and returns a L<Go::OS::File|SPVM::Go::OS::File> object.
+Duplicates a non-negative TCP socket file descriptor C<$fd>, initializes a L<UV::Handle::TCP|SPVM::UV::Handle::TCP> handle on the event loop, opens the duplicated descriptor, and returns a L<Go::File|SPVM::Go::File> object.
 
 =head2 new_pipe_end
 
-C<static method new_pipe_end : L<Go::OS::File|SPVM::Go::OS::File> ($fd : int);>
+C<static method new_pipe_end : L<Go::File|SPVM::Go::File> ($fd : int);>
 
-Duplicates a non-negative pipe file descriptor C<$fd>, initializes a L<UV::Handle::Pipe|SPVM::UV::Handle::Pipe> handle on the event loop, opens the duplicated descriptor, and returns a pipe-end L<Go::OS::File|SPVM::Go::OS::File> object.
+Duplicates a non-negative pipe file descriptor C<$fd>, initializes a L<UV::Handle::Pipe|SPVM::UV::Handle::Pipe> handle on the event loop, opens the duplicated descriptor, and returns a pipe-end L<Go::File|SPVM::Go::File> object.
 
 =head2 prepare_pipe_end
 
-C<static method prepare_pipe_end : L<Go::OS::File|SPVM::Go::OS::File> ();>
+C<static method prepare_pipe_end : L<Go::File|SPVM::Go::File> ();>
 
-Creates a placeholder L<Go::OS::File|SPVM::Go::OS::File> object for a pipe endpoint before a file descriptor is attached.
+Creates a placeholder L<Go::File|SPVM::Go::File> object for a pipe endpoint before a file descriptor is attached.
 
 =head1 Instance Methods
 
@@ -143,9 +143,9 @@ Calls C<close> automatically when destroyed unless C<no_close> is set.
 
 =over 2
 
-=item * L<Go::OS::Exec|SPVM::Go::OS::Exec>
+=item * L<Go::Exec|SPVM::Go::Exec>
 
-=item * L<Go::OS::Exec::Cmd|SPVM::Go::OS::Exec::Cmd>
+=item * L<Go::Exec::Cmd|SPVM::Go::Exec::Cmd>
 
 =item * L<Go::Context|SPVM::Go::Context>
 

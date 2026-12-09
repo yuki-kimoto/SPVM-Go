@@ -1,12 +1,12 @@
 # Copyright (c) 2026 Yuki Kimoto
 # MIT License
 
-class Go::OS::Signal {
+class Go::Signal {
   version_from Go;
   
   use Go;
   use Go::Channel;
-  use Go::Sync::WaitGroup;
+  use Go::WaitGroup;
   use Hash;
   use List;
   use UV::Handle::Signal;
@@ -18,20 +18,20 @@ class Go::OS::Signal {
   
   has closed : byte;
   
-  has close_wg : Go::Sync::WaitGroup;
+  has close_wg : Go::WaitGroup;
   
-  static method new : Go::OS::Signal () {
+  static method new : Go::Signal () {
     
     my $uv_loop = Go->uv_loop;
     unless ($uv_loop) {
       die "UV loop is not initialized.";
     }
     
-    my $self = new Go::OS::Signal;
+    my $self = new Go::Signal;
     
     $self->{notified_channels_h} = Hash->new;
     $self->{uv_signals_h} = Hash->new;
-    $self->{close_wg} = Go::Sync::WaitGroup->new;
+    $self->{close_wg} = Go::WaitGroup->new;
     
     return $self;
   }

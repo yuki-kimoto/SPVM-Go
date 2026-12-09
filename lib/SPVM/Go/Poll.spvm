@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Yuki Kimoto
 # MIT License
 
-class Go::OS::Poll {
+class Go::Poll {
   version_from Go;
   
   use Callback;
@@ -27,16 +27,16 @@ class Go::OS::Poll {
   has close_ch : Go::Channel;
   
   # Class Methods
-  static method new : Go::OS::Poll ($options : object[] = undef) {
+  static method new : Go::Poll ($options : object[] = undef) {
     
-    my $self = new Go::OS::Poll;
+    my $self = new Go::Poll;
     
     $self->init($options);
     
     return $self;
   }
   
-  static method new_poll : Go::OS::Poll ($fd : int) {
+  static method new_poll : Go::Poll ($fd : int) {
     
     return &new({fd => $fd});
   }

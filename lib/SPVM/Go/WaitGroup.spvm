@@ -1,7 +1,7 @@
 # Copyright (c) 2023 Yuki Kimoto
 # MIT License
 
-class Go::Sync::WaitGroup {
+class Go::WaitGroup {
   version_from Go;
   use Go;
   use Sync::Mutex;
@@ -15,9 +15,9 @@ class Go::Sync::WaitGroup {
   has uv_async : UV::Handle::Async;
   
   # Class Methods
-  static method new : Go::Sync::WaitGroup () {
+  static method new : Go::WaitGroup () {
     
-    my $self = new Go::Sync::WaitGroup;
+    my $self = new Go::WaitGroup;
     
     $self->{mutex} = Sync::Mutex->new;
     

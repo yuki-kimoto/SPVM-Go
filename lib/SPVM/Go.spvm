@@ -8,13 +8,13 @@ class Go {
   use Go::Context;
   use Go::Channel;
   use Go::Select;
-  use Go::Sync::WaitGroup;
-  use Go::OS::Exec::Cmd;
+  use Go::WaitGroup;
+  use Go::Exec::Cmd;
   use Go::Timer;
   use Go::Ticker;
-  use Go::OS::Poll;
-  use Go::OS::File;
-  use Go::OS::Signal;
+  use Go::Poll;
+  use Go::File;
+  use Go::Signal;
   
   use UV::Constant as UV_C;
   
@@ -71,17 +71,17 @@ class Go {
     return $select;
   }
   
-  static method new_wait_group : Go::Sync::WaitGroup ($add : int = 0) {
+  static method new_wait_group : Go::WaitGroup ($add : int = 0) {
     
-    my $wg = Go::Sync::WaitGroup->new;
+    my $wg = Go::WaitGroup->new;
     $wg->add($add);
     
     return $wg;
   }
   
-  static method new_command : Go::OS::Exec::Cmd ($context : Go::Context, $command : string[]) {
+  static method new_command : Go::Exec::Cmd ($context : Go::Context, $command : string[]) {
     
-    my $cmd = Go::OS::Exec->command($context, $command);
+    my $cmd = Go::Exec->command($context, $command);
     
     return $cmd;
   }
@@ -116,34 +116,34 @@ class Go {
     return Go::Ticker->new_ticker_sec($seconds);
   }
   
-  static method new_poll : Go::OS::Poll ($fd : int) {
+  static method new_poll : Go::Poll ($fd : int) {
     
-    return Go::OS::Poll->new_poll($fd);
+    return Go::Poll->new_poll($fd);
   }
   
-  static method new_file : Go::OS::File ($fd : int) {
+  static method new_file : Go::File ($fd : int) {
     
-    return Go::OS::File->new_file($fd);
+    return Go::File->new_file($fd);
   }
   
-  static method new_tcp : Go::OS::File ($fd : int) {
+  static method new_tcp : Go::File ($fd : int) {
     
-    return Go::OS::File->new_tcp($fd);
+    return Go::File->new_tcp($fd);
   }
   
-  static method new_pipe_end : Go::OS::File ($fd : int) {
+  static method new_pipe_end : Go::File ($fd : int) {
     
-    return Go::OS::File->new_pipe_end($fd);
+    return Go::File->new_pipe_end($fd);
   }
   
-  static method prepare_pipe_end : Go::OS::File () {
+  static method prepare_pipe_end : Go::File () {
     
-    return Go::OS::File->prepare_pipe_end;
+    return Go::File->prepare_pipe_end;
   }
   
-  static method new_signal : Go::OS::Signal () {
+  static method new_signal : Go::Signal () {
     
-    return Go::OS::Signal->new;
+    return Go::Signal->new;
   }
   
 }

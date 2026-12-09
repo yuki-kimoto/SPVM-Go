@@ -1,22 +1,22 @@
-package SPVM::Go::OS::Signal;
+package SPVM::Go::Signal;
 
 1;
 
 =head1 Name
 
-SPVM::Go::OS::Signal - Signal Manipulation
+SPVM::Go::Signal - Signal Manipulation
 
 =head1 Description
 
-L<Go::OS::Signal|SPVM::Go::Signal> class in L<SPVM> provides a way to handle OS signals using L<Go::Channel|SPVM::Go::Channel> objects.
+L<Go::Signal|SPVM::Go::Signal> class in L<SPVM> provides a way to handle OS signals using L<Go::Channel|SPVM::Go::Channel> objects.
 
 =head1 Usage
 
-  use Go::OS::Signal;
+  use Go::Signal;
   use Sys::Signal::Constant as SIGNAL_C;
   use Sys;
   
-  my $sig = Go::OS::Signal->new;
+  my $sig = Go::Signal->new;
   
   my $ch = Go->make(1);
   
@@ -30,9 +30,9 @@ L<Go::OS::Signal|SPVM::Go::Signal> class in L<SPVM> provides a way to handle OS 
 
 =head2 new
 
-C<static method new : L<Go::OS::Signal|SPVM::Go::Signal> ();>
+C<static method new : L<Go::Signal|SPVM::Go::Signal> ();>
 
-Creates a new L<Go::OS::Signal|SPVM::Go::Signal> object. Dies if signal handling cannot be initialized.
+Creates a new L<Go::Signal|SPVM::Go::Signal> object. Dies if signal handling cannot be initialized.
 
 =head1 Instance Methods
 

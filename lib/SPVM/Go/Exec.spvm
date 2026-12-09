@@ -1,14 +1,14 @@
 # Copyright (c) 2026 Yuki Kimoto
 # MIT License
 
-class Go::OS::Exec {
+class Go::Exec {
   
-  use Go::OS::Exec::Cmd;
+  use Go::Exec::Cmd;
   use Go::Context;
   
-  static method command : Go::OS::Exec::Cmd ($context : Go::Context, $command : string[]) {
+  static method command : Go::Exec::Cmd ($context : Go::Context, $command : string[]) {
     
-    my $self = new Go::OS::Exec::Cmd;
+    my $self = new Go::Exec::Cmd;
     $self->{context} = $context;
     $self->{path} = $command->[0];
     $self->{args} = $command;

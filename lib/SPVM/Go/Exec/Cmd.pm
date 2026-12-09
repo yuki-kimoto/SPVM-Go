@@ -1,4 +1,4 @@
-package SPVM::Go::OS::Exec::Cmd;
+package SPVM::Go::Exec::Cmd;
 
 
 
@@ -8,24 +8,24 @@ package SPVM::Go::OS::Exec::Cmd;
 
 =head1 Name
 
-SPVM::Go::OS::Exec::Cmd - Command Configuration and Execution
+SPVM::Go::Exec::Cmd - Command Configuration and Execution
 
 =head1 Description
 
-Go::OS::Exec::Cmd class in L<SPVM> represents an external command to be executed, similar to C<exec.Cmd> in the Go programming language.
+Go::Exec::Cmd class in L<SPVM> represents an external command to be executed, similar to C<exec.Cmd> in the Go programming language.
 
 =head1 Usage
 
   use Go;
-  use Go::OS::Exec;
-  use Go::OS::Exec::Cmd;
+  use Go::Exec;
+  use Go::Exec::Cmd;
   
-  my $cmd = Go::OS::Exec->command(Go->bg, ["perl", "-e", "print 'Hello';"]);
+  my $cmd = Go::Exec->command(Go->bg, ["perl", "-e", "print 'Hello';"]);
   my $status = $cmd->run;
 
 =head1 Details
 
-L<Go::OS::Exec::Cmd|SPVM::Go::OS::Exec::Cmd> holds the command path, arguments, environment variables, working directory, standard I/O and extra file descriptors, and context, then executes the command via L<Go::Schedule|SPVM::Go::Schedule>.
+L<Go::Exec::Cmd|SPVM::Go::Exec::Cmd> holds the command path, arguments, environment variables, working directory, standard I/O and extra file descriptors, and context, then executes the command via L<Go::Schedule|SPVM::Go::Schedule>.
 
 =head1 Fields
 
@@ -55,25 +55,25 @@ The working directory for the child process.
 
 =head2 stdout
 
-C<has stdout : rw L<Go::OS::File|SPVM::Go::OS::File>;>
+C<has stdout : rw L<Go::File|SPVM::Go::File>;>
 
 The standard output file or pipe end for the child process.
 
 =head2 stderr
 
-C<has stderr : rw L<Go::OS::File|SPVM::Go::OS::File>;>
+C<has stderr : rw L<Go::File|SPVM::Go::File>;>
 
 The standard error file or pipe end for the child process.
 
 =head2 stdin
 
-C<has stdin : rw L<Go::OS::File|SPVM::Go::OS::File>;>
+C<has stdin : rw L<Go::File|SPVM::Go::File>;>
 
 The standard input file or pipe end for the child process.
 
 =head2 extra_files
 
-C<has extra_files : rw L<Go::OS::File|SPVM::Go::OS::File>[];>
+C<has extra_files : rw L<Go::File|SPVM::Go::File>[];>
 
 Additional files or pipe ends inherited by the child process starting at file descriptor 3.
 
@@ -87,9 +87,9 @@ The context used for cancellation and timeout control during command execution.
 
 =head2 new
 
-C<static method new : L<Go::OS::Exec::Cmd|SPVM::Go::OS::Exec::Cmd> ();>
+C<static method new : L<Go::Exec::Cmd|SPVM::Go::Exec::Cmd> ();>
 
-Creates a new L<Go::OS::Exec::Cmd|SPVM::Go::OS::Exec::Cmd> object.
+Creates a new L<Go::Exec::Cmd|SPVM::Go::Exec::Cmd> object.
 
 =head1 Instance Methods
 
@@ -111,9 +111,9 @@ Starts the command and waits for it to finish, returning the combined status val
 
 =over 2
 
-=item * L<Go::OS::Exec|SPVM::Go::OS::Exec>
+=item * L<Go::Exec|SPVM::Go::Exec>
 
-=item * L<Go::OS::File|SPVM::Go::OS::File>
+=item * L<Go::File|SPVM::Go::File>
 
 =item * L<Go::Context|SPVM::Go::Context>
 

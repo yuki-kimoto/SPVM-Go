@@ -1,4 +1,4 @@
-package SPVM::Go::OS::Poll;
+package SPVM::Go::Poll;
 
 
 
@@ -8,15 +8,15 @@ package SPVM::Go::OS::Poll;
 
 =head1 Name
 
-SPVM::Go::OS::Poll - Short Description
+SPVM::Go::Poll - Short Description
 
 =head1 Description
 
-Go::OS::Poll class in L<SPVM> has methods to do someting.
+Go::Poll class in L<SPVM> has methods to do someting.
 
 =head1 Usage
 
-  use Go::OS::Poll;
+  use Go::Poll;
 
 =head1 Details
 

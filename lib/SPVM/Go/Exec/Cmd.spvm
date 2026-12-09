@@ -1,12 +1,12 @@
 # Copyright (c) 2026 Yuki Kimoto
 # MIT License
 
-class Go::OS::Exec::Cmd {
+class Go::Exec::Cmd {
   
-  allow Go::OS::Exec;
+  allow Go::Exec;
   allow Go::Schedule;
   
-  use Go::OS::File;
+  use Go::File;
   use UV::Constant as UV_C;
   use UV::ProcessOptions;
   use UV::StdioContainer;
@@ -20,24 +20,24 @@ class Go::OS::Exec::Cmd {
   
   has dir : rw string;
   
-  has stdout : rw Go::OS::File;
+  has stdout : rw Go::File;
   
-  has stderr : rw Go::OS::File;
+  has stderr : rw Go::File;
   
-  has stdin : rw Go::OS::File;
+  has stdin : rw Go::File;
   
-  has extra_files : rw Go::OS::File[];
+  has extra_files : rw Go::File[];
   
   has context : rw Go::Context;
   
-  static method new : Go::OS::Exec::Cmd () {
+  static method new : Go::Exec::Cmd () {
     
-    my $self = new Go::OS::Exec::Cmd;
+    my $self = new Go::Exec::Cmd;
     
     return $self;
   }
   
-  private method _setup_stdio_container : void ($container : UV::StdioContainer, $go_file : Go::OS::File) {
+  private method _setup_stdio_container : void ($container : UV::StdioContainer, $go_file : Go::File) {
     
     if (!$go_file) {
       $container->set_flags(UV_C->UV_IGNORE);
@@ -46,11 +46,11 @@ class Go::OS::Exec::Cmd {
       my $type = $go_file->{type};
       
       switch ($type) {
-        case Go::OS::File->TYPE_FILE : {
+        case Go::File->TYPE_FILE : {
           $container->set_flags(UV_C->UV_INHERIT_FD);
           $container->set_fd($go_file->{fd});
         }
-        case Go::OS::File->TYPE_PIPE : {
+        case Go::File->TYPE_PIPE : {
           my $uv_loop = Go->uv_loop;
           my $uv_pipe = UV::Handle::Pipe->new;
           $uv_loop->pipe_init($uv_pipe, 0);
@@ -60,7 +60,7 @@ class Go::OS::Exec::Cmd {
           $go_file->{uv_stream} = $uv_pipe;
         }
         default : {
-          die "[Unexpected Error]Invalid Go::OS::File type:\$type=$type";
+          die "[Unexpected Error]Invalid Go::File type:\$type=$type";
         }
       }
     }

@@ -1,9 +1,9 @@
 # Copyright (c) 2026 Yuki Kimoto
 # MIT License
 
-class Go::OS::File {
+class Go::File {
   
-  allow Go::OS::Exec::Cmd;
+  allow Go::Exec::Cmd;
   allow Go::Schedule;
   
   use Callback;
@@ -30,17 +30,17 @@ class Go::OS::File {
   }
   
   # Class Variables
-  our $STDIN : ro Go::OS::File;
+  our $STDIN : ro Go::File;
   INIT {
     $STDIN = &new_file(Sys->fileno(Sys->STDIN));
   }
   
-  our $STDOUT : ro Go::OS::File;
+  our $STDOUT : ro Go::File;
   INIT {
     $STDOUT = &new_file(Sys->fileno(Sys->STDOUT));
   }
   
-  our $STDERR : ro Go::OS::File;
+  our $STDERR : ro Go::File;
   INIT {
     $STDERR = &new_file(Sys->fileno(Sys->STDERR));
   }
@@ -63,13 +63,13 @@ class Go::OS::File {
   has close_ch : Go::Channel;
   
   # Class Methods
-  static method new_file : Go::OS::File ($fd : int) {
+  static method new_file : Go::File ($fd : int) {
     
     unless ($fd >= 0) {
       die "The file descriptor \$fd must be a non-negative number.";
     }
     
-    my $self = new Go::OS::File;
+    my $self = new Go::File;
     
     $self->{fd} = $fd;
     $self->{type} = &TYPE_FILE;
@@ -79,7 +79,7 @@ class Go::OS::File {
     return $self;
   }
   
-  static method new_tcp : Go::OS::File ($fd : int) {
+  static method new_tcp : Go::File ($fd : int) {
     
     unless ($fd >= 0) {
       die "The file descriptor \$fd must be a non-negative number.";
@@ -93,7 +93,7 @@ class Go::OS::File {
     $uv_loop->tcp_init($uv_tcp);
     $uv_tcp->open($dup_fd);
     
-    my $self = new Go::OS::File;
+    my $self = new Go::File;
     
     $self->{fd} = $dup_fd;
     $self->{type} = &TYPE_TCP;
@@ -103,7 +103,7 @@ class Go::OS::File {
     return $self;
   }
   
-  static method new_pipe_end : Go::OS::File ($fd : int) {
+  static method new_pipe_end : Go::File ($fd : int) {
     
     unless ($fd >= 0) {
       die "The file descriptor \$fd must be a non-negative number.";
@@ -117,7 +117,7 @@ class Go::OS::File {
     $uv_loop->pipe_init($uv_pipe, 0);
     $uv_pipe->open($dup_fd);
     
-    my $self = new Go::OS::File;
+    my $self = new Go::File;
     
     $self->{fd} = $dup_fd;
     $self->{type} = &TYPE_PIPE;
@@ -127,9 +127,9 @@ class Go::OS::File {
     return $self;
   }
   
-  static method prepare_pipe_end : Go::OS::File () {
+  static method prepare_pipe_end : Go::File () {
     
-    my $self = new Go::OS::File;
+    my $self = new Go::File;
     
     $self->{fd} = -1;
     $self->{type} = &TYPE_PIPE;

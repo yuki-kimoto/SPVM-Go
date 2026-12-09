@@ -6,7 +6,7 @@ class Go::Fsnotify {
   
   use Go;
   use Go::Channel;
-  use Go::Sync::WaitGroup;
+  use Go::WaitGroup;
   use UV;
   use UV::Loop;
   use UV::Handle;
@@ -24,7 +24,7 @@ class Go::Fsnotify {
   
   has closed : byte;
   
-  has close_wg : Go::Sync::WaitGroup;
+  has close_wg : Go::WaitGroup;
   
   # Class Methods
   static method new : Go::Fsnotify () {

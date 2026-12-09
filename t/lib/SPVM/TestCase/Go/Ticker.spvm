@@ -5,7 +5,7 @@ class TestCase::Go::Ticker {
   use Go::Duration_1l;
   use Go::Time;
   use Go::Channel;
-  use Go::Sync::WaitGroup;
+  use Go::WaitGroup;
   use Fn;
   
   static method new : int () {

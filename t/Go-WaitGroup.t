@@ -4,15 +4,15 @@ use strict;
 use warnings;
 use lib 't/lib';
 
-use SPVM 'TestCase::Go::Sync::WaitGroup';
+use SPVM 'TestCase::Go::WaitGroup';
 
 my $api = SPVM::api();
 
 my $start_memory_blocks_count = $api->get_memory_blocks_count();
 
-ok(SPVM::TestCase::Go::Sync::WaitGroup->basic);
+ok(SPVM::TestCase::Go::WaitGroup->basic);
 
-ok(SPVM::TestCase::Go::Sync::WaitGroup->thread_safe);
+ok(SPVM::TestCase::Go::WaitGroup->thread_safe);
 
 $api->destroy_runtime_permanent_vars;
 

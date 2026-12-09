@@ -1,4 +1,4 @@
-package SPVM::Go::Sync::WaitGroup;
+package SPVM::Go::WaitGroup;
 
 
 
@@ -6,32 +6,32 @@ package SPVM::Go::Sync::WaitGroup;
 
 =head1 Name
 
-SPVM::Go::Sync::WaitGroup - Go WaitGroup
+SPVM::Go::WaitGroup - Go WaitGroup
 
 =head1 Description
 
-The Go::Sync::WaitGroup class in L<SPVM> has methods to manipulate waiting count.
+The Go::WaitGroup class in L<SPVM> has methods to manipulate waiting count.
 
 =head1 Usage
 
-  use Go::Sync::WaitGroup;
+  use Go::WaitGroup;
   use Fn;
   
   Go->go(method : void () {
-    my $wg = Go::Sync::WaitGroup->new;
+    my $wg = Go::WaitGroup->new;
     
     $wg->add(2);
     
-    Go->go([has wg : Go::Sync::WaitGroup = $wg] method : void () {
+    Go->go([has wg : Go::WaitGroup = $wg] method : void () {
       
-      Fn->defer([has wg : Go::Sync::WaitGroup = $self->{wg}] method : void () {
+      Fn->defer([has wg : Go::WaitGroup = $self->{wg}] method : void () {
         $self->{wg}->done;
       });
       
     });
     
-    Go->go([has wg : Go::Sync::WaitGroup = $wg] method : void () {
-      Fn->defer([has wg : Go::Sync::WaitGroup = $self->{wg}] method : void () {
+    Go->go([has wg : Go::WaitGroup = $wg] method : void () {
+      Fn->defer([has wg : Go::WaitGroup = $self->{wg}] method : void () {
         $self->{wg}->done;
       });
       
@@ -54,9 +54,9 @@ The count of waiting.
 
 =head2 new
 
-C<static method new : L<Go::Sync::WaitGroup|SPVM::Go::Sync::WaitGroup> ();>
+C<static method new : L<Go::WaitGroup|SPVM::Go::WaitGroup> ();>
 
-Creates a new L<Go::Sync::WaitGroup|SPVM::Go::Sync::WaitGroup> object.
+Creates a new L<Go::WaitGroup|SPVM::Go::WaitGroup> object.
 
 =head1 Instance Methods
 
