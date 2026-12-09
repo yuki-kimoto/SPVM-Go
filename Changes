@@ -1,5 +1,12 @@
 Revision history for SPVM::Go
 
+0.074 2026-12-09
+    [Internal Changes]
+      - Wait close after close_cb executed in Go::Context.
+    [Test Improvement]
+      - Improve stdin tests and use start/wait in pipe_extra tests in TestCase::Go::Exec.
+      - Enable Exec tests (stdin, stdout, extra_files, env, new_file, pipe_extra) in Windows.
+
 0.073 2026-12-09
   [Incompatible Changes]
     - Rename Go::OS::Exec to Go::Exec, Go::OS::File to Go::File, Go::OS::Poll to Go::Poll, Go::Sync::WaitGroupt to Go::WaitGroup, Go::OS::Signal to Go::Signal.
