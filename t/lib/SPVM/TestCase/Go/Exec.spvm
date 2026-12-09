@@ -487,8 +487,6 @@ class TestCase::Go::Exec {
     
     my $success_ref = [1];
     
-=pod TODO: These tests do not pass reliably in GitHub Actions environments.
-
     {
       my $wg = Go->new_wait_group(1);
       Go->go([$wg : , $success_ref : ] method : void () {
@@ -514,6 +512,8 @@ class TestCase::Go::Exec {
       });
       $wg->wait;
     }
+
+=pod TODO
 
     {
       my $wg = Go->new_wait_group(1);
