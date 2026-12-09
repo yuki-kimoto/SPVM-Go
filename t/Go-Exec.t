@@ -18,14 +18,14 @@ ok(SPVM::TestCase::Go::Exec->context_deadline);
 
 ok(SPVM::TestCase::Go::Exec->context_extra);
 
+ok(SPVM::TestCase::Go::Exec->stdout);
+
+ok(SPVM::TestCase::Go::Exec->stderr);
+
 if ($^O eq 'MSWin32') {
   diag "[TODO]Skip extra_files tests in Windows.";
 }
 else {
-  ok(SPVM::TestCase::Go::Exec->stdout);
-
-  ok(SPVM::TestCase::Go::Exec->stderr);
-
   ok(SPVM::TestCase::Go::Exec->extra_files);
 
   ok(SPVM::TestCase::Go::Exec->env);
