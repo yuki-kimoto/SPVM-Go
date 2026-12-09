@@ -101,14 +101,8 @@ class Go::Context {
   }
   
   method with_value : Go::Context ($key : object, $value : object) {
-    return &_new_with_value($self, $key, $value);
-  }
-  
-  private static method _new_with_value : Go::Context::Value ($parent_context : Go::Context, $key : object, $value : object) {
     
-    unless ($parent_context) {
-      die "Go::Context \$parent_context must be defined.";
-    }
+    my $parent = $self;
     
     unless ($key) {
       die "Key \$key must be defined.";
@@ -118,8 +112,8 @@ class Go::Context {
     
     $self->SUPER::init;
     
-    $self->{parent} = $parent_context;
-    if (my $parent_children = $parent_context->{children}) {
+    $self->{parent} = $parent;
+    if (my $parent_children = $parent->{children}) {
       List->new_ref($parent_children)->push($self);
     }
     weaken $self->{parent};
