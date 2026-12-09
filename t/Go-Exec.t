@@ -24,12 +24,12 @@ ok(SPVM::TestCase::Go::Exec->stderr);
 
 ok(SPVM::TestCase::Go::Exec->extra_files);
 
+ok(SPVM::TestCase::Go::Exec->env);
+
 if ($^O eq 'MSWin32') {
   diag "[TODO]Skip extra_files tests in Windows.";
 }
 else {
-  ok(SPVM::TestCase::Go::Exec->env);
-
   ok(SPVM::TestCase::Go::Exec->stdin);
 
   ok(SPVM::TestCase::Go::Exec->pipe_extra);
