@@ -410,7 +410,7 @@ class TestCase::Go::Exec {
         $wg->done;
       });
       
-      # Build payload larger than a single pipe buffer chunk
+      # Build payload for chunked pipe transfer
       my $expected = "";
       for (my $i = 0; $i < 10000; $i++) {
         my $ch = (string)($i % 10);
@@ -421,30 +421,30 @@ class TestCase::Go::Exec {
       my $stdin = Go::File->prepare_pipe_end;
       my $stdout = Go::File->prepare_pipe_end;
       
-      # Write in small chunks to exercise pipe forwarding
-      Go->go([$stdin : , $expected : , $expected_len : ] method : void () {
-        my $chunk_size = 137;
-        my $offset = 0;
-        while ($offset < $expected_len) {
-          my $len = $expected_len - $offset;
-          if ($len > $chunk_size) {
-            $len = $chunk_size;
-          }
-          my $chunk = Fn->substr($expected, $offset, $len);
-          my $written = $stdin->write(Go->bg, $chunk);
-          if ($written <= 0) {
-            last;
-          }
-          $offset += $written;
-        }
-        $stdin->close;
-      });
-      
       my $cmd = Go::Exec->command(Go->bg, ["perl", "-e", "binmode STDIN; binmode STDOUT; local \$/; my \$in = <STDIN>; print \$in;"]);
       $cmd->set_stdin($stdin);
       $cmd->set_stdout($stdout);
       
-      my $status = $cmd->run;
+      # Start child process before writing chunks
+      $cmd->start;
+      
+      my $chunk_size = 137;
+      my $offset = 0;
+      while ($offset < $expected_len) {
+        my $len = $expected_len - $offset;
+        if ($len > $chunk_size) {
+          $len = $chunk_size;
+        }
+        my $chunk = Fn->substr($expected, $offset, $len);
+        my $written = $stdin->write(Go->bg, $chunk);
+        if ($written <= 0) {
+          last;
+        }
+        $offset += $written;
+      }
+      $stdin->close;
+      
+      my $status = $cmd->wait;
       my $exit_code = $status >> 8;
       my $term_signal = $status & 0xff;
       
