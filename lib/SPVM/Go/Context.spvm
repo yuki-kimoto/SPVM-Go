@@ -210,7 +210,6 @@ class Go::Context {
         $cancel_with_err->(basic_type_id Go::Context::Error::DeadlineExceeded, "context deadline exceeded");
       };
       weaken $timer_cb->{child};
-      weaken $timer_cb->{cancel_with_err};
       
       $uv_timer->start($timer_cb, $timeout_msec);
     }
