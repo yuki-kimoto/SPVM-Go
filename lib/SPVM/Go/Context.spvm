@@ -57,13 +57,15 @@ class Go::Context {
   # Instance Methods
   method without_cancel : Go::Context () {
     
-    my $child = new Go::Context;
+    my $parent = $self;
     
-    $child->init;
+    my $self = new Go::Context;
     
-    $child->{parent} = $self;
+    $self->init;
     
-    return $child;
+    $self->{parent} = $parent;
+    
+    return $self;
   }
   
   method with_cancel : Go::Context::Derived () {
