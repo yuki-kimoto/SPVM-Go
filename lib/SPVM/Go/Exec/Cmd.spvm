@@ -170,7 +170,6 @@ class Go::Exec::Cmd {
       $exit_cb_ref->[0] = undef;
       $cancel_cb_ref->[0] = undef;
     };
-    weaken $exit_cb->{uv_process_ref};
     $exit_cb_ref->[0] = $exit_cb;
     $options->set_exit_cb($exit_cb);
     
