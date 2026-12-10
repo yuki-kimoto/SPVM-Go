@@ -34,6 +34,8 @@ ok(SPVM::TestCase::Go::Channel->read_non_blocking);
 
 ok(SPVM::TestCase::Go::Channel->write_non_blocking);
 
+ok(SPVM::TestCase::Go::Channel->extra2);
+
 $api->destroy_runtime_permanent_vars;
 
 my $end_memory_blocks_count = $api->get_memory_blocks_count;

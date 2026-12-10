@@ -682,4 +682,157 @@ class TestCase::Go::Channel {
     return 1;
   }
   
+  static method extra2 : int () {
+    
+    my $success_ref = [0];
+    
+    # FIFO ordering on buffered channel
+    {
+      my $result = IntList->new;
+      
+      Go->go([$result : ] method : void () {
+        my $ch = Go->make(3);
+        
+        $ch->write(10);
+        $ch->write(20);
+        $ch->write(30);
+        
+        my $ok = 0;
+        $result->push((int)$ch->read(\$ok));
+        $result->push($ok);
+        $result->push((int)$ch->read(\$ok));
+        $result->push($ok);
+        $result->push((int)$ch->read(\$ok));
+        $result->push($ok);
+      });
+      
+      Go->gosched;
+      
+      if (Array->equals_int($result->to_array, [10, 1, 20, 1, 30, 1])) {
+        $success_ref->[0]++;
+      }
+      else {
+        diag;
+      }
+    }
+    
+    # Drain buffered items after close, then receive ok=0
+    {
+      my $result = IntList->new;
+      
+      Go->go([$result : ] method : void () {
+        my $ch = Go->make(2);
+        
+        $ch->write(100);
+        $ch->write(200);
+        $ch->close;
+        
+        my $ok = 0;
+        my $v1 = (int)$ch->read(\$ok);
+        $result->push($v1);
+        $result->push($ok);
+        
+        my $v2 = (int)$ch->read(\$ok);
+        $result->push($v2);
+        $result->push($ok);
+        
+        my $v3 = $ch->read(\$ok);
+        $result->push($v3 ? 1 : 0);
+        $result->push($ok);
+      });
+      
+      Go->gosched;
+      
+      if (Array->equals_int($result->to_array, [100, 1, 200, 1, 0, 0])) {
+        $success_ref->[0]++;
+      }
+      else {
+        diag;
+      }
+    }
+    
+    # Distinguish sending undef value (ok=1) from closed empty read (ok=0)
+    {
+      my $result = IntList->new;
+      
+      Go->go([$result : ] method : void () {
+        my $ch = Go->make(1);
+        
+        $ch->write(undef);
+        $ch->close;
+        
+        my $ok = 0;
+        my $v1 = $ch->read(\$ok);
+        $result->push($v1 ? 1 : 0);
+        $result->push($ok);
+        
+        my $v2 = $ch->read(\$ok);
+        $result->push($v2 ? 1 : 0);
+        $result->push($ok);
+      });
+      
+      Go->gosched;
+      
+      if (Array->equals_int($result->to_array, [0, 1, 0, 0])) {
+        $success_ref->[0]++;
+      }
+      else {
+        diag;
+      }
+    }
+    
+    # Wake multiple waiting readers on close
+    {
+      my $woken_ref = [0];
+      
+      Go->go([$woken_ref : ] method : void () {
+        my $ch = Go->make;
+        my $wg = Go->new_wait_group(2);
+        
+        Go->go([$ch : , $wg : , $woken_ref : ] method : void () {
+          Fn->defer([$wg : ] method : void () {
+            $wg->done;
+          });
+          
+          my $ok = 1;
+          $ch->read(\$ok);
+          if ($ok == 0) {
+            $woken_ref->[0]++;
+          }
+        });
+        
+        Go->go([$ch : , $wg : , $woken_ref : ] method : void () {
+          Fn->defer([$wg : ] method : void () {
+            $wg->done;
+          });
+          
+          my $ok = 1;
+          $ch->read(\$ok);
+          if ($ok == 0) {
+            $woken_ref->[0]++;
+          }
+        });
+        
+        Go::Timer->sleep_sec(0.05);
+        $ch->close;
+        $wg->wait;
+      });
+      
+      Go->gosched;
+      
+      if ($woken_ref->[0] == 2) {
+        $success_ref->[0]++;
+      }
+      else {
+        diag;
+      }
+    }
+    
+    unless ($success_ref->[0] == 4) {
+      diag;
+      return 0;
+    }
+    
+    return 1;
+  }
 }

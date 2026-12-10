@@ -6,6 +6,8 @@ class Go::Channel::Wait {
   
   allow Go::Channel;
   
+  use Go::Goroutine;
+  
   has is_wait : byte;
   
   has value : object;
