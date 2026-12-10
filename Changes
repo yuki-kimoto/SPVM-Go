@@ -1,5 +1,23 @@
 Revision history for SPVM::Go
 
+0.075 2026-12-10
+  [New Features]
+    - Add new_duration class method to Go class.
+  [Incompatible Changes]
+    - Require argument in Go::WaitGroup#add and make Go::WaitGroup#done an alias for add(-1).
+  [Internal Changes]
+    - Use Sys::Time::Util functions.
+    - Rename channel_wait to wait and finish_wait to awake in Go::Channel.
+    - Merge new to make in Go::Channel.
+    - Merge _new_with_value and new_with_value, and move new_with_value from Go::Context::Value to Go::Context.
+    - Fix Go::Channel::Wait access control.
+    - Use QLite directory.
+    - Clean up variable names and remove unneeded weaken/unweaken calls and casts.
+  [Test Improvement]
+    - Add channel extra tests and select tests.
+  [Document Improvement]
+    - Improve doc for Go::WaitGroup.
+
 0.074 2026-12-09
     [Internal Changes]
       - Wait close after close_cb executed in Go::Context.
