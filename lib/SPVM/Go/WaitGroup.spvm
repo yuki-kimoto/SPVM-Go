@@ -46,26 +46,6 @@ class Go::WaitGroup {
     }
     
     $self->{count} = $count;
-  }
-  
-  method done : void () {
-    my $mutex = $self->{mutex};
-    
-    $mutex->lock;
-    
-    Fn->defer([$mutex : , ] method : void () {
-      $mutex->unlock;
-    });
-    
-    my $count = $self->{count} - 1;
-    
-    my $count_is_negative = $count < 0;
-    
-    if ($count_is_negative) {
-      die "The count field must be greater than or equal to 0.";
-    }
-    
-    $self->{count} = $count;
     
     if ($count == 0) {
       my $uv_async = $self->{uv_async};
@@ -74,6 +54,11 @@ class Go::WaitGroup {
         $uv_async->send;
       }
     }
+  }
+  
+  method done : void () {
+    
+    $self->add(-1);
   }
   
   method wait : void () {
