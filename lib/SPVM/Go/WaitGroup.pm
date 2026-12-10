@@ -6,41 +6,40 @@ package SPVM::Go::WaitGroup;
 
 =head1 Name
 
-SPVM::Go::WaitGroup - Go WaitGroup
+SPVM::Go::WaitGroup - Waiting Count
 
 =head1 Description
 
-The Go::WaitGroup class in L<SPVM> has methods to manipulate waiting count.
+Go::WaitGroup class in L<SPVM> manipulates waiting count.
 
 =head1 Usage
 
   use Go::WaitGroup;
   use Fn;
   
-  Go->go(method : void () {
-    my $wg = Go::WaitGroup->new;
+  my $wg = Go::WaitGroup->new;
+  
+  $wg->add(2);
+  
+  Go->go([$wg : ,] method : void () {
     
-    $wg->add(2);
-    
-    Go->go([has wg : Go::WaitGroup = $wg] method : void () {
-      
-      Fn->defer([has wg : Go::WaitGroup = $self->{wg}] method : void () {
-        $self->{wg}->done;
-      });
-      
+    Fn->defer([$wg : ,] method : void () {
+      $wg->done;
     });
     
-    Go->go([has wg : Go::WaitGroup = $wg] method : void () {
-      Fn->defer([has wg : Go::WaitGroup = $self->{wg}] method : void () {
-        $self->{wg}->done;
-      });
-      
-    });
-    
-    $wg->wait;
+    # Do something
   });
   
-  Go->gosched;
+  Go->go([$wg : ,] method : void () {
+    
+    Fn->defer([$wg : ,] method : void () {
+      $wg->done;
+    });
+    
+    # Do something
+  });
+  
+  $wg->wait;
 
 =head1 Fields
 
