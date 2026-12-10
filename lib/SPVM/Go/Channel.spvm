@@ -7,11 +7,13 @@ class Go::Channel {
   # Allow Go::Select to inspect internal queues and state for multi-channel selection and cancellation
   allow Go::Select;
   
-  use Hash;
   use Go::Channel::Wait;
-  use Fn;
-  use QList;
+  
   use UV::Handle::Async;
+  
+  use Fn;
+  use Hash;
+  use QList;
   
   # Fields
   has capacity : int;
@@ -20,9 +22,9 @@ class Go::Channel {
   
   has closed : int;
   
-  has read_waits : List of Go::Channel::Wait;
+  has read_waits : QList of Go::Channel::Wait;
   
-  has write_waits : List of Go::Channel::Wait;
+  has write_waits : QList of Go::Channel::Wait;
   
   # Class Methods
   static method make : Go::Channel ($capacity : int = 0) {
