@@ -62,7 +62,7 @@ Creates a new L<Go::WaitGroup|SPVM::Go::WaitGroup> object.
 
 =head2 add
 
-C<method add : void ($delta : int = 1);>
+C<method add : void ($delta : int);>
 
 Adds $delta to the count of waiting.
 

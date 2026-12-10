@@ -25,7 +25,7 @@ class Go::WaitGroup {
   }
   
   # Instance Methods
-  method add : void ($delta : int = 1) {
+  method add : void ($delta : int) {
     
     my $mutex = $self->{mutex};
     
