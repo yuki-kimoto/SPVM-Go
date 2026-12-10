@@ -102,7 +102,7 @@ class Go::Schedule {
         }
       };
       
-      my $main_goroutine = Go::Goroutine->new;
+      my $main_goroutine = Go::Goroutine->new_goroutine;
       
       $self->{main_goroutine} = $main_goroutine;
       
@@ -128,7 +128,7 @@ class Go::Schedule {
   
   private method add_task : void ($task : Callback, $caller_info : CallerInfo) {
     
-    my $goroutine = Go::Goroutine->new($task, undef, $caller_info);
+    my $goroutine = Go::Goroutine->new_goroutine($task, undef, $caller_info);
     
     $self->{enabled_goroutines}->push($goroutine);
   }
@@ -180,7 +180,7 @@ class Go::Schedule {
   private method prepare_current_goroutine : void () {
     
     unless ($self->{current_goroutine}) {
-      $self->{current_goroutine} = Go::Goroutine->new(method : void () {
+      $self->{current_goroutine} = Go::Goroutine->new_goroutine(method : void () {
         # Do nothing
       });
       $self->{enabled_goroutines}->push($self->{current_goroutine});

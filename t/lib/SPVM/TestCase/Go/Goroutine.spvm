@@ -11,9 +11,9 @@ class TestCase::Go::Goroutine {
     
     $RESULT = IntList->new;
     
-    my $goroutine_return_back = Go::Goroutine->new;
+    my $goroutine_return_back = Go::Goroutine->new_goroutine;
     
-    my $goroutine = Go::Goroutine->new(method : void () {
+    my $goroutine = Go::Goroutine->new_goroutine(method : void () {
       $RESULT->push(2);
     }, $goroutine_return_back);
     
@@ -34,9 +34,9 @@ class TestCase::Go::Goroutine {
   
   static method transfer_create_many_objects : int () {
     
-    my $goroutine_return_back = Go::Goroutine->new;
+    my $goroutine_return_back = Go::Goroutine->new_goroutine;
     
-    my $goroutine = Go::Goroutine->new(method : void () {
+    my $goroutine = Go::Goroutine->new_goroutine(method : void () {
       
       for (my $i = 0; $i < 100; $i++) {
         my $point = Point->new;
@@ -55,15 +55,15 @@ class TestCase::Go::Goroutine {
     
     my $goroutines = new Go::Goroutine[2];
     
-    my $goroutine_return_back = Go::Goroutine->new;
+    my $goroutine_return_back = Go::Goroutine->new_goroutine;
     
-    my $goroutine0 = Go::Goroutine->new([has goroutines : Go::Goroutine[] = $goroutines] method : void () {
+    my $goroutine0 = Go::Goroutine->new_goroutine([has goroutines : Go::Goroutine[] = $goroutines] method : void () {
       
       $RESULT->push(2);
       
       my $goroutines = $self->{goroutines};
       
-      my $goroutine1 = Go::Goroutine->new([has goroutines : Go::Goroutine[] = $goroutines] method : void () {
+      my $goroutine1 = Go::Goroutine->new_goroutine([has goroutines : Go::Goroutine[] = $goroutines] method : void () {
         
         $RESULT->push(4);
         
@@ -120,9 +120,9 @@ class TestCase::Go::Goroutine {
     
     $RESULT = IntList->new;
     
-    my $goroutine_return_back = Go::Goroutine->new;
+    my $goroutine_return_back = Go::Goroutine->new_goroutine;
     
-    my $goroutine = Go::Goroutine->new(method : void () {
+    my $goroutine = Go::Goroutine->new_goroutine(method : void () {
       
       $RESULT->push(2);
       

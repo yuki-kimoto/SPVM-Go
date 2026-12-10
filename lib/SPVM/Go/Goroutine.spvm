@@ -21,7 +21,7 @@ class Go::Goroutine : pointer {
   has caller_info : CallerInfo;
   
   # Class Methods
-  static method new : Go::Goroutine ($task :  Callback = undef, $return_back_goroutine : Go::Goroutine = undef, $caller_info : CallerInfo = undef) {
+  static method new_goroutine : Go::Goroutine ($task :  Callback = undef, $return_back_goroutine : Go::Goroutine = undef, $caller_info : CallerInfo = undef) {
     
     my $self = new Go::Goroutine;
     
