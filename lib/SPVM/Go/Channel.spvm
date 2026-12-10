@@ -61,7 +61,7 @@ class Go::Channel {
     }
     
     if ($self->{write_waits}->length) {
-      my $write_wait = (Go::Channel::Wait)$self->{write_waits}->shift;
+      my $write_wait = $self->{write_waits}->shift;
       
       my $ok = 1;
       
@@ -100,7 +100,7 @@ class Go::Channel {
         
         if ($self->{write_waits}->length) {
           if ($read_wait == $self->{read_waits}->[0]) {
-            my $write_wait = (Go::Channel::Wait)$self->{write_waits}->shift;
+            my $write_wait = $self->{write_waits}->shift;
             
             my $ok = 1;
             
@@ -146,7 +146,7 @@ class Go::Channel {
     
     if ($length < $capacity) {
       if ($self->{read_waits}->length) {
-        my $read_wait = (Go::Channel::Wait)$self->{read_waits}->shift;
+        my $read_wait = $self->{read_waits}->shift;
         
         my $ok = 1;
         $self->awake($read_wait, $ok);
@@ -167,7 +167,7 @@ class Go::Channel {
     }
     else {
       if ($self->{read_waits}->length) {
-        my $read_wait = (Go::Channel::Wait)$self->{read_waits}->shift;
+        my $read_wait = $self->{read_waits}->shift;
         
         my $ok = 1;
         
@@ -217,7 +217,7 @@ class Go::Channel {
     my $read_waits = $self->{read_waits};
     
     while ($read_waits->length > 0) {
-      my $read_wait = (Go::Channel::Wait)$read_waits->shift;
+      my $read_wait = $read_waits->shift;
       
       my $ok = 0;
       
@@ -268,7 +268,7 @@ class Go::Channel {
     $wait->{ok} = (byte)$ok;
     
     if ($wait->{uv_async}) {
-      my $uv_async = (UV::Handle::Async)$wait->{uv_async};
+      my $uv_async = $wait->{uv_async};
       $uv_async->send;
     }
   }
