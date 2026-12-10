@@ -7,11 +7,23 @@ class TestCase::Go::Duration_1l {
     
     # new
     {
-      my $duration_nsec = Fn->LONG_MAX;
-      my $duration = Go::Duration_1l->new($duration_nsec);
+      {
+        my $duration_nsec = Fn->LONG_MAX;
+        my $duration = Go::Duration_1l->new($duration_nsec);
+        
+        unless ($duration->{nsec} == $duration_nsec) {
+          return 0;
+        }
+      }
       
-      unless ($duration->{nsec} == $duration_nsec) {
-        return 0;
+      # Go#new_duration
+      {
+        my $duration_nsec = Fn->LONG_MAX;
+        my $duration = Go->new_duration($duration_nsec);
+        
+        unless ($duration->{nsec} == $duration_nsec) {
+          return 0;
+        }
       }
     }
     

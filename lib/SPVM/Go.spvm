@@ -146,5 +146,10 @@ class Go {
     return Go::Signal->new;
   }
   
+  static method new_duration : Go::Duration_1l ($nsec : long = 0) {
+    
+    return Go::Duration_1l->new($nsec);
+  }
+  
 }
 

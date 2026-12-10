@@ -226,6 +226,22 @@ Prepares a new L<Go::File|SPVM::Go::File> object for a pipe end.
 
 This is simply the same as L<Go::File#prepare_pipe_end|SPVM::Go::File/prepare_pipe_end> method.
 
+=head2 new_signal
+
+C<static method new_signal : L<Go::Signal|SPVM::Go::Signal> ();>
+
+Creates a new L<Go::Signal|SPVM::Go::Signal> object.
+
+This is simply the same as L<Go::Signal#new|SPVM::Go::Signal/new> method.
+
+=head2 new_duration
+
+C<static method new_duration : L<Go::Duration_1l|SPVM::Go::Duration_1l> ($nsec : long = 0);>
+
+Creates a new L<Go::Duration_1l|SPVM::Go::Duration_1l> object given the nanoseconds C<$nsec>.
+
+This is simply the same as L<Go::Duration_1l#new|SPVM::Go::Duration_1l/new> method.
+
 =head1 Modules
 
 =over 2
