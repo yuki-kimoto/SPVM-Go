@@ -4,7 +4,6 @@
 class Go::Channel::Wait {
   version_from Go;
   
-  allow Go::Schedule;
   allow Go::Channel;
   
   has is_wait : byte;
@@ -20,7 +19,7 @@ class Go::Channel::Wait {
   has uv_async : UV::Handle::Async;
   
   # Class Methods
-  static method new : Go::Channel::Wait () {
+  private static method new : Go::Channel::Wait () {
     
     my $self = new Go::Channel::Wait;
     
