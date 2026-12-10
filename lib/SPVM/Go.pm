@@ -16,7 +16,12 @@ Go class in L<SPVM> provide goroutines and channels in Go language.
 
   use Go;
   
-  Go->go(method : void () {
+  my $wg = Go->new_wait_group(1);
+  Go->go([$wg : ,] method : void () {
+    
+    Fn->defer([$wg : ,] method : void () {
+      $wg->done;
+    });
     
     my $ch = Go->make;
     
@@ -28,7 +33,7 @@ Go class in L<SPVM> provide goroutines and channels in Go language.
     my $value = (int)$ch->read;
   });
   
-  Go->gosched;
+  $wg->wait;
 
 =head1 Details
 

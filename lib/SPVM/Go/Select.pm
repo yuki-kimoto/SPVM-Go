@@ -16,7 +16,12 @@ Go::Select class in L<SPVM> provies the features of Go select statement.
 
   use Go;
   
-  Go->go(method : void () {
+  my $wg = Go->new_wait_group(1);
+  Go->go([$wg : ,] method : void () {
+    
+    Fn->defer([$wg : ,] method : void () {
+      $wg->done;
+    });
     
     my $ch0 = Go->make;
     
@@ -26,7 +31,7 @@ Go::Select class in L<SPVM> provies the features of Go select statement.
     
     my $ch3 = Go->make;
     
-    Go->go([has ch0 : Go::Channel = $ch0, has ch1 : Go::Channel = $ch1, has ch2 : Go::Channel = $ch2, has ch3 : Go::Channel = $ch3] method : void () {
+    Go->go([$ch0 : , $ch1 : , $ch2 : , $ch3 : ,] method : void () {
       
       my $ch0 = $self->{ch0};
       
@@ -84,7 +89,7 @@ Go::Select class in L<SPVM> provies the features of Go select statement.
     
   });
   
-  Go->gosched;
+  $wg->wait;
 
 =head1 Fields
 

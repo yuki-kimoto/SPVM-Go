@@ -283,7 +283,7 @@ class Go::Select {
           last;
         }
         else {
-          Go->gosched;
+          Go->schedule->run;
         }
       }
     }
