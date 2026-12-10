@@ -7,7 +7,6 @@ class Go::Duration_1l : mulnum_t {
   use Sys::Time::Timespec;
   use Sys::Time::Util;
   use Fn;
-  use Math;
   
   # Fields
   has nsec : long;
@@ -45,43 +44,18 @@ class Go::Duration_1l : mulnum_t {
   
   static method to_timespec : Sys::Time::Timespec ($duration : Go::Duration_1l) {
     
-    my $timespec = &nanoseconds_to_timespec($duration->{nsec});
+    my $timespec = Sys::Time::Util->nanoseconds_to_timespec($duration->{nsec});
     
     return $timespec;
   }
   
   static method to_sec : double ($duration : Go::Duration_1l) {
     
-    my $timespec = &nanoseconds_to_timespec($duration->{nsec});
+    my $timespec = Sys::Time::Util->nanoseconds_to_timespec($duration->{nsec});
     
     my $seconds = Sys::Time::Util->timespec_to_float_seconds($timespec);
     
     return $seconds;
-  }
-  
-  # TODO: fix Sys::Time::Util#nanoseconds_to_timespec
-  private static method nanoseconds_to_timespec : Sys::Time::Timespec ($nanoseconds : long) {
-    
-    my $NANO_PER_SEC = 1_000_000_000L;
-    
-    my $sec = 0L;
-    my $nsec = 0L;
-    if ($nanoseconds >= 0) {
-      $sec = $nanoseconds / $NANO_PER_SEC;
-      $nsec = $nanoseconds % $NANO_PER_SEC;
-    }
-    else {
-      $sec = ($nanoseconds - ($NANO_PER_SEC - 1)) / $NANO_PER_SEC;
-      $nsec = $nanoseconds - $sec * $NANO_PER_SEC;
-    }
-    
-    my $ts = Sys::Time::Timespec->new;
-    
-    $ts->set_tv_sec($sec);
-    
-    $ts->set_tv_nsec($nsec);
-    
-    return $ts;
   }
   
   private static method check_timespec_to_nanoseconds : void ($timespec : Sys::Time::Timespec) {
