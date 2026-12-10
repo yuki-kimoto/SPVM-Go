@@ -22,6 +22,8 @@ ok(SPVM::TestCase::Go::Select->add_write);
 
 ok(SPVM::TestCase::Go::Select->new);
 
+ok(SPVM::TestCase::Go::Select->extra);
+
 $api->destroy_runtime_permanent_vars;
 
 my $end_memory_blocks_count = $api->get_memory_blocks_count;

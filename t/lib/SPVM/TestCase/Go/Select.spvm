@@ -460,4 +460,151 @@ class TestCase::Go::Select {
     return 1;
   }
   
+  static method extra : int () {
+    
+    my $success_ref = [0];
+    
+    # Closed channel selection returns ok=0 and matching channel
+    {
+      my $ok_val_ref = [0];
+      
+      Go->go([$ok_val_ref : ] method : void () {
+        my $ch = Go->make;
+        $ch->close;
+        
+        my $select = Go->new_select;
+        $select->add_read($ch);
+        
+        my $result = $select->select;
+        if ($result && $result->ok == 0 && $result->value == undef && $result->channel == $ch && $result->is_write == 0) {
+          $ok_val_ref->[0] = 1;
+        }
+        else {
+          diag;
+        }
+      });
+      
+      Go->gosched;
+      
+      if ($ok_val_ref->[0] == 1) {
+        $success_ref->[0]++;
+      }
+      else {
+        diag;
+      }
+    }
+    
+    # Buffered channel read and write via select without blocking
+    {
+      my $ok_val_ref = [0];
+      
+      Go->go([$ok_val_ref : ] method : void () {
+        my $ch = Go->make(2);
+        
+        my $sel_w = Go->new_select;
+        $sel_w->add_write($ch => 77);
+        my $res_w = $sel_w->select;
+        
+        my $sel_r = Go->new_select;
+        $sel_r->add_read($ch);
+        my $res_r = $sel_r->select;
+        
+        if ($res_w && $res_w->ok == 1 && $res_w->is_write == 1
+          && $res_r && $res_r->ok == 1 && (int)$res_r->value == 77 && $res_r->is_write == 0)
+        {
+          $ok_val_ref->[0] = 1;
+        }
+        else {
+          diag;
+        }
+      });
+      
+      Go->gosched;
+      
+      if ($ok_val_ref->[0] == 1) {
+        $success_ref->[0]++;
+      }
+      else {
+        diag;
+      }
+    }
+    
+    # Context done channel wakes blocking select on timeout
+    {
+      my $ok_val_ref = [0];
+      
+      Go->go([$ok_val_ref : ] method : void () {
+        my $ch = Go->make;
+        my $ctx_res = Go::Context->background->with_timeout_sec(0.05);
+        my $done_ch = $ctx_res->context->done;
+        
+        my $select = Go->new_select;
+        $select->add_read($ch);
+        $select->add_read($done_ch);
+        
+        my $result = $select->select;
+        if ($result && $result->channel == $done_ch) {
+          $ok_val_ref->[0] = 1;
+        }
+        else {
+          diag;
+        }
+      });
+      
+      Go->gosched;
+      
+      if ($ok_val_ref->[0] == 1) {
+        $success_ref->[0]++;
+      }
+      else {
+        diag;
+      }
+    }
+    
+    # Single-element read and write options in Go::Select->new
+    {
+      my $ok_val_ref = [0];
+      
+      Go->go([$ok_val_ref : ] method : void () {
+        my $ch_r = Go->make(1);
+        $ch_r->write(55);
+        
+        my $sel_r = Go->new_select({read => [$ch_r]});
+        my $res_r = $sel_r->select;
+        
+        my $ch_w = Go->make(1);
+        my $sel_w = Go->new_select({write => [$ch_w]});
+        my $res_w = $sel_w->select;
+        
+        my $r_ok = 0;
+        my $w_val = $ch_w->read(\$r_ok);
+        
+        if ($res_r && $res_r->ok == 1 && (int)$res_r->value == 55
+          && $res_w && $res_w->ok == 1 && $res_w->is_write == 1
+          && $r_ok == 1 && $w_val == undef)
+        {
+          $ok_val_ref->[0] = 1;
+        }
+        else {
+          diag;
+        }
+      });
+      
+      Go->gosched;
+      
+      if ($ok_val_ref->[0] == 1) {
+        $success_ref->[0]++;
+      }
+      else {
+        diag;
+      }
+    }
+    
+    unless ($success_ref->[0] == 4) {
+      diag;
+      return 0;
+    }
+    
+    return 1;
+  }
 }
