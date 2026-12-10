@@ -29,27 +29,13 @@ class Go::Channel {
   # Class Methods
   static method make : Go::Channel ($capacity : int = 0) {
     
-    my $schedule = Go->schedule;
-    
-    my $channel = Go::Channel->new({capacity => $capacity});
-    
-    return $channel;
-  }
-  
-  private static method new : Go::Channel ($options : object[] = undef) {
-    
-    Fn->check_option_names($options, ["capacity"]);
-    
-    my $options_h = Hash->new($options);
+    unless ($capacity >= 0) {
+      die "The \$capacity must be greater than or equal to 0.";
+    }
     
     my $self = new Go::Channel;
     
-    my $capacity = $options_h->get_or_default("capacity", 0)->(int);
     $self->{capacity} = $capacity;
-    
-    unless ($capacity >= 0) {
-      die "The \"capacity\" option must be greater than or equal to 0.";
-    }
     
     $self->{read_waits} = QList->new(new Go::Channel::Wait[0]);
     
