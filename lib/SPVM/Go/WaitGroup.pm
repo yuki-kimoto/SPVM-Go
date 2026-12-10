@@ -79,7 +79,7 @@ Decrements the count of waiting.
 
 The same as
 
-  $wait_group->add(-1);
+  $wg->add(-1);
 
 This method is thread-safe.
 
