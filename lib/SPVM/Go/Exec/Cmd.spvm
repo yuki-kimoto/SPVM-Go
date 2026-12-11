@@ -286,9 +286,7 @@ class Go::Exec::Cmd {
     $self->close;
     
     my $close_ch = $self->{close_ch};
-    if ($close_ch) {
-      $close_ch->read;
-    }
+    $close_ch->read;
   }
   
 }
