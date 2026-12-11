@@ -1,5 +1,17 @@
 Revision history for SPVM::Go
 
+0.077 2026-12-11
+  [Changes]
+    - Add optional $options argument to Go::Exec::Cmd#new.
+    - Add start/wait/waited state checks and exceptions, close method, DESTROY waiting on close_ch, and exit_status/term_signal fields in Go::Exec::Cmd, and remove error_id and exception fields.
+  [Bug Fix]
+    - Fix goroutine disable/enable queue and hash management in Go::Schedule.
+  [Internal Changes]
+    - Remove uv_async usage from Go::Channel.
+    - Refactor Go::Exec::Cmd handle cleanup, context done kill handling, select usage, and internal variable/field names, and remove allow Go::Exec and allow Go::Schedule from Go::Exec::Cmd.
+  [Test Improvement]
+    - Add Go::Schedule tests.
+
 0.076 2026-12-11
   [New Features]
     - Add new_main_goroutine class method to Go::Goroutine.
