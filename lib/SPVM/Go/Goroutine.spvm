@@ -22,6 +22,10 @@ class Go::Goroutine : pointer {
   # Class Methods
   static method new_goroutine : Go::Goroutine ($task :  Callback = undef, $return_back_goroutine : Go::Goroutine = undef) {
     
+    unless ($return_back_goroutine) {
+      die "\$return_back_goroutine must be defined.";
+    }
+    
     my $self = new Go::Goroutine;
     
     $self->{task} = $task;
