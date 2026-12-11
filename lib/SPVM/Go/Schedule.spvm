@@ -49,6 +49,15 @@ class Go::Schedule {
   }
   
   # Instance Methods
+  method add_goroutine : void ($task : Callback, $caller_info : CallerInfo) {
+    
+    my $main_goroutine = $self->{main_goroutine};
+    
+    my $goroutine = Go::Goroutine->new_goroutine($task, $main_goroutine, $caller_info);
+    
+    $self->{enabled_goroutines}->push($goroutine);
+  }
+  
   method enable_goroutine : void ($goroutine : Go::Goroutine) {
     
     $goroutine->{disabled} = 0;
@@ -106,13 +115,6 @@ class Go::Schedule {
     }
   }
   
-  method go : void ($task : Callback, $caller_info : CallerInfo) {
-    
-    my $schedule = Go->schedule;
-    
-    $schedule->add_goroutine($task, $caller_info);
-  }
-  
   private method init_goroutines : void () {
     
     $self->{enabled_goroutines} = QList->new(new Go::Goroutine[0]);
@@ -124,15 +126,6 @@ class Go::Schedule {
     $self->{current_goroutine} = Go::Goroutine->new_goroutine(undef, $main_goroutine);
     
     $self->{started} = 0;
-  }
-  
-  method add_goroutine : void ($task : Callback, $caller_info : CallerInfo) {
-    
-    my $main_goroutine = $self->{main_goroutine};
-    
-    my $goroutine = Go::Goroutine->new_goroutine($task, $main_goroutine, $caller_info);
-    
-    $self->{enabled_goroutines}->push($goroutine);
   }
   
   private method process_next_goroutine : void () {

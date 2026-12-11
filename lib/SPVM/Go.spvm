@@ -41,7 +41,7 @@ class Go {
     
     my $caller_info = caller;
     
-    $schedule->go($task, $caller_info);
+    $schedule->add_goroutine($task, $caller_info);
   }
   
   static method gosched : void () {
