@@ -55,7 +55,9 @@ class Go::Schedule {
     
     $self->{uv_pipe_close_cbs_h} = Hash->new;
     
-    my $main_goroutine = Go::Goroutine->new_goroutine;
+    my $main_goroutine = Go::Goroutine->new_goroutine(method : void () {
+      # Do nothing
+    });
     
     $self->{main_goroutine} = $main_goroutine;
     
