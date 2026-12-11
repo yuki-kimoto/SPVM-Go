@@ -133,9 +133,7 @@ class Go::Exec::Cmd {
       Go->go([$select : , $done_ch : , $kill_cb : ] method : void () {
         my $result = $select->select;
         if ($result->channel == $done_ch) {
-          if ($kill_cb) {
-            $kill_cb->();
-          }
+          $kill_cb->();
         }
       });
     }
