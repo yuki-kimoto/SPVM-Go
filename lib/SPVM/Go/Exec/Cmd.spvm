@@ -168,10 +168,10 @@ class Go::Exec::Cmd {
     
     unless ($self->{closed}) {
       my $uv_process = $self->{uv_process};
-      my $close_ch = $self->{close_ch};
       
-      my $close_cb = [$self : , $close_ch : ] method : void ($handle : UV::Handle) {
+      my $close_cb = [$self : , ] method : void ($handle : UV::Handle) {
         $self->{uv_process} = undef;
+        my $close_ch = $self->{close_ch};
         $close_ch->close;
       };
       weaken $close_cb->{self};
