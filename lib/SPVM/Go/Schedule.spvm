@@ -50,6 +50,7 @@ class Go::Schedule {
   
   # Instance Methods
   method enable_goroutine : void ($goroutine : Go::Goroutine) {
+    
     $goroutine->{disabled} = 0;
     $self->{disabled_goroutines_h}->delete(Fn->to_address($goroutine));
     $self->{enabled_goroutines}->push($goroutine);
@@ -109,10 +110,10 @@ class Go::Schedule {
     
     my $schedule = Go->schedule;
     
-    $schedule->add_task($task, $caller_info);
+    $schedule->add_goroutine($task, $caller_info);
   }
   
-  private method add_task : void ($task : Callback, $caller_info : CallerInfo) {
+  private method add_goroutine : void ($task : Callback, $caller_info : CallerInfo) {
     
     my $main_goroutine = $self->{main_goroutine};
     
