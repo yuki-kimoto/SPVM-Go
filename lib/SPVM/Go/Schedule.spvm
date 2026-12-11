@@ -113,6 +113,19 @@ class Go::Schedule {
     $schedule->add_goroutine($task, $caller_info);
   }
   
+  private method init_goroutines : void () {
+    
+    $self->{enabled_goroutines} = QList->new(new Go::Goroutine[0]);
+    
+    $self->{disabled_goroutines_h} = Hash->new;
+    
+    my $main_goroutine = $self->{main_goroutine};
+    
+    $self->{current_goroutine} = Go::Goroutine->new_goroutine(undef, $main_goroutine);
+    
+    $self->{started} = 0;
+  }
+  
   private method add_goroutine : void ($task : Callback, $caller_info : CallerInfo) {
     
     my $main_goroutine = $self->{main_goroutine};
@@ -151,21 +164,6 @@ class Go::Schedule {
     my $all_goroutines_length = $enabled_goroutines_length + $disabled_goroutines;
       
     return !!$all_goroutines_length;
-  }
-  
-  private method init_goroutines : void () {
-    
-    $self->{enabled_goroutines} = QList->new(new Go::Goroutine[0]);
-    
-    $self->{disabled_goroutines_h} = Hash->new;
-    
-    my $main_goroutine = $self->{main_goroutine};
-    
-    $self->{current_goroutine} = Go::Goroutine->new_goroutine(method : void () {
-      # Do nothing
-    }, $main_goroutine);
-    
-    $self->{started} = 0;
   }
   
 }
