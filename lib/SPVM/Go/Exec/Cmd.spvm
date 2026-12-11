@@ -46,6 +46,8 @@ class Go::Exec::Cmd {
   
   has waited : byte;
   
+  has closed : byte;
+  
   # Class Methods
   static method new : Go::Exec::Cmd () {
     
@@ -59,6 +61,7 @@ class Go::Exec::Cmd {
     return $self;
   }
   
+  # Instance Methods
   private method _setup_stdio_container : void ($container : UV::StdioContainer, $go_file : Go::File) {
     
     if (!$go_file) {
@@ -138,6 +141,10 @@ class Go::Exec::Cmd {
   
   method start : void () {
     
+    if ($self->{closed}) {
+      die "This command is already closed.";
+    }
+    
     if ($self->{waited}) {
       die "This command is already waited.";
     }
@@ -170,12 +177,6 @@ class Go::Exec::Cmd {
       my $exit_ch = $self->{exit_ch};
       
       $exit_ch->close;
-      
-      my $uv_process = $self->{uv_process};
-      if ($uv_process) {
-        $uv_process->close;
-        $self->{uv_process} = undef;
-      }
       
       $cancel_cb_ref->[0] = undef;
     };
@@ -221,6 +222,10 @@ class Go::Exec::Cmd {
   
   method wait : long () {
     
+    if ($self->{closed}) {
+      die "This command is already closed.";
+    }
+    
     if ($self->{waited}) {
       die "This command is already waited.";
     }
@@ -247,6 +252,24 @@ class Go::Exec::Cmd {
     $self->start;
     
     return $self->wait;
+  }
+  
+  method close : void () {
+    
+    unless ($self->{closed}) {
+      $self->{closed} = 1;
+      
+      my $uv_process = $self->{uv_process};
+      if ($uv_process) {
+        $uv_process->close;
+        $self->{uv_process} = undef;
+      }
+    }
+  }
+  
+  method DESTROY : void () {
+    
+    $self->close;
   }
   
 }
