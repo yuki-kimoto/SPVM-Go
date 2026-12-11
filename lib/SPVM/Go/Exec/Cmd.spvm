@@ -85,15 +85,10 @@ class Go::Exec::Cmd {
     
     $self->{started} = 1;
     
-    my $context = $self->{context};
-    
     my $options = $self->to_uv_process_options;
     
     $self->{exit_status} = 0L;
     $self->{term_signal} = 0;
-    
-    my $uv_loop = Go->uv_loop;
-    my $uv_process = $self->{uv_process};
     
     my $exit_cb = [$self : ] method : void ($uv_process : UV::Handle::Process, $exit_status : long, $term_signal : int) {
       $self->{exit_status} = $exit_status;
@@ -112,7 +107,11 @@ class Go::Exec::Cmd {
     };
     weaken $kill_cb->{self};
     
+    my $uv_process = $self->{uv_process};
+    my $uv_loop = Go->uv_loop;
     $uv_loop->spawn($uv_process, $options);
+    
+    my $context = $self->{context};
     
     unless ($context) {
       die "Go::Context \$context must be defined.";
