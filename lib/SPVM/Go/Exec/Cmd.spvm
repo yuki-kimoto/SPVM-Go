@@ -53,6 +53,9 @@ class Go::Exec::Cmd {
     
     $self->{uv_process} = UV::Handle::Process->new;
     
+    my $exit_ch = Go->make;
+    $self->{exit_ch} = $exit_ch;
+    
     return $self;
   }
   
@@ -148,8 +151,6 @@ class Go::Exec::Cmd {
     
     my $sigkill = 9;
     my $finished_ref = [0];
-    my $exit_ch = Go->make;
-    $self->{exit_ch} = $exit_ch;
     
     $self->{exit_status} = 0L;
     $self->{term_signal} = 0;
@@ -163,9 +164,11 @@ class Go::Exec::Cmd {
     my $cancel_cb_ref = [(Callback)undef];
     
     # Clean up process handle and callbacks on exit
-    my $exit_cb = [$self : , $exit_ch : , $exit_cb_ref : , $cancel_cb_ref : ] method : void ($uv_process : UV::Handle::Process, $exit_status : long, $term_signal : int) {
+    my $exit_cb = [$self : , $exit_cb_ref : , $cancel_cb_ref : ] method : void ($uv_process : UV::Handle::Process, $exit_status : long, $term_signal : int) {
       $self->{exit_status} = $exit_status;
       $self->{term_signal} = $term_signal;
+      
+      my $exit_ch = $self->{exit_ch};
       
       $exit_ch->close;
       
@@ -214,6 +217,7 @@ class Go::Exec::Cmd {
     my $done_ch = $context->done;
     if ($done_ch) {
       my $select = Go->new_select;
+      my $exit_ch = $self->{exit_ch};
       $select->add_read($exit_ch);
       $select->add_read($done_ch);
       
@@ -235,9 +239,7 @@ class Go::Exec::Cmd {
     }
     
     my $exit_ch = $self->{exit_ch};
-    if ($exit_ch) {
-      $exit_ch->read;
-    }
+    $exit_ch->read;
     
     my $error_id = $self->{error_id};
     if ($error_id) {
