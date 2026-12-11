@@ -13,6 +13,8 @@ class Go::Exec::Cmd {
   use UV::Callback::Exit;
   use UV::Handle::Process;
   
+  use Sys::Signal::Constant as SIGNAL_C;
+  
   # Fields
   has path : rw string;
   
@@ -149,7 +151,6 @@ class Go::Exec::Cmd {
     
     my $options = $exec_cmd->to_uv_process_options;
     
-    my $sigkill = 9;
     my $finished_ref = [0];
     
     $self->{exit_status} = 0L;
@@ -186,7 +187,7 @@ class Go::Exec::Cmd {
     $options->set_exit_cb($exit_cb);
     
     # Kill process when context done fires before finish
-    my $cancel_cb = [$self : , $context : , $finished_ref : , $sigkill : ] method : void () {
+    my $cancel_cb = [$self : , $context : , $finished_ref : ,] method : void () {
       my $err_id = $context ? $context->err : 0;
       if ($err_id > 0) {
         $self->{error_id} = $err_id;
@@ -201,7 +202,7 @@ class Go::Exec::Cmd {
         $finished_ref->[0] = 1;
         my $uv_process = $self->{uv_process};
         if ($uv_process) {
-          $uv_process->kill($sigkill);
+          $uv_process->kill(SIGNAL_C->SIGKILL);
         }
       }
     };
