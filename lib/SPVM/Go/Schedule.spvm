@@ -53,7 +53,8 @@ class Go::Schedule {
     
     my $main_goroutine = $self->{main_goroutine};
     
-    my $goroutine = Go::Goroutine->new_goroutine($task, $main_goroutine, $caller_info);
+    my $goroutine = Go::Goroutine->new_goroutine($task, $main_goroutine);
+    $goroutine->set_caller_info($caller_info);
     
     $self->{enabled_goroutines}->push($goroutine);
   }

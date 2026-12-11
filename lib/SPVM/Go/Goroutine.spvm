@@ -17,18 +17,16 @@ class Go::Goroutine : pointer {
   
   has disabled : byte;
   
-  has caller_info : CallerInfo;
+  has caller_info : rw CallerInfo;
   
   # Class Methods
-  static method new_goroutine : Go::Goroutine ($task :  Callback = undef, $return_back_goroutine : Go::Goroutine = undef, $caller_info : CallerInfo = undef) {
+  static method new_goroutine : Go::Goroutine ($task :  Callback = undef, $return_back_goroutine : Go::Goroutine = undef) {
     
     my $self = new Go::Goroutine;
     
     $self->{task} = $task;
     
     $self->{return_back_goroutine} = $return_back_goroutine;
-    
-    $self->{caller_info} = $caller_info // caller;
     
     $self->init_goroutine;
     
