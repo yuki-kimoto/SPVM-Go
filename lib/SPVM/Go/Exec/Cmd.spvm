@@ -142,10 +142,9 @@ class Go::Exec::Cmd {
     
     $self->{started} = 1;
     
-    my $exec_cmd = $self;
     my $context = $self->{context};
     
-    my $options = $exec_cmd->to_uv_process_options;
+    my $options = $self->to_uv_process_options;
     
     my $finished_ref = [0];
     
