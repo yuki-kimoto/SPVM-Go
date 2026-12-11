@@ -134,7 +134,9 @@ class Go::Schedule {
   
   private method add_task : void ($task : Callback, $caller_info : CallerInfo) {
     
-    my $goroutine = Go::Goroutine->new_goroutine($task, undef, $caller_info);
+    my $main_goroutine = $self->{main_goroutine};
+    
+    my $goroutine = Go::Goroutine->new_goroutine($task, $main_goroutine, $caller_info);
     
     $self->{enabled_goroutines}->push($goroutine);
   }
