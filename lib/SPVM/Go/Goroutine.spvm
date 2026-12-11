@@ -3,7 +3,6 @@
 
 class Go::Goroutine : pointer {
   version_from Go;
-  allow Go::Schedule;
   
   use Callback;
   use Resource::Coro;
