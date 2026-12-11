@@ -155,11 +155,10 @@ class Go::Exec::Cmd {
     my $uv_loop = Go->uv_loop;
     my $uv_process = $self->{uv_process};
     
-    my $exit_cb_ref = [(UV::Callback::Exit)undef];
     my $cancel_cb_ref = [(Callback)undef];
     
     # Clean up process handle and callbacks on exit
-    my $exit_cb = [$self : , $exit_cb_ref : , $cancel_cb_ref : ] method : void ($uv_process : UV::Handle::Process, $exit_status : long, $term_signal : int) {
+    my $exit_cb = [$self : , $cancel_cb_ref : ] method : void ($uv_process : UV::Handle::Process, $exit_status : long, $term_signal : int) {
       $self->{exit_status} = $exit_status;
       $self->{term_signal} = $term_signal;
       
@@ -173,11 +172,9 @@ class Go::Exec::Cmd {
         $self->{uv_process} = undef;
       }
       
-      $exit_cb_ref->[0] = undef;
       $cancel_cb_ref->[0] = undef;
     };
     weaken $exit_cb->{self};
-    $exit_cb_ref->[0] = $exit_cb;
     $options->set_exit_cb($exit_cb);
     
     # Kill process when context done fires before finish
