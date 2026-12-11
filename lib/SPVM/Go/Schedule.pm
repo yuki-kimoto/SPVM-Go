@@ -26,6 +26,12 @@ An event loop.
 
 =head1 Instance Methods
 
+=head2 add_goroutine
+
+C<method add_goroutine : void ($task : L<Callback|SPVM::Callback>, $caller_info : L<CallerInfo|SPVM::CallerInfo>);>
+
+Creates a new goroutine with $task and $caller_info, sets C<main_goroutine> as its return target when finished, and adds it to C<enabled_goroutines>.
+
 =head2 enable_goroutine
 
 C<method enable_goroutine : void ($goroutine : L<Go::Goroutine|SPVM::Go::Goroutine>);>
@@ -37,12 +43,6 @@ Enables $goroutine, removes it from C<disabled_goroutines_h>, and pushes it to C
 C<method disable_current_goroutine : L<Go::Goroutine|SPVM::Go::Goroutine> ();>
 
 Disables the current goroutine and returns it. If C<current_goroutine> is not set, creates a no-op goroutine and adds it to C<enabled_goroutines> first.
-
-=head2 add_goroutine
-
-C<method add_goroutine : void ($task : L<Callback|SPVM::Callback>, $caller_info : L<CallerInfo|SPVM::CallerInfo>);>
-
-Creates a new goroutine with $task and $caller_info, sets C<main_goroutine> as its return target when finished, and adds it to C<enabled_goroutines>.
 
 =head2 run
 
