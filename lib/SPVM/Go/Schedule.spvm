@@ -186,9 +186,11 @@ class Go::Schedule {
   private method prepare_current_goroutine : void () {
     
     unless ($self->{current_goroutine}) {
+      my $main_goroutine = $self->{main_goroutine};
+        
       $self->{current_goroutine} = Go::Goroutine->new_goroutine(method : void () {
         # Do nothing
-      });
+      }, $main_goroutine);
       $self->{enabled_goroutines}->push($self->{current_goroutine});
     }
   }
