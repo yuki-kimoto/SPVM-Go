@@ -126,7 +126,7 @@ class Go::Schedule {
     $self->{started} = 0;
   }
   
-  private method add_goroutine : void ($task : Callback, $caller_info : CallerInfo) {
+  method add_goroutine : void ($task : Callback, $caller_info : CallerInfo) {
     
     my $main_goroutine = $self->{main_goroutine};
     
