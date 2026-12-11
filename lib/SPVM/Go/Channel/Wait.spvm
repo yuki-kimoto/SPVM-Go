@@ -18,7 +18,7 @@ class Go::Channel::Wait {
   
   has ok : byte;
   
-  has uv_async : UV::Handle::Async;
+  has goroutine : Go::Goroutine;
   
   # Class Methods
   private static method new : Go::Channel::Wait () {

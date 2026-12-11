@@ -9,8 +9,6 @@ class Go::Channel {
   
   use Go::Channel::Wait;
   
-  use UV::Handle::Async;
-  
   use Fn;
   use Hash;
   use QList;
@@ -237,26 +235,12 @@ class Go::Channel {
   
   private method wait : void ($wait : Go::Channel::Wait) {
     
-    my $uv_loop = Go->uv_loop;
-    
     my $schedule = Go->schedule;
-    
-    my $uv_async = UV::Handle::Async->new;
-    $wait->{uv_async} = $uv_async;
     
     my $disabled_current_goroutine = $schedule->disable_current_goroutine;
     
-    my $async_cb = [$schedule : , $disabled_current_goroutine : , $wait : ,] method : void () {
-      
-      my $uv_async = $wait->{uv_async};
-      $wait->{uv_async} = undef;
-      
-      $uv_async->close;
-      
-      $schedule->enable_goroutine($disabled_current_goroutine);
-    };
-    
-    $uv_loop->async_init($uv_async, $async_cb);
+    # Store waiting goroutine to re-enable on awake
+    $wait->{goroutine} = $disabled_current_goroutine;
     
     $schedule->run;
   }
@@ -267,9 +251,11 @@ class Go::Channel {
     
     $wait->{ok} = (byte)$ok;
     
-    if ($wait->{uv_async}) {
-      my $uv_async = $wait->{uv_async};
-      $uv_async->send;
+    my $goroutine = $wait->{goroutine};
+    if ($goroutine) {
+      $wait->{goroutine} = undef;
+      my $schedule = Go->schedule;
+      $schedule->enable_goroutine($goroutine);
     }
   }
   
