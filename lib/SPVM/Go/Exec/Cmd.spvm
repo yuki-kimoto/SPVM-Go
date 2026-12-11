@@ -167,18 +167,14 @@ class Go::Exec::Cmd {
     my $uv_loop = Go->uv_loop;
     my $uv_process = $self->{uv_process};
     
-    my $cancel_cb_ref = [(Callback)undef];
-    
     # Clean up process handle and callbacks on exit
-    my $exit_cb = [$self : , $cancel_cb_ref : ] method : void ($uv_process : UV::Handle::Process, $exit_status : long, $term_signal : int) {
+    my $exit_cb = [$self : , ] method : void ($uv_process : UV::Handle::Process, $exit_status : long, $term_signal : int) {
       $self->{exit_status} = $exit_status;
       $self->{term_signal} = $term_signal;
       
       my $exit_ch = $self->{exit_ch};
       
       $exit_ch->close;
-      
-      $cancel_cb_ref->[0] = undef;
     };
     weaken $exit_cb->{self};
     $options->set_exit_cb($exit_cb);
@@ -194,7 +190,6 @@ class Go::Exec::Cmd {
       }
     };
     weaken $cancel_cb->{self};
-    $cancel_cb_ref->[0] = $cancel_cb;
     
     $uv_loop->spawn($uv_process, $options);
     
