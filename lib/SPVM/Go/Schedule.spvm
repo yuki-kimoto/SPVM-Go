@@ -39,7 +39,7 @@ class Go::Schedule {
     
     $self->{uv_loop} = UV::Loop->new;
     
-    my $main_goroutine = Go::Goroutine->new_goroutine;
+    my $main_goroutine = Go::Goroutine->new_main_goroutine;
     
     $self->{main_goroutine} = $main_goroutine;
     
