@@ -172,20 +172,12 @@ class Go::Exec::Cmd {
       my $uv_process = $self->{uv_process};
       my $close_ch = $self->{close_ch};
       
-      if ($uv_process) {
-        # Release handle reference and signal close completion
-        my $close_cb = [$self : , $close_ch : ] method : void ($handle : UV::Handle) {
-          $self->{uv_process} = undef;
-          if ($close_ch) {
-            $close_ch->close;
-          }
-        };
-        weaken $close_cb->{self};
-        $uv_process->close($close_cb);
-      }
-      elsif ($close_ch) {
+      my $close_cb = [$self : , $close_ch : ] method : void ($handle : UV::Handle) {
+        $self->{uv_process} = undef;
         $close_ch->close;
-      }
+      };
+      weaken $close_cb->{self};
+      $uv_process->close($close_cb);
     }
   }
   
