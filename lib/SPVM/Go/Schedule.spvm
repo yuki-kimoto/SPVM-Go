@@ -4,10 +4,11 @@
 class Go::Schedule {
   version_from Go;
   
-  use Go::Goroutine;
   use UV;
   use UV::Loop;
   use UV::Constant as UV_C;
+  
+  use Go::Goroutine;
   
   use List;
   use QList;
@@ -30,12 +31,6 @@ class Go::Schedule {
   
   has started : byte;
   
-  # Deprecated
-  has uv_poll_close_cbs_h : ro Hash of Callback;
-  
-  # Depracated
-  has uv_pipe_close_cbs_h : ro Hash of Callback;
-  
   # Class Methods
   static method new : Go::Schedule () {
     
@@ -44,10 +39,6 @@ class Go::Schedule {
     $self->{thread_id} = Thread::ThisThread->get_id;
     
     $self->{uv_loop} = UV::Loop->new;
-    
-    $self->{uv_poll_close_cbs_h} = Hash->new;
-    
-    $self->{uv_pipe_close_cbs_h} = Hash->new;
     
     my $main_goroutine = Go::Goroutine->new_goroutine;
     
