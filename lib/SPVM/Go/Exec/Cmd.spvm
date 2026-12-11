@@ -44,6 +44,8 @@ class Go::Exec::Cmd {
   
   has exception : string;
   
+  has started : byte;
+  
   # Class Methods
   static method new : Go::Exec::Cmd () {
     
@@ -133,6 +135,12 @@ class Go::Exec::Cmd {
   
   method start : void () {
     
+    if ($self->{started}) {
+      die "This command is already started.";
+    }
+    
+    $self->{started} = 1;
+    
     my $exec_cmd = $self;
     my $context = $self->{context};
     
@@ -221,6 +229,10 @@ class Go::Exec::Cmd {
   }
   
   method wait : long () {
+    
+    unless ($self->{started}) {
+      die "This command is not started.";
+    }
     
     my $exit_ch = $self->{exit_ch};
     if ($exit_ch) {
