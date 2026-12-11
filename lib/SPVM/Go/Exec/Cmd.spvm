@@ -44,6 +44,8 @@ class Go::Exec::Cmd {
   
   has started : byte;
   
+  has waited : byte;
+  
   # Class Methods
   static method new : Go::Exec::Cmd () {
     
@@ -136,6 +138,10 @@ class Go::Exec::Cmd {
   
   method start : void () {
     
+    if ($self->{waited}) {
+      die "This command is already waited.";
+    }
+    
     if ($self->{started}) {
       die "This command is already started.";
     }
@@ -215,9 +221,15 @@ class Go::Exec::Cmd {
   
   method wait : long () {
     
+    if ($self->{waited}) {
+      die "This command is already waited.";
+    }
+    
     unless ($self->{started}) {
       die "This command is not started.";
     }
+    
+    $self->{waited} = 1;
     
     my $exit_ch = $self->{exit_ch};
     $exit_ch->read;
