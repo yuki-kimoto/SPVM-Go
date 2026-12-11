@@ -53,7 +53,7 @@ class Go::Exec::Cmd {
   has closed : byte;
   
   # Class Methods
-  static method new : Go::Exec::Cmd () {
+  static method new : Go::Exec::Cmd ($options : object[] = undef) {
     
     my $self = new Go::Exec::Cmd;
     
@@ -69,83 +69,6 @@ class Go::Exec::Cmd {
   }
   
   # Instance Methods
-  private method _setup_stdio_container : void ($container : UV::StdioContainer, $go_file : Go::File) {
-    
-    if (!$go_file) {
-      $container->set_flags(UV_C->UV_IGNORE);
-    }
-    else {
-      my $type = $go_file->{type};
-      
-      switch ($type) {
-        case Go::File->TYPE_FILE : {
-          $container->set_flags(UV_C->UV_INHERIT_FD);
-          $container->set_fd($go_file->{fd});
-        }
-        case Go::File->TYPE_PIPE : {
-          my $uv_loop = Go->uv_loop;
-          my $uv_pipe = UV::Handle::Pipe->new;
-          $uv_loop->pipe_init($uv_pipe, 0);
-          my $flags = UV_C->UV_CREATE_PIPE | UV_C->UV_WRITABLE_PIPE | UV_C->UV_READABLE_PIPE;
-          $container->set_flags($flags);
-          $container->set_stream($uv_pipe);
-          $go_file->{uv_stream} = $uv_pipe;
-        }
-        default : {
-          die "[Unexpected Error]Invalid Go::File type:\$type=$type";
-        }
-      }
-    }
-  }
-  
-  method to_uv_process_options : UV::ProcessOptions () {
-    
-    my $options = UV::ProcessOptions->new;
-    
-    $options->set_file($self->{path});
-    $options->set_args($self->{args});
-    $options->set_env($self->{env});
-    if ($self->{dir}) {
-      $options->set_cwd($self->{dir});
-    }
-    
-    my $extra_fds = $self->{extra_files};
-    my $extra_fds_count = $extra_fds ? @$extra_fds : 0;
-    my $stdio_count = 3 + $extra_fds_count;
-    
-    my $stdio_containers = new UV::StdioContainer[$stdio_count];
-    
-    {
-      my $container = UV::StdioContainer->new;
-      $self->_setup_stdio_container($container, $self->{stdin});
-      $stdio_containers->[0] = $container;
-    }
-    
-    {
-      my $container = UV::StdioContainer->new;
-      $self->_setup_stdio_container($container, $self->{stdout});
-      $stdio_containers->[1] = $container;
-    }
-    
-    {
-      my $container = UV::StdioContainer->new;
-      $self->_setup_stdio_container($container, $self->{stderr});
-      $stdio_containers->[2] = $container;
-    }
-    
-    for (my $i = 0; $i < $extra_fds_count; $i++) {
-      my $stdio_index = 3 + $i;
-      my $container = UV::StdioContainer->new;
-      my $go_file = $extra_fds->[$i];
-      $self->_setup_stdio_container($container, $go_file);
-      $stdio_containers->[$stdio_index] = $container;
-    }
-    
-    $options->set_stdios($stdio_containers);
-    
-    return $options;
-  }
-  
   method start : void () {
     
     if ($self->{closed}) {
@@ -287,6 +210,83 @@ class Go::Exec::Cmd {
     
     my $close_ch = $self->{close_ch};
     $close_ch->read;
+  }
+  
+  private method to_uv_process_options : UV::ProcessOptions () {
+    
+    my $options = UV::ProcessOptions->new;
+    
+    $options->set_file($self->{path});
+    $options->set_args($self->{args});
+    $options->set_env($self->{env});
+    if ($self->{dir}) {
+      $options->set_cwd($self->{dir});
+    }
+    
+    my $extra_fds = $self->{extra_files};
+    my $extra_fds_count = $extra_fds ? @$extra_fds : 0;
+    my $stdio_count = 3 + $extra_fds_count;
+    
+    my $stdio_containers = new UV::StdioContainer[$stdio_count];
+    
+    {
+      my $container = UV::StdioContainer->new;
+      $self->_setup_stdio_container($container, $self->{stdin});
+      $stdio_containers->[0] = $container;
+    }
+    
+    {
+      my $container = UV::StdioContainer->new;
+      $self->_setup_stdio_container($container, $self->{stdout});
+      $stdio_containers->[1] = $container;
+    }
+    
+    {
+      my $container = UV::StdioContainer->new;
+      $self->_setup_stdio_container($container, $self->{stderr});
+      $stdio_containers->[2] = $container;
+    }
+    
+    for (my $i = 0; $i < $extra_fds_count; $i++) {
+      my $stdio_index = 3 + $i;
+      my $container = UV::StdioContainer->new;
+      my $go_file = $extra_fds->[$i];
+      $self->_setup_stdio_container($container, $go_file);
+      $stdio_containers->[$stdio_index] = $container;
+    }
+    
+    $options->set_stdios($stdio_containers);
+    
+    return $options;
+  }
+  
+  private method _setup_stdio_container : void ($container : UV::StdioContainer, $go_file : Go::File) {
+    
+    if (!$go_file) {
+      $container->set_flags(UV_C->UV_IGNORE);
+    }
+    else {
+      my $type = $go_file->{type};
+      
+      switch ($type) {
+        case Go::File->TYPE_FILE : {
+          $container->set_flags(UV_C->UV_INHERIT_FD);
+          $container->set_fd($go_file->{fd});
+        }
+        case Go::File->TYPE_PIPE : {
+          my $uv_loop = Go->uv_loop;
+          my $uv_pipe = UV::Handle::Pipe->new;
+          $uv_loop->pipe_init($uv_pipe, 0);
+          my $flags = UV_C->UV_CREATE_PIPE | UV_C->UV_WRITABLE_PIPE | UV_C->UV_READABLE_PIPE;
+          $container->set_flags($flags);
+          $container->set_stream($uv_pipe);
+          $go_file->{uv_stream} = $uv_pipe;
+        }
+        default : {
+          die "[Unexpected Error]Invalid Go::File type:\$type=$type";
+        }
+      }
+    }
   }
   
 }
