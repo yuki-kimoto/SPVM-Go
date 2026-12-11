@@ -54,12 +54,6 @@ Exceptions:
 
 This method must be called from the main thread. Otherwise an exception is thrown.
 
-=head2 go
-
-C<method go : void ($task : L<Callback|SPVM::Callback>, $caller_info : L<CallerInfo|SPVM::CallerInfo>);>
-
-Schedules a goroutine with $task and $caller_info.
-
 =head1 Copyright & License
 
 Copyright (c) 2023 Yuki Kimoto
