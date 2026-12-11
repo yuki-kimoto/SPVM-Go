@@ -41,13 +41,7 @@ class Go::Schedule {
     
     my $self = new Go::Schedule;
     
-    my $goroutines = QList->new(new Go::Goroutine[0]);
-    
-    $self->{enabled_goroutines} = $goroutines;
-    
     $self->{thread_id} = Thread::ThisThread->get_id;
-    
-    $self->{disabled_goroutines_h} = Hash->new;
     
     $self->{uv_loop} = UV::Loop->new;
     
@@ -58,6 +52,12 @@ class Go::Schedule {
     my $main_goroutine = Go::Goroutine->new_goroutine;
     
     $self->{main_goroutine} = $main_goroutine;
+    
+    my $goroutines = QList->new(new Go::Goroutine[0]);
+    
+    $self->{enabled_goroutines} = $goroutines;
+    
+    $self->{disabled_goroutines_h} = Hash->new;
     
     $self->{current_goroutine} = Go::Goroutine->new_goroutine(method : void () {
       # Do nothing
