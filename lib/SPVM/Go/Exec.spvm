@@ -8,7 +8,7 @@ class Go::Exec {
   
   static method command : Go::Exec::Cmd ($context : Go::Context, $command : string[]) {
     
-    my $self = new Go::Exec::Cmd;
+    my $self = Go::Exec::Cmd->new;
     $self->{context} = $context;
     $self->{path} = $command->[0];
     $self->{args} = $command;
