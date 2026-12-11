@@ -37,27 +37,29 @@ static void SPVM__Go__Goroutine__coro_start_cb (void* data) {
   SPVM_OBJ* obj_task = env->get_field_object_by_name(env, stack, obj_self, "task", &error_id, __func__, FILE_NAME, __LINE__);
   assert(error_id == 0);
   
-  void* method = env->get_instance_method(env, stack, obj_task, "");
-  
-  stack[0].oval = obj_task;
-  error_id = env->call_method(env, stack, method, 1, caller_func_name, caller_file, caller_line);
-  
-  if (error_id) {
-    // Reconstruct the full exception message including stack trace.
-    // The level 0 means the trace starts from the origin of the exception.
+  if (obj_task) {
+    void* method = env->get_instance_method(env, stack, obj_task, "");
     
-    int32_t scope_id = env->enter_scope(env, stack);
+    stack[0].oval = obj_task;
+    error_id = env->call_method(env, stack, method, 1, caller_func_name, caller_file, caller_line);
     
-    SPVM_OBJ* obj_full_exception_message = env->build_exception_message(env, stack, 0);
-    
-    fprintf(env->api->runtime->get_spvm_stderr(env->runtime), "[An exception thrown in a goroutine is converted to a warning]\n");
-    
-    // Print the full exception message with stack trace.
-    env->print_stderr(env, stack, obj_full_exception_message);
-    
-    env->leave_scope(env, stack, scope_id);
-    
-    fprintf(env->api->runtime->get_spvm_stderr(env->runtime), "\n");
+    if (error_id) {
+      // Reconstruct the full exception message including stack trace.
+      // The level 0 means the trace starts from the origin of the exception.
+      
+      int32_t scope_id = env->enter_scope(env, stack);
+      
+      SPVM_OBJ* obj_full_exception_message = env->build_exception_message(env, stack, 0);
+      
+      fprintf(env->api->runtime->get_spvm_stderr(env->runtime), "[An exception thrown in a goroutine is converted to a warning]\n");
+      
+      // Print the full exception message with stack trace.
+      env->print_stderr(env, stack, obj_full_exception_message);
+      
+      env->leave_scope(env, stack, scope_id);
+      
+      fprintf(env->api->runtime->get_spvm_stderr(env->runtime), "\n");
+    }
   }
   
   SPVM_OBJ* obj_return_back_goroutine = env->get_field_object_by_name(env, stack, obj_self, "return_back_goroutine", &error_id, __func__, FILE_NAME, __LINE__);
@@ -84,23 +86,14 @@ int32_t SPVM__Go__Goroutine__init_goroutine(SPVM_ENV* env, SPVM_VALUE* stack) {
   
   SPVM_OBJ* obj_self = stack[0].oval;
   
-  SPVM_OBJ* obj_task = env->get_field_object_by_name(env, stack, obj_self, "task", &error_id, __func__, FILE_NAME, __LINE__);
-  if (error_id) return error_id;
-  
   coro_context* st_coro_context = env->new_memory_block(env, stack, sizeof(coro_context));
-  struct coro_stack* st_coro_stack = NULL;
-  if (obj_task) {
-    st_coro_stack = env->new_memory_block(env, stack, sizeof(struct coro_stack));
-    
-    if (!coro_stack_alloc(st_coro_stack, 0)) {
-      return env->die(env, stack, "coro_stack_alloc failed.", __func__, FILE_NAME, __LINE__);
-    }
-    
-    coro_create(st_coro_context, SPVM__Go__Goroutine__coro_start_cb, obj_self, st_coro_stack->sptr,  st_coro_stack->ssze);
+  struct coro_stack* st_coro_stack = env->new_memory_block(env, stack, sizeof(struct coro_stack));
+  
+  if (!coro_stack_alloc(st_coro_stack, 0)) {
+    return env->die(env, stack, "coro_stack_alloc failed.", __func__, FILE_NAME, __LINE__);
   }
-  else {
-    coro_create(st_coro_context, NULL, NULL, NULL, 0);
-  }
+  
+  coro_create(st_coro_context, SPVM__Go__Goroutine__coro_start_cb, obj_self, st_coro_stack->sptr, st_coro_stack->ssze);
   
   SPVM__Go__Goroutine__CORO_DATA* coro_data = env->new_memory_block(env, stack, sizeof(SPVM__Go__Goroutine__CORO_DATA));
   
