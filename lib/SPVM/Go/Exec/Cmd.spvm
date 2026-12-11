@@ -89,7 +89,7 @@ class Go::Exec::Cmd {
     
     my $options = $self->to_uv_process_options;
     
-    my $finished_ref = [0];
+    my $exited_ref = [0];
     
     $self->{exit_status} = 0L;
     $self->{term_signal} = 0;
@@ -97,7 +97,6 @@ class Go::Exec::Cmd {
     my $uv_loop = Go->uv_loop;
     my $uv_process = $self->{uv_process};
     
-    # Notify waiters when child process exits
     my $exit_cb = [$self : ] method : void ($uv_process : UV::Handle::Process, $exit_status : long, $term_signal : int) {
       $self->{exit_status} = $exit_status;
       $self->{term_signal} = $term_signal;
@@ -109,10 +108,9 @@ class Go::Exec::Cmd {
     weaken $exit_cb->{self};
     $options->set_exit_cb($exit_cb);
     
-    # Kill process when context done fires before finish
-    my $cancel_cb = [$self : , $finished_ref : ] method : void () {
-      unless ($finished_ref->[0]) {
-        $finished_ref->[0] = 1;
+    my $cancel_cb = [$self : , $exited_ref : ] method : void () {
+      unless ($exited_ref->[0]) {
+        $exited_ref->[0] = 1;
         my $uv_process = $self->{uv_process};
         if ($uv_process) {
           $uv_process->kill(SIGNAL_C->SIGKILL);
