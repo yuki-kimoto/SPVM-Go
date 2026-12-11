@@ -5,29 +5,25 @@ class TestCase::Go::Goroutine {
   use IntList;
   use Array;
   
-  our $RESULT : IntList;
-  
   static method transfer_minimal : int () {
     
-    $RESULT = IntList->new;
+    my $result = IntList->new;
     
     my $main_goroutine = Go::Goroutine->new_main_goroutine;
     
-    my $goroutine = Go::Goroutine->new_goroutine(method : void () {
-      $RESULT->push(2);
+    my $goroutine = Go::Goroutine->new_goroutine([$result : ] method : void () {
+      $result->push(2);
     }, $main_goroutine);
     
-    $RESULT->push(1);
+    $result->push(1);
     
     Go::Goroutine->transfer($main_goroutine, $goroutine);
     
-    $RESULT->push(3);
+    $result->push(3);
     
-    unless (Array->equals_int($RESULT->to_array, [1, 2, 3])) {
+    unless (Array->equals_int($result->to_array, [1, 2, 3])) {
       return 0;
     }
-    
-    $RESULT = undef;
     
     return 1;
   }
@@ -51,59 +47,55 @@ class TestCase::Go::Goroutine {
   
   static method transfer : int () {
     
-    $RESULT = IntList->new;
+    my $result = IntList->new;
     
     my $goroutines = new Go::Goroutine[2];
     
     my $main_goroutine = Go::Goroutine->new_main_goroutine;
     
-    my $goroutine0 = Go::Goroutine->new_goroutine([has goroutines : Go::Goroutine[] = $goroutines] method : void () {
+    my $goroutine0 = Go::Goroutine->new_goroutine([$result : , $goroutines : Go::Goroutine[] = $goroutines] method : void () {
       
-      $RESULT->push(2);
+      $result->push(2);
       
-      my $goroutines = $self->{goroutines};
-      
-      my $goroutine1 = Go::Goroutine->new_goroutine([has goroutines : Go::Goroutine[] = $goroutines] method : void () {
+      my $goroutine1 = Go::Goroutine->new_goroutine([$result : , $goroutines : Go::Goroutine[] = $goroutines] method : void () {
         
-        $RESULT->push(4);
+        $result->push(4);
         
-        &foo;
+        &foo($result);
         
-        $RESULT->push(6);
+        $result->push(6);
         
         Go::Goroutine->transfer($self->{goroutines}[1], $self->{goroutines}[0]);
         
-        $RESULT->push(8);
+        $result->push(8);
         
       }, $goroutines->[0]);
       
       $goroutines->[1] = $goroutine1;
       
-      $RESULT->push(3);
+      $result->push(3);
       
       Go::Goroutine->transfer($goroutines->[0], $goroutines->[1]);
       
-      $RESULT->push(7);
+      $result->push(7);
       
       Go::Goroutine->transfer($goroutines->[0], $goroutines->[1]);
       
-      $RESULT->push(9);
+      $result->push(9);
       
     }, $main_goroutine);
     
     $goroutines->[0] = $goroutine0;
     
-    $RESULT->push(1);
+    $result->push(1);
     
     Go::Goroutine->transfer($main_goroutine, $goroutines->[0]);
     
-    $RESULT->push(10);
+    $result->push(10);
     
-    unless (Array->equals_int($RESULT->to_array, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])) {
+    unless (Array->equals_int($result->to_array, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])) {
       return 0;
     }
-    
-    $RESULT = undef;
     
     $goroutines->[0] = undef;
     
@@ -112,36 +104,34 @@ class TestCase::Go::Goroutine {
     return 1;
   }
   
-  static method foo : void () {
-    $RESULT->push(5);
+  static method foo : void ($result : IntList) {
+    $result->push(5);
   }
-
+  
   static method die : int () {
     
-    $RESULT = IntList->new;
+    my $result = IntList->new;
     
     my $main_goroutine = Go::Goroutine->new_main_goroutine;
     
-    my $goroutine = Go::Goroutine->new_goroutine(method : void () {
+    my $goroutine = Go::Goroutine->new_goroutine([$result : ] method : void () {
       
-      $RESULT->push(2);
+      $result->push(2);
       
       die "Goroutine Error.";
       
-      $RESULT->push(4);
+      $result->push(4);
     }, $main_goroutine);
     
-    $RESULT->push(1);
+    $result->push(1);
     
     Go::Goroutine->transfer($main_goroutine, $goroutine);
     
-    $RESULT->push(3);
+    $result->push(3);
     
-    unless (Array->equals_int($RESULT->to_array, [1, 2, 3])) {
+    unless (Array->equals_int($result->to_array, [1, 2, 3])) {
       return 0;
     }
-    
-    $RESULT = undef;
     
     return 1;
   }
