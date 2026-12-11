@@ -3,8 +3,9 @@
 
 class Go::Exec::Cmd {
   
-  allow Go::Exec;
   allow Go::Schedule;
+  
+  use Go::Exec;
   
   use Go::File;
   use UV::Constant as UV_C;

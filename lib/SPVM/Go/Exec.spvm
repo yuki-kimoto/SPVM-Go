@@ -9,9 +9,9 @@ class Go::Exec {
   static method command : Go::Exec::Cmd ($context : Go::Context, $command : string[]) {
     
     my $self = Go::Exec::Cmd->new;
-    $self->{context} = $context;
-    $self->{path} = $command->[0];
-    $self->{args} = $command;
+    $self->set_context($context);
+    $self->set_path($command->[0]);
+    $self->set_args($command);
     
     return $self;
   }
