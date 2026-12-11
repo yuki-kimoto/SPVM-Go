@@ -11,6 +11,8 @@ class Go::Exec::Cmd {
   use UV::ProcessOptions;
   use UV::StdioContainer;
   use UV::Callback::Exit;
+  use UV::Callback::Close;
+  use UV::Handle;
   use UV::Handle::Process;
   
   use Sys::Signal::Constant as SIGNAL_C;
@@ -38,6 +40,8 @@ class Go::Exec::Cmd {
   
   has exit_ch : Go::Channel;
   
+  has close_ch : Go::Channel;
+  
   has exit_status : long;
   
   has term_signal : int;
@@ -57,6 +61,9 @@ class Go::Exec::Cmd {
     
     my $exit_ch = Go->make;
     $self->{exit_ch} = $exit_ch;
+    
+    my $close_ch = Go->make;
+    $self->{close_ch} = $close_ch;
     
     return $self;
   }
@@ -167,8 +174,8 @@ class Go::Exec::Cmd {
     my $uv_loop = Go->uv_loop;
     my $uv_process = $self->{uv_process};
     
-    # Clean up process handle and callbacks on exit
-    my $exit_cb = [$self : , ] method : void ($uv_process : UV::Handle::Process, $exit_status : long, $term_signal : int) {
+    # Notify waiters when child process exits
+    my $exit_cb = [$self : ] method : void ($uv_process : UV::Handle::Process, $exit_status : long, $term_signal : int) {
       $self->{exit_status} = $exit_status;
       $self->{term_signal} = $term_signal;
       
@@ -255,9 +262,21 @@ class Go::Exec::Cmd {
       $self->{closed} = 1;
       
       my $uv_process = $self->{uv_process};
+      my $close_ch = $self->{close_ch};
+      
       if ($uv_process) {
-        $uv_process->close;
-        $self->{uv_process} = undef;
+        # Release handle reference and signal close completion
+        my $close_cb = [$self : , $close_ch : ] method : void ($handle : UV::Handle) {
+          $self->{uv_process} = undef;
+          if ($close_ch) {
+            $close_ch->close;
+          }
+        };
+        weaken $close_cb->{self};
+        $uv_process->close($close_cb);
+      }
+      elsif ($close_ch) {
+        $close_ch->close;
       }
     }
   }
@@ -265,6 +284,11 @@ class Go::Exec::Cmd {
   method DESTROY : void () {
     
     $self->close;
+    
+    my $close_ch = $self->{close_ch};
+    if ($close_ch) {
+      $close_ch->read;
+    }
   }
   
 }
