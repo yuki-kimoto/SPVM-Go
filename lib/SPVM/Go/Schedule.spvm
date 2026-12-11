@@ -114,7 +114,7 @@ class Go::Schedule {
       $uv_idle->start($process_next_goroutine_cb);
       
       Fn->defer([$self : ,] method : void () {
-        $self->cleanup_goroutines;
+        $self->init_goroutines;
       });
       
       $self->{started} = 1;
@@ -172,7 +172,7 @@ class Go::Schedule {
     return !!$all_goroutines_length;
   }
   
-  private method cleanup_goroutines : void () {
+  private method init_goroutines : void () {
     
     $self->{enabled_goroutines} = QList->new(new Go::Goroutine[0]);
     
