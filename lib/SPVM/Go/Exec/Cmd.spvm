@@ -11,6 +11,7 @@ class Go::Exec::Cmd {
   use UV::ProcessOptions;
   use UV::StdioContainer;
   use UV::Callback::Exit;
+  use UV::Handle::Process;
   
   has path : rw string;
   
@@ -30,9 +31,13 @@ class Go::Exec::Cmd {
   
   has context : rw Go::Context;
   
+  has uv_process : UV::Handle::Process;
+  
   static method new : Go::Exec::Cmd () {
     
     my $self = new Go::Exec::Cmd;
+    
+    $self->{uv_process} = UV::Handle::Process->new;
     
     return $self;
   }
@@ -148,7 +153,7 @@ class Go::Exec::Cmd {
     $self->{_exception_ref} = $exception_ref;
     
     my $uv_process_ref = [(UV::Handle::Process)undef];
-    my $uv_process = UV::Handle::Process->new;
+    my $uv_process = $self->{uv_process};
     $uv_process_ref->[0] = $uv_process;
     
     my $exit_cb_ref = [(UV::Callback::Exit)undef];
