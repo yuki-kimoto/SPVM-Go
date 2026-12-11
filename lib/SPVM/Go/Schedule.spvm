@@ -28,6 +28,8 @@ class Go::Schedule {
   
   has thread_id : Thread::ID;
   
+  has started : byte;
+  
   # Deprecated
   has uv_poll_close_cbs_h : ro Hash of Callback;
   
@@ -52,6 +54,10 @@ class Go::Schedule {
     $self->{uv_poll_close_cbs_h} = Hash->new;
     
     $self->{uv_pipe_close_cbs_h} = Hash->new;
+    
+    my $main_goroutine = Go::Goroutine->new_goroutine;
+    
+    $self->{main_goroutine} = $main_goroutine;
     
     return $self;
   }
@@ -85,7 +91,7 @@ class Go::Schedule {
     
     $self->prepare_current_goroutine;
     
-    if ($self->{main_goroutine}) {
+    if ($self->{started}) {
       my $current_goroutine = $self->{current_goroutine};
       
       my $main_goroutine = $self->{main_goroutine};
@@ -102,10 +108,6 @@ class Go::Schedule {
         }
       };
       
-      my $main_goroutine = Go::Goroutine->new_goroutine;
-      
-      $self->{main_goroutine} = $main_goroutine;
-      
       my $uv_loop = $self->{uv_loop};
       my $uv_idle = UV::Handle::Idle->new;
       $uv_loop->idle_init($uv_idle);
@@ -115,7 +117,11 @@ class Go::Schedule {
         $self->cleanup_goroutines;
       });
       
+      $self->{started} = 1;
+      
       $uv_loop->run(UV_C->UV_RUN_DEFAULT);
+      
+      $self->{started} = 0;
     }
   }
   
@@ -171,8 +177,6 @@ class Go::Schedule {
     $self->{enabled_goroutines} = QList->new(new Go::Goroutine[0]);
     
     $self->{disabled_goroutines_h} = Hash->new;
-    
-    $self->{main_goroutine} = undef;
     
     $self->{current_goroutine} = undef;
   }
