@@ -36,10 +36,21 @@ class Go::Goroutine : pointer {
     return $self;
   }
   
+  static method new_main_goroutine : Go::Goroutine () {
+    
+    my $self = new Go::Goroutine;
+    
+    $self->init_main_goroutine;
+    
+    return $self;
+  }
+  
   native static method transfer : void ($from : Go::Goroutine, $to : Go::Goroutine);
   
   # Instance Methods
   native private method init_goroutine : void ();
+  
+  native private method init_main_goroutine : void ();
   
   native method DESTROY : void ();
   

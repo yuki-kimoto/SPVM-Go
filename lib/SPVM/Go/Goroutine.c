@@ -131,6 +131,23 @@ int32_t SPVM__Go__Goroutine__init_goroutine(SPVM_ENV* env, SPVM_VALUE* stack) {
   return 0;
 }
 
+int32_t SPVM__Go__Goroutine__init_main_goroutine(SPVM_ENV* env, SPVM_VALUE* stack) {
+  
+  SPVM_OBJ* obj_self = stack[0].oval;
+  
+  coro_context* st_coro_context = env->new_memory_block(env, stack, sizeof(coro_context));
+  coro_create(st_coro_context, NULL, NULL, NULL, 0);
+  
+  SPVM__Go__Goroutine__CORO_DATA* coro_data = env->new_memory_block(env, stack, sizeof(SPVM__Go__Goroutine__CORO_DATA));
+  coro_data->st_coro_context = st_coro_context;
+  coro_data->env = env;
+  coro_data->stack = env->new_stack(env);
+  
+  env->set_pointer(env, stack, obj_self, coro_data);
+  
+  return 0;
+}
+
 int32_t SPVM__Go__Goroutine__transfer(SPVM_ENV* env, SPVM_VALUE* stack) {
   
   SPVM_OBJ* obj_goroutine_from = stack[0].oval;
