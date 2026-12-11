@@ -9,13 +9,13 @@ class Go::Goroutine : pointer {
   use Resource::Coro;
   
   # Fields
-  has task : Callback;
+  has task : ro Callback;
   
-  has return_back_goroutine : Go::Goroutine;
+  has return_back_goroutine : ro Go::Goroutine;
   
-  has finished : byte;
+  has finished : rw byte;
   
-  has disabled : byte;
+  has disabled : rw byte;
   
   has caller_info : rw CallerInfo;
   
