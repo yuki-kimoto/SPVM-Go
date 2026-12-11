@@ -167,8 +167,6 @@ class Go::Exec::Cmd {
   method close : void () {
     
     unless ($self->{closed}) {
-      $self->{closed} = 1;
-      
       my $uv_process = $self->{uv_process};
       my $close_ch = $self->{close_ch};
       
@@ -178,6 +176,8 @@ class Go::Exec::Cmd {
       };
       weaken $close_cb->{self};
       $uv_process->close($close_cb);
+      
+      $self->{closed} = 1;
     }
   }
   
