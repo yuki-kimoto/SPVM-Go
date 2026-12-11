@@ -10,7 +10,6 @@ class Go::Schedule {
   
   use Go::Goroutine;
   
-  use List;
   use QList;
   use Thread::ID;
   use Thread::ThisThread;
@@ -19,7 +18,7 @@ class Go::Schedule {
   # Fields
   has uv_loop : ro UV::Loop;
   
-  has enabled_goroutines : List of Go::Goroutine;
+  has enabled_goroutines : QList of Go::Goroutine;
   
   has disabled_goroutines_h : Hash of Go::Goroutine;
   
