@@ -1,5 +1,23 @@
 Revision history for SPVM::Go
 
+0.076 2026-12-11
+  [New Features]
+    - Add new_main_goroutine class method to Go::Goroutine.
+    - Publish add_goroutine method in Go::Schedule and 
+  [Incompatible Changes]
+    - Rename new to new_goroutine in Go::Goroutine and require $return_back_goroutine.
+    - Remove caller_info argument from Go::Goroutine#new_goroutine and read caller_info from field in coroutine callback with fallback.
+    - Remove go method from Go::Schedule.
+  [Internal Changes]
+    - Rename add_task to add_goroutine in Go::Schedule.
+    - Separate main goroutine initialization (init_main_goroutine) and normal goroutine initialization (init_goroutine) in Go::Goroutine.
+    - Add started field to Go::Schedule, move reset logic to init_goroutines, and use accessors (set_disabled, disabled, finished) on Go::Goroutine.
+    - Remove allow Go::Schedule and allow Go::Channel from Go::Goroutine, and remove unused close callback hash fields and Go->gosched calls in library code.
+  [Test Improvement]
+    - Remove class variables and update goroutine tests for Windows compatibility.
+  [Document Improvement]
+    - Add POD documentation for Go::Goroutine.
+
 0.075 2026-12-10
   [New Features]
     - Add new_duration class method to Go class.
