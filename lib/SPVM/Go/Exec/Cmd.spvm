@@ -36,13 +36,13 @@ class Go::Exec::Cmd {
   
   has exit_ch : Go::Channel;
   
-  has exit_status_ref : long[];
+  has exit_status : long;
   
-  has term_signal_ref : int[];
+  has term_signal : int;
   
-  has error_id_ref : int[];
+  has error_id : int;
   
-  has exception_ref : string[];
+  has exception : string;
   
   # Class Methods
   static method new : Go::Exec::Cmd () {
@@ -143,26 +143,21 @@ class Go::Exec::Cmd {
     my $exit_ch = Go->make;
     $self->{exit_ch} = $exit_ch;
     
+    $self->{exit_status} = 0L;
+    $self->{term_signal} = 0;
+    $self->{error_id} = 0;
+    $self->{exception} = undef;
+    
     my $uv_loop = Go->uv_loop;
-    
-    my $exit_status_ref = [(long)0];
-    my $term_signal_ref = [(int)0];
-    my $error_id_ref = [(int)0];
-    my $exception_ref = [(string)undef];
-    $self->{exit_status_ref} = $exit_status_ref;
-    $self->{term_signal_ref} = $term_signal_ref;
-    $self->{error_id_ref} = $error_id_ref;
-    $self->{exception_ref} = $exception_ref;
-    
     my $uv_process = $self->{uv_process};
     
     my $exit_cb_ref = [(UV::Callback::Exit)undef];
     my $cancel_cb_ref = [(Callback)undef];
     
     # Clean up process handle and callbacks on exit
-    my $exit_cb = [$self : ,$exit_status_ref : , $term_signal_ref : , $exit_ch : , $exit_cb_ref : , $cancel_cb_ref : ] method : void ($uv_process : UV::Handle::Process, $exit_status : long, $term_signal : int) {
-      $exit_status_ref->[0] = $exit_status;
-      $term_signal_ref->[0] = $term_signal;
+    my $exit_cb = [$self : , $exit_ch : , $exit_cb_ref : , $cancel_cb_ref : ] method : void ($uv_process : UV::Handle::Process, $exit_status : long, $term_signal : int) {
+      $self->{exit_status} = $exit_status;
+      $self->{term_signal} = $term_signal;
       
       $exit_ch->close;
       
@@ -180,15 +175,15 @@ class Go::Exec::Cmd {
     $options->set_exit_cb($exit_cb);
     
     # Kill process when context done fires before finish
-    my $cancel_cb = [$self : , $context : , $error_id_ref : , $exception_ref : , $finished_ref : , $sigkill : ] method : void () {
+    my $cancel_cb = [$self : , $context : , $finished_ref : , $sigkill : ] method : void () {
       my $err_id = $context ? $context->err : 0;
       if ($err_id > 0) {
-        $error_id_ref->[0] = $err_id;
-        $exception_ref->[0] = $context->cause;
+        $self->{error_id} = $err_id;
+        $self->{exception} = $context->cause;
       }
       else {
-        $error_id_ref->[0] = basic_type_id Go::Context::Error::Canceled;
-        $exception_ref->[0] = "context canceled";
+        $self->{error_id} = basic_type_id Go::Context::Error::Canceled;
+        $self->{exception} = "context canceled";
       }
       
       unless ($finished_ref->[0]) {
@@ -232,16 +227,13 @@ class Go::Exec::Cmd {
       $exit_ch->read;
     }
     
-    my $error_id_ref = $self->{error_id_ref};
-    my $exception_ref = $self->{exception_ref};
-    if ($error_id_ref && $error_id_ref->[0]) {
-      die $error_id_ref->[0], $exception_ref->[0];
+    my $error_id = $self->{error_id};
+    if ($error_id) {
+      die $error_id, $self->{exception};
     }
     
-    my $exit_status_ref = $self->{exit_status_ref};
-    my $term_signal_ref = $self->{term_signal_ref};
-    my $exit_status = $exit_status_ref ? $exit_status_ref->[0] : 0L;
-    my $term_signal = $term_signal_ref ? $term_signal_ref->[0] : 0;
+    my $exit_status = $self->{exit_status};
+    my $term_signal = $self->{term_signal};
     
     my $status = ($exit_status << 8) | $term_signal;
     
