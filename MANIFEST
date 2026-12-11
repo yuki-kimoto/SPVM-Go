@@ -77,6 +77,7 @@ t/Go-Fsnotify.t
 t/Go-Goroutine.t
 t/Go-Pipe.t
 t/Go-Poll.t
+t/Go-Schedule.t
 t/Go-Select.t
 t/Go-Signal.t
 t/Go-Ticker.t
@@ -93,6 +94,7 @@ t/lib/SPVM/TestCase/Go/Fsnotify.spvm
 t/lib/SPVM/TestCase/Go/Goroutine.spvm
 t/lib/SPVM/TestCase/Go/Pipe.spvm
 t/lib/SPVM/TestCase/Go/Poll.spvm
+t/lib/SPVM/TestCase/Go/Schedule.spvm
 t/lib/SPVM/TestCase/Go/Select.spvm
 t/lib/SPVM/TestCase/Go/Signal.spvm
 t/lib/SPVM/TestCase/Go/Ticker.spvm

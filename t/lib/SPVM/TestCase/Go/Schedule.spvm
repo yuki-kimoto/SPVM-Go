@@ -1,0 +1,173 @@
+class TestCase::Go::Schedule {
+  use Go::Schedule;
+  use Callback;
+  use IntList;
+  use Array;
+  use Thread;
+  
+  static method new_schedule : int () {
+    
+    my $schedule = Go::Schedule->new;
+    
+    unless ($schedule) {
+      return 0;
+    }
+    
+    unless ($schedule->uv_loop) {
+      return 0;
+    }
+    
+    return 1;
+  }
+  
+  static method add_and_run : int () {
+    
+    my $schedule = Go::Schedule->new;
+    my $result = IntList->new;
+    
+    $schedule->add_goroutine([$result : , $schedule : Go::Schedule = $schedule] method : void () {
+      $result->push(1);
+      $schedule->run;
+      $result->push(3);
+    }, caller);
+    
+    $schedule->add_goroutine([$result : , $schedule : Go::Schedule = $schedule] method : void () {
+      $result->push(2);
+      $schedule->run;
+      $result->push(4);
+    }, caller);
+    
+    $schedule->run;
+    
+    unless (Array->equals_int($result->to_array, [1, 2, 3, 4])) {
+      return 0;
+    }
+    
+    return 1;
+  }
+  
+  static method disable_and_enable : int () {
+    
+    my $schedule = Go::Schedule->new;
+    my $result = IntList->new;
+    my $disabled_goroutines = new Go::Goroutine[1];
+    
+    # Disable goroutine 0 and keep it paused until goroutine 1 re-enables it.
+    $schedule->add_goroutine([$result : , $schedule : Go::Schedule = $schedule, $disabled_goroutines : Go::Goroutine[] = $disabled_goroutines] method : void () {
+      $result->push(1);
+      my $g = $schedule->disable_current_goroutine;
+      $disabled_goroutines->[0] = $g;
+      $schedule->run;
+      $result->push(4);
+    }, caller);
+    
+    $schedule->add_goroutine([$result : , $schedule : Go::Schedule = $schedule, $disabled_goroutines : Go::Goroutine[] = $disabled_goroutines] method : void () {
+      $result->push(2);
+      $schedule->enable_goroutine($disabled_goroutines->[0]);
+      $result->push(3);
+    }, caller);
+    
+    $schedule->run;
+    
+    $disabled_goroutines->[0] = undef;
+    
+    unless (Array->equals_int($result->to_array, [1, 2, 3, 4])) {
+      return 0;
+    }
+    
+    return 1;
+  }
+  
+  static method enable_without_disabled : int () {
+    
+    my $schedule = Go::Schedule->new;
+    my $result = IntList->new;
+    my $goroutine = Go::Goroutine->new_goroutine(undef, Go::Goroutine->new_main_goroutine);
+    
+    # Enabling a goroutine not in disabled_goroutines_h must not push it to enabled queue.
+    $schedule->add_goroutine([$result : , $schedule : Go::Schedule = $schedule, $goroutine : Go::Goroutine = $goroutine] method : void () {
+      $result->push(1);
+      $schedule->enable_goroutine($goroutine);
+      $result->push(2);
+    }, caller);
+    
+    $schedule->run;
+    
+    unless (Array->equals_int($result->to_array, [1, 2])) {
+      return 0;
+    }
+    
+    return 1;
+  }
+  
+  static method rerun_after_finish : int () {
+    
+    my $schedule = Go::Schedule->new;
+    my $result = IntList->new;
+    
+    $schedule->add_goroutine([$result : ] method : void () {
+      $result->push(1);
+    }, caller);
+    
+    $schedule->run;
+    
+    $schedule->add_goroutine([$result : ] method : void () {
+      $result->push(2);
+    }, caller);
+    
+    $schedule->run;
+    
+    unless (Array->equals_int($result->to_array, [1, 2])) {
+      return 0;
+    }
+    
+    return 1;
+  }
+  
+  static method die_in_goroutine : int () {
+    
+    my $schedule = Go::Schedule->new;
+    my $result = IntList->new;
+    
+    $schedule->add_goroutine([$result : ] method : void () {
+      $result->push(1);
+      die "Schedule goroutine error.";
+    }, caller);
+    
+    $schedule->add_goroutine([$result : ] method : void () {
+      $result->push(2);
+    }, caller);
+    
+    $schedule->run;
+    
+    unless (Array->equals_int($result->to_array, [1, 2])) {
+      return 0;
+    }
+    
+    return 1;
+  }
+  
+  static method run_from_non_main_thread_exception : int () {
+    
+    my $schedule = Go::Schedule->new;
+    my $exception_ref = new string[1];
+    
+    my $thread = Thread->new([$schedule : Go::Schedule = $schedule, $exception_ref : string[] = $exception_ref] method : void () {
+      eval {
+        $schedule->run;
+      };
+      if ($@) {
+        $exception_ref->[0] = $@;
+      }
+    });
+    
+    $thread->join;
+    
+    unless ($exception_ref->[0]) {
+      return 0;
+    }
+    
+    return 1;
+  }
+  
+}
