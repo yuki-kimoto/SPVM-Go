@@ -89,8 +89,6 @@ class Go::Exec::Cmd {
     
     my $options = $self->to_uv_process_options;
     
-    my $killed_ref = [0];
-    
     $self->{exit_status} = 0L;
     $self->{term_signal} = 0;
     
@@ -108,12 +106,9 @@ class Go::Exec::Cmd {
     weaken $exit_cb->{self};
     $options->set_exit_cb($exit_cb);
     
-    my $kill_cb = [$self : , $killed_ref : ] method : void () {
-      unless ($killed_ref->[0]) {
-        $killed_ref->[0] = 1;
-        my $uv_process = $self->{uv_process};
-        $uv_process->kill(SIGNAL_C->SIGKILL);
-      }
+    my $kill_cb = [$self : , ] method : void () {
+      my $uv_process = $self->{uv_process};
+      $uv_process->kill(SIGNAL_C->SIGKILL);
     };
     weaken $kill_cb->{self};
     
