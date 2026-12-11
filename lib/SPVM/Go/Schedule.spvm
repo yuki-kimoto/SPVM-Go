@@ -154,8 +154,6 @@ class Go::Schedule {
         
         my $main_goroutine = $self->{main_goroutine};
         
-        $goroutine->{return_back_goroutine} = $main_goroutine;
-        
         $self->{current_goroutine} = $goroutine;
         
         Go::Goroutine->transfer($main_goroutine, $goroutine);
