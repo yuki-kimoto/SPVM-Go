@@ -4,7 +4,6 @@
 class Go::Goroutine : pointer {
   version_from Go;
   allow Go::Schedule;
-  allow Go::Channel;
   
   use Callback;
   use Resource::Coro;
