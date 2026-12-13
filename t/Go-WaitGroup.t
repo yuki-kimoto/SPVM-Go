@@ -10,9 +10,15 @@ my $api = SPVM::api();
 
 my $start_memory_blocks_count = $api->get_memory_blocks_count();
 
-ok(SPVM::TestCase::Go::WaitGroup->basic);
+ok(SPVM::TestCase::Go::WaitGroup->new);
 
-ok(SPVM::TestCase::Go::WaitGroup->thread_safe);
+ok(SPVM::TestCase::Go::WaitGroup->add);
+
+ok(SPVM::TestCase::Go::WaitGroup->done);
+
+ok(SPVM::TestCase::Go::WaitGroup->wait);
+
+ok(SPVM::TestCase::Go::WaitGroup->reuse_wait_group);
 
 $api->destroy_runtime_permanent_vars;
 
