@@ -448,8 +448,6 @@ class TestCase::Go::Pipe {
           });
           $writer_wg->wait;
 
-=pod TODO
-
           my $read_buffer = new_string_len 3;
           my $read_buffer_length = length $read_buffer;
           my $read_buffer_offset = 0;
@@ -460,8 +458,6 @@ class TestCase::Go::Pipe {
           unless ($@ isa Go::Context::Error) {
             return;
           }
-=cut
-
         });
         
         $wg->wait;
