@@ -6,33 +6,24 @@ class TestCase::Go::Channel {
   
   static method unbuffered_minimal : int () {
     
-    my $success_ref = [0];
     my $result = IntList->new;
+    my $ch = Go->make;
+    my $wg = Go->new_wait_group(1);
     
-    Go->go([$result : ] method : void () {
-      
-      my $ch = Go->make;
-      
-      Go->go([$ch : ] method : void () {
-        
-        $ch->write(1);
+    Go->go([$ch : , $wg : ] method : void () {
+      Fn->defer([$wg : ] method : void () {
+        $wg->done;
       });
       
-      my $value = (int)$ch->read;
-      
-      $result->push($value);
+      $ch->write(1);
     });
     
-    Go->gosched;
+    my $value = (int)$ch->read;
+    $result->push($value);
+    
+    $wg->wait;
     
     unless (Array->equals_int($result->to_array, [1])) {
-      diag;
-    }
-    else {
-      $success_ref->[0]++;
-    }
-    
-    unless ($success_ref->[0] == 1) {
       diag;
       return 0;
     }
@@ -40,7 +31,7 @@ class TestCase::Go::Channel {
     return 1;
   }
   
-  static method unbuffered : int () {
+    static method unbuffered : int () {
     
     my $success_ref = [0];
     my $result = IntList->new;
@@ -106,40 +97,33 @@ class TestCase::Go::Channel {
     
     return 1;
   }
+
   
   static method buffered_minimal : int () {
     
-    my $success_ref = [0];
     my $result = IntList->new;
+    my $ch = Go->make(1);
+    my $wg = Go->new_wait_group(1);
     
-    Go->go([$result : ] method : void () {
-      
-      my $ch = Go->make(1);
-      
-      Go->go([$ch : , $result : ] method : void () {
-        
-        my $ok = 0;
-        
-        my $value = (int)$ch->read(\$ok);
-        
-        $result->push($value);
+    Go->go([$ch : , $result : , $wg : ] method : void () {
+      Fn->defer([$wg : ] method : void () {
+        $wg->done;
       });
       
-      $ch->write(2);
+      my $ok = 0;
       
-      $result->push(1);
+      my $value = (int)$ch->read(\$ok);
+      
+      $result->push($value);
     });
     
-    Go->gosched;
+    $ch->write(2);
+    
+    $result->push(1);
+    
+    $wg->wait;
     
     unless (Array->equals_int($result->to_array, [1, 2])) {
-      diag;
-    }
-    else {
-      $success_ref->[0]++;
-    }
-    
-    unless ($success_ref->[0] == 1) {
       diag;
       return 0;
     }
@@ -149,53 +133,45 @@ class TestCase::Go::Channel {
   
   static method buffered : int () {
     
-    my $success_ref = [0];
     my $result = IntList->new;
+    my $ch = Go->make(1);
+    my $wg = Go->new_wait_group(1);
     
-    Go->go([$result : ] method : void () {
-      
-      my $ch = Go->make(1);
-      
-      Go->go([$ch : , $result : ] method : void () {
-        
-        my $ok = 0;
-        
-        my $value1 = (int)$ch->read(\$ok);
-        
-        $result->push(-2);
-        
-        $result->push($ch->len);
-        
-        $result->push($value1);
-        
-        my $value2 = (int)$ch->read(\$ok);
-        
-        $result->push(-3);
-        
-        $result->push($value2);
+    Go->go([$ch : , $result : , $wg : ] method : void () {
+      Fn->defer([$wg : ] method : void () {
+        $wg->done;
       });
       
-      $ch->write(10);
+      my $ok = 0;
       
-      $result->push(-1);
+      my $value1 = (int)$ch->read(\$ok);
+      
+      $result->push(-2);
       
       $result->push($ch->len);
       
-      $ch->write(11);
+      $result->push($value1);
       
-      $result->push(-4);
+      my $value2 = (int)$ch->read(\$ok);
+      
+      $result->push(-3);
+      
+      $result->push($value2);
     });
     
-    Go->gosched;
+    $ch->write(10);
+    
+    $result->push(-1);
+    
+    $result->push($ch->len);
+    
+    $ch->write(11);
+    
+    $result->push(-4);
+    
+    $wg->wait;
     
     unless (Array->equals_int($result->to_array, [-1, 1, -2, 0, 10, -3, 11, -4])) {
-      diag;
-    }
-    else {
-      $success_ref->[0]++;
-    }
-    
-    unless ($success_ref->[0] == 1) {
       diag;
       return 0;
     }
@@ -205,16 +181,12 @@ class TestCase::Go::Channel {
   
   static method cap : int () {
     
-    my $success_ref = [0];
-    
     {
       my $ch = Go->make;
       
       unless ($ch->cap == 0) {
         diag;
-      }
-      else {
-        $success_ref->[0]++;
+        return 0;
       }
     }
     
@@ -223,9 +195,7 @@ class TestCase::Go::Channel {
       
       unless ($ch->cap == 0) {
         diag;
-      }
-      else {
-        $success_ref->[0]++;
+        return 0;
       }
     }
     
@@ -234,15 +204,8 @@ class TestCase::Go::Channel {
       
       unless ($ch->cap == 2) {
         diag;
+        return 0;
       }
-      else {
-        $success_ref->[0]++;
-      }
-    }
-    
-    unless ($success_ref->[0] == 3) {
-      diag;
-      return 0;
     }
     
     return 1;
@@ -250,16 +213,12 @@ class TestCase::Go::Channel {
   
   static method len : int () {
     
-    my $success_ref = [0];
-    
     {
       my $ch = Go->make;
       
       unless ($ch->len == 0) {
         diag;
-      }
-      else {
-        $success_ref->[0]++;
+        return 0;
       }
     }
     
@@ -268,48 +227,39 @@ class TestCase::Go::Channel {
       
       unless ($ch->len == 0) {
         diag;
-      }
-      else {
-        $success_ref->[0]++;
+        return 0;
       }
     }
     
     {
       my $result = IntList->new;
+      my $ch = Go->make(1);
+      my $wg = Go->new_wait_group(1);
       
-      Go->go([$result : ] method : void () {
-        
-        my $ch = Go->make(1);
-        
-        Go->go([$ch : , $result : ] method : void () {
-          
-          $ch->write(1);
-          
-          $result->push($ch->len);
+      Go->go([$ch : , $result : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
         });
         
-        Go::Timer->sleep_sec(0.1);
-        
-        my $ok = 0;
-        
-        $ch->read(\$ok);
+        $ch->write(1);
         
         $result->push($ch->len);
       });
       
-      Go->gosched;
+      Go::Timer->sleep_sec(0.1);
+      
+      my $ok = 0;
+      
+      $ch->read(\$ok);
+      
+      $result->push($ch->len);
+      
+      $wg->wait;
       
       unless (Array->equals_int($result->to_array, [1, 0])) {
         diag;
+        return 0;
       }
-      else {
-        $success_ref->[0]++;
-      }
-    }
-    
-    unless ($success_ref->[0] == 3) {
-      diag;
-      return 0;
     }
     
     return 1;
@@ -516,29 +466,21 @@ class TestCase::Go::Channel {
   
   static method issues8 : int () {
     
-    my $success_ref = [0];
+    my $ch = Go->make;
+    my $wg = Go->new_wait_group(1);
     
-    Go->go(method : void () {
-      my $ch = Go->make;
-      
-      Go->go([$ch : ] method : void () {
-        $ch->write(1);
+    Go->go([$ch : , $wg : ] method : void () {
+      Fn->defer([$wg : ] method : void () {
+        $wg->done;
       });
       
-      Go->gosched;
-      
-      my $read_ok = 0;
-      $ch->read(\$read_ok);
+      $ch->write(1);
     });
     
-    Go->gosched;
+    my $read_ok = 0;
+    $ch->read(\$read_ok);
     
-    $success_ref->[0]++;
-    
-    unless ($success_ref->[0] == 1) {
-      diag;
-      return 0;
-    }
+    $wg->wait;
     
     return 1;
   }
@@ -546,36 +488,58 @@ class TestCase::Go::Channel {
   static method write : int () {
     
     {
-      my $success_ref = [0];
+      my $ch = Go->make;
+      my $wg = Go->new_wait_group(1);
       
-      Go->go([$success_ref : ] method : void () {
-        
-        my $ch = Go->make;
-        
-        Go->go([$ch : ] method : void () {
-          
-          $ch->write;
+      Go->go([$ch : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
         });
         
-        my $ok = 0;
-        my $val = $ch->read(\$ok);
-        unless ($ok == 1) {
-          diag;
-        }
-        else {
-          $success_ref->[0]++;
-        }
-        if ($val) {
-          diag;
-        }
-        else {
-          $success_ref->[0]++;
-        }
+        $ch->write;
       });
       
-      Go->gosched;
+      my $ok = 0;
+      my $val = $ch->read(\$ok);
+      unless ($ok == 1) {
+        diag;
+        return 0;
+      }
+      if ($val) {
+        diag;
+        return 0;
+      }
       
-      unless ($success_ref->[0] == 2) {
+      $wg->wait;
+    }
+    
+    return 1;
+  }
+  
+  static method read_non_blocking : int () {
+    
+    {
+      my $ch = Go->make(1);
+      
+      my $info_empty = $ch->read_non_blocking;
+      unless ($info_empty == undef) {
+        diag;
+        return 0;
+      }
+      
+      $ch->write(42);
+      my $info_read = $ch->read_non_blocking;
+      unless ($info_read && $info_read->ok == 1 && (int)$info_read->value == 42 && $info_read->channel == $ch && $info_read->is_write == 0) {
+        diag;
+        return 0;
+      }
+    }
+    
+    {
+      my $ch_closed = Go->make;
+      $ch_closed->close;
+      my $info_closed = $ch_closed->read_non_blocking;
+      unless ($info_closed && $info_closed->ok == 0 && $info_closed->value == undef && $info_closed->channel == $ch_closed && $info_closed->is_write == 0) {
         diag;
         return 0;
       }
@@ -584,99 +548,37 @@ class TestCase::Go::Channel {
     return 1;
   }
   
-  static method read_non_blocking : int () {
-    
-    my $success_ref = [0];
-    
-    Go->go([$success_ref : ] method : void () {
-      
-      my $ch = Go->make(1);
-      
-      my $info_empty = $ch->read_non_blocking;
-      unless ($info_empty == undef) {
-        diag;
-      }
-      else {
-        $success_ref->[0]++;
-      }
-      
-      $ch->write(42);
-      my $info_read = $ch->read_non_blocking;
-      unless ($info_read && $info_read->ok == 1 && (int)$info_read->value == 42 && $info_read->channel == $ch && $info_read->is_write == 0) {
-        diag;
-      }
-      else {
-        $success_ref->[0]++;
-      }
-      
-      my $ch_closed = Go->make;
-      $ch_closed->close;
-      my $info_closed = $ch_closed->read_non_blocking;
-      unless ($info_closed && $info_closed->ok == 0 && $info_closed->value == undef && $info_closed->channel == $ch_closed && $info_closed->is_write == 0) {
-        diag;
-      }
-      else {
-        $success_ref->[0]++;
-      }
-    });
-    
-    Go->gosched;
-    
-    unless ($success_ref->[0] == 3) {
-      diag;
-      return 0;
-    }
-    
-    return 1;
-  }
-  
   static method write_non_blocking : int () {
     
-    my $success_ref = [0];
-    
-    Go->go([$success_ref : ] method : void () {
-      
+    {
       my $ch_unbuf = Go->make;
       my $info_unbuf = $ch_unbuf->write_non_blocking(1);
       unless ($info_unbuf == undef) {
         diag;
+        return 0;
       }
-      else {
-        $success_ref->[0]++;
-      }
-      
+    }
+    
+    {
       my $ch_buf = Go->make(1);
       my $info_w1 = $ch_buf->write_non_blocking(100);
       unless ($info_w1 && $info_w1->ok == 1 && $info_w1->channel == $ch_buf && $info_w1->is_write == 1) {
         diag;
-      }
-      else {
-        $success_ref->[0]++;
+        return 0;
       }
       
       my $info_w2 = $ch_buf->write_non_blocking(200);
       unless ($info_w2 == undef) {
         diag;
-      }
-      else {
-        $success_ref->[0]++;
+        return 0;
       }
       
       my $ok = 0;
       my $val = $ch_buf->read(\$ok);
       unless ($ok == 1 && (int)$val == 100) {
         diag;
+        return 0;
       }
-      else {
-        $success_ref->[0]++;
-      }
-    });
-    
-    Go->gosched;
-    
-    unless ($success_ref->[0] == 4) {
-      diag;
-      return 0;
     }
     
     return 1;
@@ -835,4 +737,5 @@ class TestCase::Go::Channel {
     
     return 1;
   }
+  
 }
