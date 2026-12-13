@@ -43,97 +43,95 @@ class TestCase::Go::WaitGroup {
   
   static method thread_safe : int () {
     
-    my $results = new int[2];
-    
-    Go->go([$results : ] method : void () {
-      Go->go([$results : ] method : void () {
-        my $wg = Go::WaitGroup->new;
-        
-        $wg->add(2);
-        
-        my $thread0 = Thread->new([$wg : , $results : ] method : void () {
-          Fn->defer([$wg : ] method : void () {
-            $wg->done;
-          });
-          
-          Sys->sleep(1);
-          
-          $results->[0] = 1;
+    {
+      my $results = new int[2];
+      my $wg = Go::WaitGroup->new;
+      
+      $wg->add(2);
+      
+      my $thread0 = Thread->new([$wg : , $results : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
         });
         
-        my $thread1 = Thread->new([$wg : , $results : ] method : void () {
-          Fn->defer([$wg : ] method : void () {
-            $wg->done;
-          });
-          
-          $results->[1] = 2;
-        });
+        Sys->sleep(1);
         
-        $wg->wait;
-        
-        $thread0->join;
-        $thread1->join;
-        
+        $results->[0] = 1;
       });
       
-      Go->go(method : void () {
-        my $wg = Go::WaitGroup->new;
+      my $thread1 = Thread->new([$wg : , $results : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
         
-        my $threads_list = List->new(new Thread[0]);
-        
-        $wg->add(400);
-        
-        for (my $i = 0; $i < 100; $i++) {
-          Go->go([$wg : ] method : void () {
-            Fn->defer([$wg : ] method : void () {
-              $wg->done;
-            });
-            
-          });
-        }
-        
-        for (my $i = 0; $i < 100; $i++) {
-          my $thread = Thread->new([$wg : ] method : void () {
-            Fn->defer([$wg : ] method : void () {
-              $wg->done;
-            });
+        $results->[1] = 2;
+      });
+      
+      $wg->wait;
+      
+      $thread0->join;
+      $thread1->join;
+      
+      unless (Array->equals_int($results, [1, 2])) {
+        return 0;
+      }
+    }
+    
+    {
+      my $results = new int[2];
+      my $wg = Go::WaitGroup->new;
+      
+      my $threads_list = List->new(new Thread[0]);
+      
+      $wg->add(400);
+      
+      for (my $i = 0; $i < 100; $i++) {
+        Go->go([$wg : , $results : ] method : void () {
+          Fn->defer([$wg : ] method : void () {
+            $wg->done;
           });
           
-          $threads_list->push($thread);
-        }
-        
-        for (my $i = 0; $i < 100; $i++) {
-          Go->go([$wg : ] method : void () {
-            Fn->defer([$wg : ] method : void () {
-              $wg->done;
-            });
-            
+        });
+      }
+      
+      for (my $i = 0; $i < 100; $i++) {
+        my $thread = Thread->new([$wg : , $results : ] method : void () {
+          Fn->defer([$wg : ] method : void () {
+            $wg->done;
           });
-        }
+        });
         
-        for (my $i = 0; $i < 100; $i++) {
-          my $thread = Thread->new([$wg : ] method : void () {
-            Fn->defer([$wg : ] method : void () {
-              $wg->done;
-            });
+        $threads_list->push($thread);
+      }
+      
+      for (my $i = 0; $i < 100; $i++) {
+        Go->go([$wg : , $results : ] method : void () {
+          Fn->defer([$wg : ] method : void () {
+            $wg->done;
           });
-          $threads_list->push($thread);
-        }
-        
-        $wg->wait;
-        
-        for (my $i = 0; $i < $threads_list->length; $i++) {
-          my $thread = (Thread)$threads_list->get($i);
-          $thread->join;
-        }
-        
-      });
-    });
-    
-    Go->gosched;
-    
-    unless (Array->equals_int($results, [1, 2])) {
-      return 0;
+          
+        });
+      }
+      
+      for (my $i = 0; $i < 100; $i++) {
+        my $thread = Thread->new([$wg : , $results : ] method : void () {
+          Fn->defer([$wg : ] method : void () {
+            $wg->done;
+          });
+        });
+        $threads_list->push($thread);
+      }
+      
+      $wg->wait;
+      
+      for (my $i = 0; $i < $threads_list->length; $i++) {
+        my $thread = (Thread)$threads_list->get($i);
+        $thread->join;
+      }
+      
+      unless (Array->equals_int($results, [0, 0])) {
+        return 0;
+      }
     }
     
     return 1;
