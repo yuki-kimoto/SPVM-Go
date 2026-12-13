@@ -7,19 +7,22 @@ class TestCase::Go::Channel {
   static method unbuffered_minimal : int () {
     
     my $result = IntList->new;
-    my $ch = Go->make;
     my $wg = Go->new_wait_group(1);
     
-    Go->go([$ch : , $wg : ] method : void () {
+    Go->go([$result : , $wg : ] method : void () {
       Fn->defer([$wg : ] method : void () {
         $wg->done;
       });
       
-      $ch->write(1);
+      my $ch = Go->make;
+      
+      Go->go([$ch : ] method : void () {
+        $ch->write(1);
+      });
+      
+      my $value = (int)$ch->read;
+      $result->push($value);
     });
-    
-    my $value = (int)$ch->read;
-    $result->push($value);
     
     $wg->wait;
     
@@ -45,7 +48,6 @@ class TestCase::Go::Channel {
       my $ch = Go->make;
       
       Go->go([$ch : ] method : void () {
-        
         $ch->write(1);
         
         $ch->write(2);
@@ -106,24 +108,34 @@ class TestCase::Go::Channel {
   static method buffered_minimal : int () {
     
     my $result = IntList->new;
-    my $ch = Go->make(1);
     my $wg = Go->new_wait_group(1);
     
-    Go->go([$ch : , $result : , $wg : ] method : void () {
+    Go->go([$result : , $wg : ] method : void () {
       Fn->defer([$wg : ] method : void () {
         $wg->done;
       });
       
-      my $ok = 0;
+      my $ch = Go->make(1);
+      my $inner_wg = Go->new_wait_group(1);
       
-      my $value = (int)$ch->read(\$ok);
+      Go->go([$ch : , $result : , $inner_wg : ] method : void () {
+        Fn->defer([$inner_wg : ] method : void () {
+          $inner_wg->done;
+        });
+        
+        my $ok = 0;
+        
+        my $value = (int)$ch->read(\$ok);
+        
+        $result->push($value);
+      });
       
-      $result->push($value);
+      $ch->write(2);
+      
+      $result->push(1);
+      
+      $inner_wg->wait;
     });
-    
-    $ch->write(2);
-    
-    $result->push(1);
     
     $wg->wait;
     
@@ -138,40 +150,50 @@ class TestCase::Go::Channel {
   static method buffered : int () {
     
     my $result = IntList->new;
-    my $ch = Go->make(1);
     my $wg = Go->new_wait_group(1);
     
-    Go->go([$ch : , $result : , $wg : ] method : void () {
+    Go->go([$result : , $wg : ] method : void () {
       Fn->defer([$wg : ] method : void () {
         $wg->done;
       });
       
-      my $ok = 0;
+      my $ch = Go->make(1);
+      my $inner_wg = Go->new_wait_group(1);
       
-      my $value1 = (int)$ch->read(\$ok);
+      Go->go([$ch : , $result : , $inner_wg : ] method : void () {
+        Fn->defer([$inner_wg : ] method : void () {
+          $inner_wg->done;
+        });
+        
+        my $ok = 0;
+        
+        my $value1 = (int)$ch->read(\$ok);
+        
+        $result->push(-2);
+        
+        $result->push($ch->len);
+        
+        $result->push($value1);
+        
+        my $value2 = (int)$ch->read(\$ok);
+        
+        $result->push(-3);
+        
+        $result->push($value2);
+      });
       
-      $result->push(-2);
+      $ch->write(10);
+      
+      $result->push(-1);
       
       $result->push($ch->len);
       
-      $result->push($value1);
+      $ch->write(11);
       
-      my $value2 = (int)$ch->read(\$ok);
+      $result->push(-4);
       
-      $result->push(-3);
-      
-      $result->push($value2);
+      $inner_wg->wait;
     });
-    
-    $ch->write(10);
-    
-    $result->push(-1);
-    
-    $result->push($ch->len);
-    
-    $ch->write(11);
-    
-    $result->push(-4);
     
     $wg->wait;
     
@@ -237,26 +259,36 @@ class TestCase::Go::Channel {
     
     {
       my $result = IntList->new;
-      my $ch = Go->make(1);
       my $wg = Go->new_wait_group(1);
       
-      Go->go([$ch : , $result : , $wg : ] method : void () {
+      Go->go([$result : , $wg : ] method : void () {
         Fn->defer([$wg : ] method : void () {
           $wg->done;
         });
         
-        $ch->write(1);
+        my $ch = Go->make(1);
+        my $inner_wg = Go->new_wait_group(1);
+        
+        Go->go([$ch : , $result : , $inner_wg : ] method : void () {
+          Fn->defer([$inner_wg : ] method : void () {
+            $inner_wg->done;
+          });
+          
+          $ch->write(1);
+          
+          $result->push($ch->len);
+        });
+        
+        Go::Timer->sleep_sec(0.1);
+        
+        my $ok = 0;
+        
+        $ch->read(\$ok);
         
         $result->push($ch->len);
+        
+        $inner_wg->wait;
       });
-      
-      Go::Timer->sleep_sec(0.1);
-      
-      my $ok = 0;
-      
-      $ch->read(\$ok);
-      
-      $result->push($ch->len);
       
       $wg->wait;
       
@@ -301,13 +333,16 @@ class TestCase::Go::Channel {
     
     {
       my $result = IntList->new;
+      my $wg = Go->new_wait_group(1);
       
-      Go->go([$result : ] method : void () {
+      Go->go([$result : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
         
         my $ch = Go->make;
         
         Go->go([$ch : ] method : void () {
-          
           $ch->write(1);
           
           $ch->write(2);
@@ -328,6 +363,7 @@ class TestCase::Go::Channel {
         $result->push($value2);
         
         $result->push($ok);
+        
         my $value3 = $ch->read(\$ok);
         
         if ($value3) {
@@ -340,7 +376,7 @@ class TestCase::Go::Channel {
         $result->push($ok);
       });
       
-      Go->gosched;
+      $wg->wait;
       
       # Expected value and ok pairs
       my $expected = [
@@ -368,13 +404,27 @@ class TestCase::Go::Channel {
   static method extra : int () {
     
     my $success_ref = [0];
+    my $wg = Go->new_wait_group(1);
     
-    Go->go(method : void () {
-      Go->go(method : void () {
+    Go->go([$wg : ] method : void () {
+      Fn->defer([$wg : ] method : void () {
+        $wg->done;
+      });
+      
+      my $inner_wg = Go->new_wait_group(2);
+      
+      Go->go([$inner_wg : ] method : void () {
+        Fn->defer([$inner_wg : ] method : void () {
+          $inner_wg->done;
+        });
         
         my $ch = Go->make(2);
+        my $writer_wg = Go->new_wait_group(1);
         
-        Go->go([$ch : ] method : void () {
+        Go->go([$ch : , $writer_wg : ] method : void () {
+          Fn->defer([$writer_wg : ] method : void () {
+            $writer_wg->done;
+          });
           
           my $len1 = $ch->len;
           
@@ -390,8 +440,6 @@ class TestCase::Go::Channel {
           
           my $len4 = $ch->len;
         });
-        
-        Go->gosched;
         
         Go::Timer->sleep_sec(0.1);
         
@@ -412,13 +460,22 @@ class TestCase::Go::Channel {
         my $len4 = $ch->len;
         
         my $cap = $ch->cap;
+        
+        $writer_wg->wait;
       });
       
-      Go->go(method : void () {
+      Go->go([$inner_wg : ] method : void () {
+        Fn->defer([$inner_wg : ] method : void () {
+          $inner_wg->done;
+        });
         
         my $ch = Go->make(2);
+        my $writer_wg = Go->new_wait_group(1);
         
-        Go->go([$ch : ] method : void () {
+        Go->go([$ch : , $writer_wg : ] method : void () {
+          Fn->defer([$writer_wg : ] method : void () {
+            $writer_wg->done;
+          });
           
           my $len1 = $ch->len;
           
@@ -453,10 +510,13 @@ class TestCase::Go::Channel {
         
         my $cap = $ch->cap;
         
+        $writer_wg->wait;
       });
+      
+      $inner_wg->wait;
     });
     
-    Go->gosched;
+    $wg->wait;
     
     $success_ref->[0]++;
     
@@ -470,19 +530,29 @@ class TestCase::Go::Channel {
   
   static method issues8 : int () {
     
-    my $ch = Go->make;
     my $wg = Go->new_wait_group(1);
     
-    Go->go([$ch : , $wg : ] method : void () {
+    Go->go([$wg : ] method : void () {
       Fn->defer([$wg : ] method : void () {
         $wg->done;
       });
       
-      $ch->write(1);
+      my $ch = Go->make;
+      my $writer_wg = Go->new_wait_group(1);
+      
+      Go->go([$ch : , $writer_wg : ] method : void () {
+        Fn->defer([$writer_wg : ] method : void () {
+          $writer_wg->done;
+        });
+        
+        $ch->write(1);
+      });
+      
+      my $read_ok = 0;
+      $ch->read(\$read_ok);
+      
+      $writer_wg->wait;
     });
-    
-    my $read_ok = 0;
-    $ch->read(\$read_ok);
     
     $wg->wait;
     
@@ -492,27 +562,37 @@ class TestCase::Go::Channel {
   static method write : int () {
     
     {
-      my $ch = Go->make;
       my $wg = Go->new_wait_group(1);
       
-      Go->go([$ch : , $wg : ] method : void () {
+      Go->go([$wg : ] method : void () {
         Fn->defer([$wg : ] method : void () {
           $wg->done;
         });
         
-        $ch->write;
+        my $ch = Go->make;
+        my $writer_wg = Go->new_wait_group(1);
+        
+        Go->go([$ch : , $writer_wg : ] method : void () {
+          Fn->defer([$writer_wg : ] method : void () {
+            $writer_wg->done;
+          });
+          
+          $ch->write;
+        });
+        
+        my $ok = 0;
+        my $val = $ch->read(\$ok);
+        unless ($ok == 1) {
+          diag;
+          return;
+        }
+        if ($val) {
+          diag;
+          return;
+        }
+        
+        $writer_wg->wait;
       });
-      
-      my $ok = 0;
-      my $val = $ch->read(\$ok);
-      unless ($ok == 1) {
-        diag;
-        return 0;
-      }
-      if ($val) {
-        diag;
-        return 0;
-      }
       
       $wg->wait;
     }
@@ -595,8 +675,13 @@ class TestCase::Go::Channel {
     # FIFO ordering on buffered channel
     {
       my $result = IntList->new;
+      my $wg = Go->new_wait_group(1);
       
-      Go->go([$result : ] method : void () {
+      Go->go([$result : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
         my $ch = Go->make(3);
         
         $ch->write(10);
@@ -612,7 +697,7 @@ class TestCase::Go::Channel {
         $result->push($ok);
       });
       
-      Go->gosched;
+      $wg->wait;
       
       if (Array->equals_int($result->to_array, [10, 1, 20, 1, 30, 1])) {
         $success_ref->[0]++;
@@ -625,8 +710,13 @@ class TestCase::Go::Channel {
     # Drain buffered items after close, then receive ok=0
     {
       my $result = IntList->new;
+      my $wg = Go->new_wait_group(1);
       
-      Go->go([$result : ] method : void () {
+      Go->go([$result : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
         my $ch = Go->make(2);
         
         $ch->write(100);
@@ -647,7 +737,7 @@ class TestCase::Go::Channel {
         $result->push($ok);
       });
       
-      Go->gosched;
+      $wg->wait;
       
       if (Array->equals_int($result->to_array, [100, 1, 200, 1, 0, 0])) {
         $success_ref->[0]++;
@@ -660,8 +750,13 @@ class TestCase::Go::Channel {
     # Distinguish sending undef value (ok=1) from closed empty read (ok=0)
     {
       my $result = IntList->new;
+      my $wg = Go->new_wait_group(1);
       
-      Go->go([$result : ] method : void () {
+      Go->go([$result : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
         my $ch = Go->make(1);
         
         $ch->write(undef);
@@ -677,7 +772,7 @@ class TestCase::Go::Channel {
         $result->push($ok);
       });
       
-      Go->gosched;
+      $wg->wait;
       
       if (Array->equals_int($result->to_array, [0, 1, 0, 0])) {
         $success_ref->[0]++;
@@ -690,14 +785,19 @@ class TestCase::Go::Channel {
     # Wake multiple waiting readers on close
     {
       my $woken_ref = [0];
+      my $wg = Go->new_wait_group(1);
       
-      Go->go([$woken_ref : ] method : void () {
-        my $ch = Go->make;
-        my $wg = Go->new_wait_group(2);
+      Go->go([$woken_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
         
-        Go->go([$ch : , $wg : , $woken_ref : ] method : void () {
-          Fn->defer([$wg : ] method : void () {
-            $wg->done;
+        my $ch = Go->make;
+        my $readers_wg = Go->new_wait_group(2);
+        
+        Go->go([$ch : , $readers_wg : , $woken_ref : ] method : void () {
+          Fn->defer([$readers_wg : ] method : void () {
+            $readers_wg->done;
           });
           
           my $ok = 1;
@@ -707,9 +807,9 @@ class TestCase::Go::Channel {
           }
         });
         
-        Go->go([$ch : , $wg : , $woken_ref : ] method : void () {
-          Fn->defer([$wg : ] method : void () {
-            $wg->done;
+        Go->go([$ch : , $readers_wg : , $woken_ref : ] method : void () {
+          Fn->defer([$readers_wg : ] method : void () {
+            $readers_wg->done;
           });
           
           my $ok = 1;
@@ -721,10 +821,10 @@ class TestCase::Go::Channel {
         
         Go::Timer->sleep_sec(0.05);
         $ch->close;
-        $wg->wait;
+        $readers_wg->wait;
       });
       
-      Go->gosched;
+      $wg->wait;
       
       if ($woken_ref->[0] == 2) {
         $success_ref->[0]++;
