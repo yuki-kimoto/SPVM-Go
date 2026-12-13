@@ -1,12 +1,17 @@
 class TestCase::Go::Select {
   use Go;
+  use Go::Timer;
   use Sort;
   
   static method minimal : int () {
     
     my $success_ref = [0];
+    my $wg = Go->new_wait_group(1);
     
-    Go->go([$success_ref : ] method : void () {
+    Go->go([$success_ref : , $wg : ] method : void () {
+      Fn->defer([$wg : ] method : void () {
+        $wg->done;
+      });
       
       my $ch = Go->make;
       
@@ -40,7 +45,7 @@ class TestCase::Go::Select {
       }
     });
     
-    Go->gosched;
+    $wg->wait;
     
     unless ($success_ref->[0] == 2) {
       diag;
@@ -54,8 +59,12 @@ class TestCase::Go::Select {
     
     my $success_ref = [0];
     my $result_list = IntList->new;
+    my $wg = Go->new_wait_group(1);
     
-    Go->go([$success_ref : , $result_list : ] method : void () {
+    Go->go([$success_ref : , $result_list : , $wg : ] method : void () {
+      Fn->defer([$wg : ] method : void () {
+        $wg->done;
+      });
       
       my $ch0 = Go->make;
       
@@ -120,7 +129,7 @@ class TestCase::Go::Select {
       
     });
     
-    Go->gosched;
+    $wg->wait;
     
     my $got = $result_list->to_array;
     
@@ -145,8 +154,12 @@ class TestCase::Go::Select {
     
     my $success_ref = [0];
     my $result_list = IntList->new;
+    my $wg = Go->new_wait_group(1);
     
-    Go->go([$success_ref : , $result_list : ] method : void () {
+    Go->go([$success_ref : , $result_list : , $wg : ] method : void () {
+      Fn->defer([$wg : ] method : void () {
+        $wg->done;
+      });
       
       my $ch0 = Go->make;
       
@@ -212,13 +225,13 @@ class TestCase::Go::Select {
           }
         }
         else {
-          Go->gosched;
+          Go::Timer->sleep_sec(0.01);
         }
       }
       
     });
     
-    Go->gosched;
+    $wg->wait;
     
     my $got = $result_list->to_array;
     
@@ -243,8 +256,12 @@ class TestCase::Go::Select {
     
     my $success_ref = [0];
     my $result_list = IntList->new;
+    my $wg = Go->new_wait_group(1);
     
-    Go->go([$success_ref : , $result_list : ] method : void () {
+    Go->go([$success_ref : , $result_list : , $wg : ] method : void () {
+      Fn->defer([$wg : ] method : void () {
+        $wg->done;
+      });
       
       my $ch0 = Go->make;
       
@@ -264,7 +281,7 @@ class TestCase::Go::Select {
       }
     });
     
-    Go->gosched;
+    $wg->wait;
     
     unless (Array->equals_int($result_list->to_array, [1])) {
       diag;
@@ -286,8 +303,12 @@ class TestCase::Go::Select {
     # Test optional value in add_write
     {
       my $success_ref = [0];
+      my $wg = Go->new_wait_group(1);
       
-      Go->go([$success_ref : ] method : void () {
+      Go->go([$success_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
         
         my $ch = Go->make;
         
@@ -332,7 +353,7 @@ class TestCase::Go::Select {
         }
       });
       
-      Go->gosched;
+      $wg->wait;
       
       unless ($success_ref->[0] == 4) {
         diag;
@@ -386,8 +407,12 @@ class TestCase::Go::Select {
     # read option
     {
       my $success_ref = [0];
+      my $wg = Go->new_wait_group(1);
       
-      Go->go([$success_ref : ] method : void () {
+      Go->go([$success_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
         
         my $ch0 = Go->make;
         my $ch1 = Go->make;
@@ -408,7 +433,7 @@ class TestCase::Go::Select {
         }
       });
       
-      Go->gosched;
+      $wg->wait;
       
       unless ($success_ref->[0] == 1) {
         diag;
@@ -419,8 +444,12 @@ class TestCase::Go::Select {
     # write option
     {
       my $success_ref = [0];
+      my $wg = Go->new_wait_group(1);
       
-      Go->go([$success_ref : ] method : void () {
+      Go->go([$success_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
         
         my $ch0 = Go->make;
         my $ch1 = Go->make;
@@ -449,7 +478,7 @@ class TestCase::Go::Select {
         }
       });
       
-      Go->gosched;
+      $wg->wait;
       
       unless ($success_ref->[0] == 2) {
         diag;
@@ -467,8 +496,13 @@ class TestCase::Go::Select {
     # Closed channel selection returns ok=0 and matching channel
     {
       my $ok_val_ref = [0];
+      my $wg = Go->new_wait_group(1);
       
-      Go->go([$ok_val_ref : ] method : void () {
+      Go->go([$ok_val_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
         my $ch = Go->make;
         $ch->close;
         
@@ -484,7 +518,7 @@ class TestCase::Go::Select {
         }
       });
       
-      Go->gosched;
+      $wg->wait;
       
       if ($ok_val_ref->[0] == 1) {
         $success_ref->[0]++;
@@ -497,8 +531,13 @@ class TestCase::Go::Select {
     # Buffered channel read and write via select without blocking
     {
       my $ok_val_ref = [0];
+      my $wg = Go->new_wait_group(1);
       
-      Go->go([$ok_val_ref : ] method : void () {
+      Go->go([$ok_val_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
         my $ch = Go->make(2);
         
         my $sel_w = Go->new_select;
@@ -519,7 +558,7 @@ class TestCase::Go::Select {
         }
       });
       
-      Go->gosched;
+      $wg->wait;
       
       if ($ok_val_ref->[0] == 1) {
         $success_ref->[0]++;
@@ -532,8 +571,13 @@ class TestCase::Go::Select {
     # Context done channel wakes blocking select on timeout
     {
       my $ok_val_ref = [0];
+      my $wg = Go->new_wait_group(1);
       
-      Go->go([$ok_val_ref : ] method : void () {
+      Go->go([$ok_val_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
         my $ch = Go->make;
         my $ctx_res = Go::Context->background->with_timeout_sec(0.05);
         my $done_ch = $ctx_res->context->done;
@@ -551,7 +595,7 @@ class TestCase::Go::Select {
         }
       });
       
-      Go->gosched;
+      $wg->wait;
       
       if ($ok_val_ref->[0] == 1) {
         $success_ref->[0]++;
@@ -564,16 +608,21 @@ class TestCase::Go::Select {
     # Single-element read and write options in Go::Select->new
     {
       my $ok_val_ref = [0];
+      my $wg = Go->new_wait_group(1);
       
-      Go->go([$ok_val_ref : ] method : void () {
+      Go->go([$ok_val_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
         my $ch_r = Go->make(1);
         $ch_r->write(55);
         
-        my $sel_r = Go->new_select({read => [$ch_r]});
+        my $sel_r = Go::Select->new({read => [$ch_r]});
         my $res_r = $sel_r->select;
         
         my $ch_w = Go->make(1);
-        my $sel_w = Go->new_select({write => [$ch_w]});
+        my $sel_w = Go::Select->new({write => [$ch_w]});
         my $res_w = $sel_w->select;
         
         my $r_ok = 0;
@@ -590,7 +639,7 @@ class TestCase::Go::Select {
         }
       });
       
-      Go->gosched;
+      $wg->wait;
       
       if ($ok_val_ref->[0] == 1) {
         $success_ref->[0]++;
