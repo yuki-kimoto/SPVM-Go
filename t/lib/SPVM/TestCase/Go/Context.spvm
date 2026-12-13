@@ -10,9 +10,14 @@ class TestCase::Go::Context {
   # Test for background method
   static method background : int () {
     my $success_ref = [0];
+    my $wg = Go->new_wait_group(1);
     
     # Run background test inside a goroutine
-    Go->go([$success_ref : int[]] method : void () {
+    Go->go([$success_ref : int[], $wg : Go::WaitGroup] method : void () {
+      Fn->defer([$wg : Go::WaitGroup] method : void () {
+        $wg->done;
+      });
+      
       {
         my $ctx = Go::Context->background;
         
@@ -35,7 +40,7 @@ class TestCase::Go::Context {
       $success_ref->[0] = 1;
     });
     
-    Go->gosched;
+    $wg->wait;
     
     return $success_ref->[0];
   }
@@ -43,9 +48,14 @@ class TestCase::Go::Context {
   # Test for without_cancel (child should not be canceled by parent)
   static method without_cancel : int () {
     my $success_ref = [0];
+    my $wg = Go->new_wait_group(1);
     
     # Run without_cancel test inside a goroutine
-    Go->go([$success_ref : int[]] method : void () {
+    Go->go([$success_ref : int[], $wg : Go::WaitGroup] method : void () {
+      Fn->defer([$wg : Go::WaitGroup] method : void () {
+        $wg->done;
+      });
+      
       {
         my $parent_derived = Go::Context->background->with_cancel;
         my $ctx_child = $parent_derived->context->without_cancel;
@@ -67,7 +77,7 @@ class TestCase::Go::Context {
       $success_ref->[0] = 1;
     });
     
-    Go->gosched;
+    $wg->wait;
     
     return $success_ref->[0];
   }
@@ -75,9 +85,14 @@ class TestCase::Go::Context {
   # Test for with_cancel method and manual cancellation
   static method with_cancel : int () {
     my $success_ref = [0];
+    my $wg = Go->new_wait_group(1);
     
     # Run with_cancel test inside a goroutine
-    Go->go([$success_ref : int[]] method : void () {
+    Go->go([$success_ref : int[], $wg : Go::WaitGroup] method : void () {
+      Fn->defer([$wg : Go::WaitGroup] method : void () {
+        $wg->done;
+      });
+      
       {
         my $ctx_parent = Go::Context->background;
         my $derived = $ctx_parent->with_cancel;
@@ -127,7 +142,7 @@ class TestCase::Go::Context {
       $success_ref->[0] = 1;
     });
     
-    Go->gosched;
+    $wg->wait;
     
     return $success_ref->[0];
   }
@@ -135,9 +150,14 @@ class TestCase::Go::Context {
   # Test for with_cancel_cause
   static method with_cancel_cause : int () {
     my $success_ref = [0];
+    my $wg = Go->new_wait_group(1);
     
     # Run with_cancel_cause test inside a goroutine
-    Go->go([$success_ref : int[]] method : void () {
+    Go->go([$success_ref : int[], $wg : Go::WaitGroup] method : void () {
+      Fn->defer([$wg : Go::WaitGroup] method : void () {
+        $wg->done;
+      });
+      
       {
         my $ctx_parent = Go::Context->background;
         my $cause_msg = "critical error occurred";
@@ -162,7 +182,7 @@ class TestCase::Go::Context {
       $success_ref->[0] = 1;
     });
     
-    Go->gosched;
+    $wg->wait;
     
     return $success_ref->[0];
   }
@@ -170,9 +190,14 @@ class TestCase::Go::Context {
   # Test for with_deadline (using absolute Go::Time)
   static method with_deadline : int () {
     my $success_ref = [0];
+    my $wg = Go->new_wait_group(1);
     
     # Run deadline test inside a goroutine
-    Go->go([$success_ref : int[]] method : void () {
+    Go->go([$success_ref : int[], $wg : Go::WaitGroup] method : void () {
+      Fn->defer([$wg : Go::WaitGroup] method : void () {
+        $wg->done;
+      });
+      
       {
         my $ctx_parent = Go::Context->background;
         
@@ -262,7 +287,7 @@ class TestCase::Go::Context {
       $success_ref->[0] = 1;
     });
     
-    Go->gosched;
+    $wg->wait;
     
     return $success_ref->[0];
   }
@@ -270,9 +295,14 @@ class TestCase::Go::Context {
   # Test for with_deadline being canceled halfway through by the parent context
   static method with_deadline_canceled_halfway : int () {
     my $success_ref = [0];
+    my $wg = Go->new_wait_group(1);
     
     # Run cancellation test inside a goroutine
-    Go->go([$success_ref : int[]] method : void () {
+    Go->go([$success_ref : int[], $wg : Go::WaitGroup] method : void () {
+      Fn->defer([$wg : Go::WaitGroup] method : void () {
+        $wg->done;
+      });
+      
       {
         my $ctx_parent_derived = Go::Context->background->with_cancel;
         my $ctx_parent = $ctx_parent_derived->context;
@@ -302,7 +332,7 @@ class TestCase::Go::Context {
       $success_ref->[0] = 1;
     });
     
-    Go->gosched;
+    $wg->wait;
     
     return $success_ref->[0];
   }
@@ -310,9 +340,14 @@ class TestCase::Go::Context {
   # Test for with_deadline_cause
   static method with_deadline_cause : int () {
     my $success_ref = [0];
+    my $wg = Go->new_wait_group(1);
     
     # Run deadline cause test inside a goroutine
-    Go->go([$success_ref : int[]] method : void () {
+    Go->go([$success_ref : int[], $wg : Go::WaitGroup] method : void () {
+      Fn->defer([$wg : Go::WaitGroup] method : void () {
+        $wg->done;
+      });
+      
       {
         my $ctx_parent = Go::Context->background;
         my $timeout_sec = 0.1;
@@ -331,7 +366,7 @@ class TestCase::Go::Context {
       $success_ref->[0] = 1;
     });
     
-    Go->gosched;
+    $wg->wait;
     
     return $success_ref->[0];
   }
@@ -339,9 +374,14 @@ class TestCase::Go::Context {
   # Test for with_timeout (using Go::Duration_1l)
   static method with_timeout : int () {
     my $success_ref = [0];
+    my $wg = Go->new_wait_group(1);
     
     # Run timeout test inside a goroutine
-    Go->go([$success_ref : int[]] method : void () {
+    Go->go([$success_ref : int[], $wg : Go::WaitGroup] method : void () {
+      Fn->defer([$wg : Go::WaitGroup] method : void () {
+        $wg->done;
+      });
+      
       {
         my $ctx_parent = Go::Context->background;
         
@@ -361,7 +401,7 @@ class TestCase::Go::Context {
       $success_ref->[0] = 1;
     });
     
-    Go->gosched;
+    $wg->wait;
     
     return $success_ref->[0];
   }
@@ -369,9 +409,14 @@ class TestCase::Go::Context {
   # Test for with_timeout_sec (using double)
   static method with_timeout_sec : int () {
     my $success_ref = [0];
+    my $wg = Go->new_wait_group(1);
     
     # Run timeout_sec test inside a goroutine
-    Go->go([$success_ref : int[]] method : void () {
+    Go->go([$success_ref : int[], $wg : Go::WaitGroup] method : void () {
+      Fn->defer([$wg : Go::WaitGroup] method : void () {
+        $wg->done;
+      });
+      
       {
         my $ctx_parent = Go::Context->background;
         
@@ -389,7 +434,7 @@ class TestCase::Go::Context {
       $success_ref->[0] = 1;
     });
     
-    Go->gosched;
+    $wg->wait;
     
     return $success_ref->[0];
   }
@@ -397,9 +442,14 @@ class TestCase::Go::Context {
   # Test for value inheritance
   static method with_value : int () {
     my $success_ref = [0];
+    my $wg = Go->new_wait_group(1);
     
     # Run value inheritance test inside a goroutine
-    Go->go([$success_ref : int[]] method : void () {
+    Go->go([$success_ref : int[], $wg : Go::WaitGroup] method : void () {
+      Fn->defer([$wg : Go::WaitGroup] method : void () {
+        $wg->done;
+      });
+      
       {
         my $key = "USER_ID";
         my $val = "kimocchan";
@@ -456,7 +506,7 @@ class TestCase::Go::Context {
       $success_ref->[0] = 1;
     });
     
-    Go->gosched;
+    $wg->wait;
     
     return $success_ref->[0];
   }
