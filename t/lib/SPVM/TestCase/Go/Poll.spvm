@@ -22,22 +22,36 @@ class TestCase::Go::Poll {
   static method basic : int () {
     
     my $result = StringList->new;
+    my $wg = Go->new_wait_group(1);
     
-    my $fd1 = -1;
-    my $fd2 = -1;
-    Sys::Socket::Util->inet_socketpair(\$fd1, \$fd2, SOCKET->AF_INET, SOCKET->SOCK_STREAM, 0);
-    Sys::Socket::Util->set_blocking($fd1, 0);
-    Sys::Socket::Util->set_blocking($fd2, 0);
-    
-    # Run echo goroutine
-    &spawn_echo($fd2, $result, 0);
-    
-    Go->go([$fd1 : , $result : ] method : void () {
-      &go_send_and_recv_fd($fd1, $result, 0);
-      Sys::Socket->close($fd1);
+    Go->go([$result : , $wg : ] method : void () {
+      Fn->defer([$wg : ] method : void () {
+        $wg->done;
+      });
+      
+      my $fd1 = -1;
+      my $fd2 = -1;
+      Sys::Socket::Util->inet_socketpair(\$fd1, \$fd2, SOCKET->AF_INET, SOCKET->SOCK_STREAM, 0);
+      Sys::Socket::Util->set_blocking($fd1, 0);
+      Sys::Socket::Util->set_blocking($fd2, 0);
+      
+      # Run echo goroutine
+      &spawn_echo($fd2, 0);
+      
+      my $sender_wg = Go->new_wait_group(1);
+      Go->go([$fd1 : , $result : , $sender_wg : ] method : void () {
+        Fn->defer([$sender_wg : ] method : void () {
+          $sender_wg->done;
+        });
+        
+        &go_send_and_recv_fd($fd1, $result, 0);
+        Sys::Socket->close($fd1);
+      });
+      
+      $sender_wg->wait;
     });
     
-    Go->gosched;
+    $wg->wait;
     
     unless (Array->equals_string($result->to_array, ["4", "2", "0", "3", "abc", "3", "def", "0"])) {
       return 0;
@@ -50,34 +64,51 @@ class TestCase::Go::Poll {
     
     my $result_a = StringList->new;
     my $result_b = StringList->new;
+    my $wg = Go->new_wait_group(1);
     
-    my $fd1_a = -1;
-    my $fd2_a = -1;
-    Sys::Socket::Util->inet_socketpair(\$fd1_a, \$fd2_a, SOCKET->AF_INET, SOCKET->SOCK_STREAM, 0);
-    Sys::Socket::Util->set_blocking($fd1_a, 0);
-    Sys::Socket::Util->set_blocking($fd2_a, 0);
-    &spawn_echo($fd2_a, $result_a, 0);
-    
-    my $fd1_b = -1;
-    my $fd2_b = -1;
-    Sys::Socket::Util->inet_socketpair(\$fd1_b, \$fd2_b, SOCKET->AF_INET, SOCKET->SOCK_STREAM, 0);
-    Sys::Socket::Util->set_blocking($fd1_b, 0);
-    Sys::Socket::Util->set_blocking($fd2_b, 0);
-    &spawn_echo($fd2_b, $result_b, 0);
-    
-    Go->go([$fd1_a : , $fd1_b : , $result_a : , $result_b : ] method : void () {
-      Go->go([$fd1_a : , $result_a : ] method : void () {
+    Go->go([$result_a : , $result_b : , $wg : ] method : void () {
+      Fn->defer([$wg : ] method : void () {
+        $wg->done;
+      });
+      
+      my $fd1_a = -1;
+      my $fd2_a = -1;
+      Sys::Socket::Util->inet_socketpair(\$fd1_a, \$fd2_a, SOCKET->AF_INET, SOCKET->SOCK_STREAM, 0);
+      Sys::Socket::Util->set_blocking($fd1_a, 0);
+      Sys::Socket::Util->set_blocking($fd2_a, 0);
+      &spawn_echo($fd2_a, 0);
+      
+      my $fd1_b = -1;
+      my $fd2_b = -1;
+      Sys::Socket::Util->inet_socketpair(\$fd1_b, \$fd2_b, SOCKET->AF_INET, SOCKET->SOCK_STREAM, 0);
+      Sys::Socket::Util->set_blocking($fd1_b, 0);
+      Sys::Socket::Util->set_blocking($fd2_b, 0);
+      &spawn_echo($fd2_b, 0);
+      
+      my $workers_wg = Go->new_wait_group(2);
+      
+      Go->go([$fd1_a : , $result_a : , $workers_wg : ] method : void () {
+        Fn->defer([$workers_wg : ] method : void () {
+          $workers_wg->done;
+        });
+        
         &go_send_and_recv_fd($fd1_a, $result_a, 0);
         Sys::Socket->close($fd1_a);
       });
       
-      Go->go([$fd1_b : , $result_b : ] method : void () {
+      Go->go([$fd1_b : , $result_b : , $workers_wg : ] method : void () {
+        Fn->defer([$workers_wg : ] method : void () {
+          $workers_wg->done;
+        });
+        
         &go_send_and_recv_fd($fd1_b, $result_b, 0);
         Sys::Socket->close($fd1_b);
       });
+      
+      $workers_wg->wait;
     });
     
-    Go->gosched;
+    $wg->wait;
     
     unless (Array->equals_string($result_a->to_array, ["4", "2", "0", "3", "abc", "3", "def", "0"])) {
       return 0;
@@ -93,8 +124,13 @@ class TestCase::Go::Poll {
   static method timeout : int () {
     
     my $results = new int[2];
+    my $wg = Go->new_wait_group(1);
     
-    Go->go([$results : ] method : void () {
+    Go->go([$results : , $wg : ] method : void () {
+      Fn->defer([$wg : ] method : void () {
+        $wg->done;
+      });
+      
       my $fd1 = -1;
       my $fd2 = -1;
       Sys::Socket::Util->inet_socketpair(\$fd1, \$fd2, SOCKET->AF_INET, SOCKET->SOCK_STREAM, 0);
@@ -116,7 +152,7 @@ class TestCase::Go::Poll {
       }
     });
     
-    Go->gosched;
+    $wg->wait;
     
     unless ($results->[0]) {
       diag;
@@ -126,8 +162,8 @@ class TestCase::Go::Poll {
     return 1;
   }
   
-  static method spawn_echo : void ($fd : int, $result : StringList, $delay_sec : double = 0) {
-    Go->go([$fd : , $result : , $delay_sec : ] method : void () {
+  static method spawn_echo : void ($fd : int, $delay_sec : double = 0) {
+    Go->go([$fd : , $delay_sec : ] method : void () {
       if ($delay_sec > 0) {
         Go::Timer->sleep_sec($delay_sec);
       }
@@ -135,7 +171,7 @@ class TestCase::Go::Poll {
       my $total_buf = StringBuffer->new;
       while (1) {
         my $buf = (mutable string)new_string_len 256;
-        my $read_len = &go_recv($fd, $buf, length $buf, 0, 0, $result);
+        my $read_len = &go_recv($fd, $buf, length $buf, 0, 0);
         
         if ($read_len <= 0) {
           last;
@@ -148,7 +184,7 @@ class TestCase::Go::Poll {
       # Echo back all buffered data after EOF
       my $response = $total_buf->to_string;
       if (length $response > 0) {
-        &go_send($fd, $response, 0, undef, 0, $result);
+        &go_send($fd, $response, 0, undef, 0);
       }
       
       Sys::Socket->close($fd);
@@ -161,13 +197,13 @@ class TestCase::Go::Poll {
     
     {
       my $send_buffer = "abcd";
-      my $send_length = &go_send($fd, $send_buffer, 0, undef, $timeout, $result);
+      my $send_length = &go_send($fd, $send_buffer, 0, undef, $timeout);
       $result->push((string)$send_length);
     }
     
     {
       my $send_buffer = "ef";
-      my $send_length = &go_send($fd, $send_buffer, 0, undef, $timeout, $result);
+      my $send_length = &go_send($fd, $send_buffer, 0, undef, $timeout);
       $result->push((string)$send_length);
     }
     
@@ -176,7 +212,7 @@ class TestCase::Go::Poll {
     
     {
       my $recv_buffer = (mutable string)new_string_len 3;
-      my $recv_length = &go_recv($fd, $recv_buffer, length $recv_buffer, 0, $timeout, $result);
+      my $recv_length = &go_recv($fd, $recv_buffer, length $recv_buffer, 0, $timeout);
       if ($recv_length < 0) { return 1; }
       $result->push((string)$recv_length);
       $result->push($recv_buffer);
@@ -184,7 +220,7 @@ class TestCase::Go::Poll {
     
     {
       my $recv_buffer = (mutable string)new_string_len 3;
-      my $recv_length = &go_recv($fd, $recv_buffer, length $recv_buffer, 0, $timeout, $result);
+      my $recv_length = &go_recv($fd, $recv_buffer, length $recv_buffer, 0, $timeout);
       if ($recv_length < 0) { return 1; }
       $result->push((string)$recv_length);
       $result->push($recv_buffer);
@@ -192,7 +228,7 @@ class TestCase::Go::Poll {
     
     {
       my $recv_buffer = (mutable string)new_string_len 3;
-      my $recv_length = &go_recv($fd, $recv_buffer, length $recv_buffer, 0, $timeout, $result);
+      my $recv_length = &go_recv($fd, $recv_buffer, length $recv_buffer, 0, $timeout);
       if ($recv_length < 0) { return 1; }
       $result->push((string)$recv_length);
     }
@@ -200,7 +236,7 @@ class TestCase::Go::Poll {
     return $status;
   }
 
-  static method go_recv : int ($socket : int, $buf : mutable string, $count : int, $buf_offset : int = 0, $timeout : double = 0, $result : StringList = undef) {
+  static method go_recv : int ($socket : int, $buf : mutable string, $count : int, $buf_offset : int = 0, $timeout : double = 0) {
     
     my $context = Go->bg;
     if ($timeout > 0) {
@@ -228,7 +264,7 @@ class TestCase::Go::Poll {
     return $recv_length;
   }
 
-  static method go_send : int ($socket : int, $buf : string, $flags : int, $addr : Sys::Socket::Sockaddr = undef, $timeout : double = 0, $result : StringList = undef) {
+  static method go_send : int ($socket : int, $buf : string, $flags : int, $addr : Sys::Socket::Sockaddr = undef, $timeout : double = 0) {
     
     my $context = Go->bg;
     if ($timeout > 0) {
