@@ -4,49 +4,45 @@ class TestCase::Go::WaitGroup {
   use Thread;
   use Sys;
   
-  our $RESULT : IntList;
-  
   static method basic : int () {
     
-    $RESULT = IntList->new;
+    my $result = IntList->new;
     
-    Go->go(method : void () {
+    Go->go([$result : ] method : void () {
       my $wg = Go::WaitGroup->new;
       
       $wg->add(2);
       
-      Go->go([$wg : ] method : void () {
+      Go->go([$wg : , $result : ] method : void () {
         
         Fn->defer([$wg : ] method : void () {
           $wg->done;
         });
         
-        $RESULT->push(2);
+        $result->push(2);
         
       });
       
-      Go->go([$wg : ] method : void () {
+      Go->go([$wg : , $result : ] method : void () {
         Fn->defer([$wg : ] method : void () {
           $wg->done;
         });
         
-        $RESULT->push(3);
+        $result->push(3);
       });
       
-      $RESULT->push(1);
+      $result->push(1);
       
       $wg->wait;
       
-      $RESULT->push(4);
+      $result->push(4);
     });
     
     Go->gosched;
     
-    unless (Array->equals_int($RESULT->to_array, [1, 2, 3, 4])) {
+    unless (Array->equals_int($result->to_array, [1, 2, 3, 4])) {
       return 0;
     }
-    
-    $RESULT = undef;
     
     return 1;
   }
