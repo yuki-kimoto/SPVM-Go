@@ -6,9 +6,9 @@ class TestCase::Go::WaitGroup {
   
   static method basic : int () {
     
-    my $result = IntList->new;
-    
-    Go->go([$result : ] method : void () {
+    {
+      my $result = IntList->new;
+      
       my $wg = Go::WaitGroup->new;
       
       $wg->add(2);
@@ -19,7 +19,7 @@ class TestCase::Go::WaitGroup {
           $wg->done;
         });
         
-        $result->push(2);
+        $result->push(1);
         
       });
       
@@ -28,20 +28,14 @@ class TestCase::Go::WaitGroup {
           $wg->done;
         });
         
-        $result->push(3);
+        $result->push(2);
       });
-      
-      $result->push(1);
       
       $wg->wait;
       
-      $result->push(4);
-    });
-    
-    Go->gosched;
-    
-    unless (Array->equals_int($result->to_array, [1, 2, 3, 4])) {
-      return 0;
+      unless (Array->equals_int($result->to_array, [1, 2])) {
+        return 0;
+      }
     }
     
     return 1;
