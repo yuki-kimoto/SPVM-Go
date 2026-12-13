@@ -4,98 +4,93 @@ class TestCase::Go {
   use Point;
   use Thread;
   use Go::Timer;
-  
-  our $RESULT : IntList;
+  use IntList;
+  use Array;
+  use Fn;
   
   static method go_minimal : int () {
     
-    $RESULT = IntList->new;
+    my $result = IntList->new;
     
-    Go->go(method : void () {
-      $RESULT->push(2);
+    Go->go([$result : IntList] method : void () {
+      $result->push(2);
     });
     
-    $RESULT->push(1);
+    $result->push(1);
     
     Go->gosched;
     
-    $RESULT->push(3);
+    $result->push(3);
     
-    unless (Array->equals_int($RESULT->to_array, [1, 2, 3])) {
+    unless (Array->equals_int($result->to_array, [1, 2, 3])) {
       return 0;
     }
-    
-    $RESULT = undef;
     
     return 1;
   }
   
   static method go_basic : int () {
     
-    $RESULT = IntList->new;
+    my $result = IntList->new;
     
-    Go->go(method : void () {
+    Go->go([$result : IntList] method : void () {
       
-      $RESULT->push(2);
+      $result->push(2);
       
-      Go->go(method : void () {
-        $RESULT->push(4);
+      Go->go([$result : IntList] method : void () {
+        $result->push(4);
       });
       
-      $RESULT->push(3);
+      $result->push(3);
     });
     
-    $RESULT->push(1);
+    $result->push(1);
     
     Go->gosched;
     
-    $RESULT->push(5);
+    $result->push(5);
     
-    unless (Array->equals_int($RESULT->to_array, [1, 2, 3, 4, 5])) {
+    unless (Array->equals_int($result->to_array, [1, 2, 3, 4, 5])) {
       return 0;
     }
-    
-    $RESULT = undef;
     
     return 1;
   }
   
   static method go_die : int () {
     
-    $RESULT = IntList->new;
+    my $result = IntList->new;
     
-    Go->go(method : void () {
-      Go->go(method : void () {
+    Go->go([$result : IntList] method : void () {
+      Go->go([$result : IntList] method : void () {
         die "Exception!.";
         
-        $RESULT->push(1);
+        $result->push(1);
         
       });
       
-      Go->go(method : void () {
+      Go->go([$result : IntList] method : void () {
         eval {
           die "Exception!.";
         }
         
-        $RESULT->push(2);
+        $result->push(2);
         
       });
       
-      Go->go(method : void () {
+      Go->go([$result : IntList] method : void () {
         &error();
         
-        $RESULT->push(3);
+        $result->push(3);
         
       });
     });
     
     Go->gosched;
     
-    unless (Array->equals_int($RESULT->to_array, [2])) {
+    unless (Array->equals_int($result->to_array, [2])) {
       return 0;
     }
-    
-    $RESULT = undef;
     
     return 1;
   }
