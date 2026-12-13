@@ -6,28 +6,49 @@ package SPVM::Go::Channel;
 
 =head1 Name
 
-SPVM::Go::Channel - Golang Compatible Channel
+SPVM::Go::Channel - Channels
 
 =head1 Description
 
-The Go::Channel class in L<SPVM> has methods to manipulate channels.
+Go::Channel class in L<SPVM> manipulates channels.
+
+Channels provide synchronized communication and value passing between goroutines.
+Unbuffered channels synchronize senders and receivers directly on each transfer,
+while buffered channels store values up to a specified capacity before blocking.
 
 =head1 Usage
 
   use Go;
   
-  # A non-buffered channel
-  my $channel = Go::Channel->make;
+  my $wg = Go->new_wait_group(1);
   
-  # A buffered channel
-  my $channel = Go::Channel->make(3);
+  Go->go([$wg : ] method : void () {
+    Fn->defer([$wg : ] method : void () {
+      $wg->done;
+    });
+    
+    # A non-buffered channel
+    my $ch = Go::Channel->make;
+    
+    # A buffered channel
+    my $ch_buf = Go::Channel->make(3);
+    
+    Go->go([$ch : ] method : void () {
+      $ch->write(1);
+    });
+    
+    # Read channel
+    my $ok = 0;
+    my $value = $ch->read(\$ok);
+  });
   
-  # Read channel
-  my $ok = 0;
-  my $value = $channel->read(\$ok);
-  
-  # Write channel
-  $channel->write($value);
+  $wg->wait;
+
+=head1 Details
+
+Channels must be operated within a scheduler managed by L<Go>.
+
+Purely starting the scheduler uses C<Go-E<gt>gosched>, while using C<wait> is recommended because C<wait> can wake up the scheduler to run other ready goroutines.
 
 =head1 Class Methods
 
@@ -104,4 +125,3 @@ Gets the length of the values in the buffer.
 Copyright (c) 2023 Yuki Kimoto
 
 MIT License
-
