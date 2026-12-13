@@ -31,12 +31,16 @@ class TestCase::Go::Channel {
     return 1;
   }
   
-    static method unbuffered : int () {
+  static method unbuffered : int () {
     
     my $success_ref = [0];
     my $result = IntList->new;
+    my $wg = Go->new_wait_group(1);
     
-    Go->go([$result : ] method : void () {
+    Go->go([$result : , $wg : ] method : void () {
+      Fn->defer([$wg : ] method : void () {
+        $wg->done;
+      });
       
       my $ch = Go->make;
       
@@ -62,6 +66,7 @@ class TestCase::Go::Channel {
       $result->push($value2);
       
       $result->push($ok);
+      
       my $value3 = $ch->read(\$ok);
       
       if ($value3) {
@@ -74,7 +79,7 @@ class TestCase::Go::Channel {
       $result->push($ok);
     });
     
-    Go->gosched;
+    $wg->wait;
     
     # Expected value and ok pairs
     my $expected = [
@@ -97,7 +102,6 @@ class TestCase::Go::Channel {
     
     return 1;
   }
-
   
   static method buffered_minimal : int () {
     
