@@ -20,26 +20,6 @@ When the timer expires, the current L<Go::Time|SPVM::Go::Time> is written to the
 
 =head1 Class Methods
 
-=head2 new
-
-C<static method new : L<Go::Timer|SPVM::Go::Timer> ($options : object[] = undef);>
-
-Creates a new L<Go::Timer|SPVM::Go::Timer> object given the options $options.
-
-Options:
-
-=over 2
-
-=item * C<duration_nsec> : C<long>
-
-The timer duration in nanoseconds. This option is required.
-
-=back
-
-Exceptions:
-
-The C<duration_nsec> option must be specified. Otherwise an exception is thrown.
-
 =head2 sleep
 
 C<static method sleep : void ($duration : L<Go::Duration_1l|SPVM::Go::Duration_1l>);>

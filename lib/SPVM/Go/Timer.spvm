@@ -25,18 +25,9 @@ class Go::Timer {
   has close_wg : Go::WaitGroup;
   
   # Class Methods
-  static method new : Go::Timer ($options : object[] = undef) {
-    
-    my $self = new Go::Timer;
-    
-    $self->init($options);
-    
-    return $self;
-  }
-  
   static method sleep : void ($duration : Go::Duration_1l) {
     
-    my $timer = Go::Timer->new({duration_nsec => $duration->{nsec}});
+    my $timer = &new_timer($duration);
     
     $timer->c->read;
   }
@@ -50,7 +41,12 @@ class Go::Timer {
   
   static method new_timer : Go::Timer ($duration : Go::Duration_1l) {
     
-    return Go::Timer->new({duration_nsec => $duration->{nsec}});
+    my $self = new Go::Timer;
+    
+    # Pass duration_nsec option to init
+    $self->init({duration_nsec => $duration->{nsec}});
+    
+    return $self;
   }
   
   static method new_timer_sec : Go::Timer ($seconds : double) {
