@@ -263,6 +263,7 @@ class Go::Exec::Cmd {
           $container->set_flags($flags);
           $container->set_stream($uv_pipe);
           $go_file->{uv_stream} = $uv_pipe;
+          $go_file->{opened} = 1;
         }
         default : {
           die "[Unexpected Error]Invalid Go::File type:\$type=$type";

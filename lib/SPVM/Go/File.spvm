@@ -58,7 +58,7 @@ class Go::File {
   
   has no_close : byte;
   
-  has closed : ro byte;
+  has opened : ro byte;
   
   has close_wg : Go::WaitGroup;
   
@@ -99,6 +99,7 @@ class Go::File {
     $self->{fd} = $dup_fd;
     $self->{type} = &TYPE_TCP;
     $self->{uv_stream} = $uv_tcp;
+    $self->{opened} = 1;
     
     return $self;
   }
@@ -123,6 +124,7 @@ class Go::File {
     $self->{fd} = $dup_fd;
     $self->{type} = &TYPE_PIPE;
     $self->{uv_stream} = $uv_pipe;
+    $self->{opened} = 1;
     
     return $self;
   }
@@ -148,7 +150,7 @@ class Go::File {
       die "Go::Context \$context must be defined.";
     }
     
-    if ($self->{closed}) {
+    unless ($self->{opened} || $self->{no_close}) {
       die "The file is already closed.";
     }
     
@@ -215,7 +217,7 @@ class Go::File {
     
     my $nread = $nread_ref->[0];
     
-    if ($self->{closed}) {
+    unless ($self->{opened} || $self->{no_close}) {
       die "The file is closed.";
     }
     elsif ($context->err > 0) {
@@ -234,7 +236,7 @@ class Go::File {
       die "Go::Context \$context must be defined.";
     }
     
-    if ($self->{closed}) {
+    unless ($self->{opened} || $self->{no_close}) {
       die "The file is already closed.";
     }
     
@@ -291,7 +293,7 @@ class Go::File {
     
     my $status = $status_ref->[0];
     
-    if ($self->{closed}) {
+    unless ($self->{opened} || $self->{no_close}) {
       die "The file is closed.";
     }
     elsif ($context->err > 0) {
@@ -310,9 +312,10 @@ class Go::File {
       die "'no_close' field is specified.";
     }
     
-    if ($self->{closed}) {
+    unless ($self->{opened}) {
       return;
     }
+    $self->{opened} = 0;
     
     if (my $uv_stream = $self->{uv_stream}) {
       my $close_wg = $self->{close_wg};
@@ -327,7 +330,6 @@ class Go::File {
       weaken $close_cb->{self};
       
       $uv_stream->close($close_cb);
-      $self->{closed} = 1;
       
       if (my $read_stop_ch = $self->{read_stop_ch}) {
         $read_stop_ch->close;
