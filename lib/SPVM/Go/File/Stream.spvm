@@ -5,7 +5,6 @@ class Go::File::Stream extends Go::File {
   
   version_from Go;
   
-  allow Go::Cmd;
   allow Go::File;
   
   use Callback;
