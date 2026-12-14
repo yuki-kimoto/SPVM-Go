@@ -48,16 +48,9 @@ class Go::Signal {
       die "\$channel must be defined.";
     }
     
-    my $signal_info = $self->find_signal_info($signal);
-    unless ($signal_info) {
-      # Pass an empty callback until signal_info is created
-      my $empty_cb = method : void ($uv_signal_handle : UV::Handle::Signal, $signum : int) {
-        
-      };
-      $signal_info = $self->start_signal($signal, $empty_cb);
-    }
+    my $signal_info = $self->start_signal($signal);
     
-    my $channels = $signal_info->{channels} //= new Go::Channel[0];
+    my $channels = $signal_info->{channels};
     
     # Prevent duplicate channel registration
     my $exists = 0;
