@@ -35,6 +35,11 @@ class TestCase::Go::Context {
         if ($ctx->err > 0) {
           return;
         }
+        
+        # Done channel should be undef for background context
+        if ($ctx->done) {
+          return;
+        }
       }
       
       $success_ref->[0] = 1;
@@ -45,7 +50,45 @@ class TestCase::Go::Context {
     return $success_ref->[0];
   }
 
-  # Test for without_cancel (child should not be canceled by parent)
+  # Test for todo method
+  static method todo : int () {
+    my $success_ref = [0];
+    my $wg = Go->new_wait_group(1);
+    
+    Go->go([$success_ref : int[], $wg : Go::WaitGroup] method : void () {
+      Fn->defer([$wg : Go::WaitGroup] method : void () {
+        $wg->done;
+      });
+      
+      {
+        my $ctx = Go::Context->todo;
+        
+        unless ($ctx) {
+          return;
+        }
+        
+        if ($ctx->deadline) {
+          return;
+        }
+        
+        if ($ctx->err > 0) {
+          return;
+        }
+        
+        if ($ctx->done) {
+          return;
+        }
+      }
+      
+      $success_ref->[0] = 1;
+    });
+    
+    $wg->wait;
+    
+    return $success_ref->[0];
+  }
+
+  # Test for without_cancel (child should not be canceled or inherit deadline)
   static method without_cancel : int () {
     my $success_ref = [0];
     my $wg = Go->new_wait_group(1);
@@ -57,8 +100,19 @@ class TestCase::Go::Context {
       });
       
       {
-        my $parent_derived = Go::Context->background->with_cancel;
+        my $deadline = Go::Time->now->add_sec(5);
+        my $parent_derived = Go::Context->background->with_deadline($deadline);
         my $ctx_child = $parent_derived->context->without_cancel;
+        
+        # Child should not inherit deadline from parent
+        if ($ctx_child->deadline) {
+          return;
+        }
+        
+        # Child should have no done channel
+        if ($ctx_child->done) {
+          return;
+        }
         
         # Cancel the parent
         $parent_derived->cancel_cb->("parent is canceled");
@@ -82,7 +136,7 @@ class TestCase::Go::Context {
     return $success_ref->[0];
   }
 
-  # Test for with_cancel method and manual cancellation
+  # Test for with_cancel method, done channel, and manual cancellation
   static method with_cancel : int () {
     my $success_ref = [0];
     my $wg = Go->new_wait_group(1);
@@ -104,7 +158,14 @@ class TestCase::Go::Context {
           return;
         }
         
+        unless ($ctx->done) {
+          return;
+        }
+        
         # Execution of cancellation
+        $cancel->();
+        
+        # Calling cancel again should be safe and idempotent
         $cancel->();
         
         # Error must be Go::Context::Error::Canceled type ID
@@ -112,8 +173,14 @@ class TestCase::Go::Context {
           return;
         }
         
-        # Cause must match the message
+        # Cause must match the default message
         unless ($ctx->cause eq "context canceled") {
+          return;
+        }
+        
+        # Done channel should be closed (reading returns undef)
+        my $val = $ctx->done->read;
+        if ($val) {
           return;
         }
       }
@@ -164,6 +231,7 @@ class TestCase::Go::Context {
         my $derived = $ctx_parent->with_cancel_cause($cause_msg);
         my $ctx = $derived->context;
         my $cancel = $derived->cancel_cb;
+        my $child_derived = $ctx->with_cancel;
 
         # Execute cancellation with the specific cause
         $cancel->($cause_msg);
@@ -175,6 +243,15 @@ class TestCase::Go::Context {
         
         # Check if the custom cause is correctly stored
         unless ($ctx->cause eq $cause_msg) {
+          return;
+        }
+        
+        # Child should also inherit the cancellation and cause
+        unless ($child_derived->context->err == basic_type_id Go::Context::Error::Canceled) {
+          return;
+        }
+        
+        unless ($child_derived->context->cause eq $cause_msg) {
           return;
         }
       }
@@ -232,22 +309,12 @@ class TestCase::Go::Context {
         my $derived_c1 = $ctx_parent->with_deadline($deadline);
         my $ctx_c1 = $derived_c1->context;
         
+        # Earlier child deadline should win
         my $deadline_c2 = $deadline->add_sec(-0.1);
         my $derived_c2 = $ctx_c1->with_deadline($deadline_c2);
         my $ctx_c2 = $derived_c2->context;
         
-        # Check if the deadline is correctly set
-        unless ($ctx_c2->deadline->unix == $deadline_c2->unix) {
-          diag;
-          return;
-        }
-        
-        unless ($ctx_c2->deadline->nanosecond == $deadline_c2->nanosecond) {
-          diag;
-          return;
-        }
-        
-        unless ($ctx_c2->deadline->_mono_duration_nsec == $deadline_c2->_mono_duration_nsec) {
+        unless ($ctx_c2->deadline->equal($deadline_c2)) {
           diag;
           return;
         }
@@ -263,22 +330,12 @@ class TestCase::Go::Context {
         my $derived_c1 = $ctx_parent->with_deadline($deadline);
         my $ctx_c1 = $derived_c1->context;
         
+        # Later child deadline should be clamped to parent deadline
         my $deadline_c2 = $deadline->add_sec(0.1);
         my $derived_c2 = $ctx_c1->with_deadline($deadline_c2);
         my $ctx_c2 = $derived_c2->context;
         
-        # Check if the deadline is correctly set
-        unless ($ctx_c2->deadline->unix == $deadline->unix) {
-          diag;
-          return;
-        }
-        
-        unless ($ctx_c2->deadline->nanosecond == $deadline->nanosecond) {
-          diag;
-          return;
-        }
-        
-        unless ($ctx_c2->deadline->_mono_duration_nsec == $deadline->_mono_duration_nsec) {
+        unless ($ctx_c2->deadline->equal($deadline)) {
           diag;
           return;
         }
@@ -350,7 +407,7 @@ class TestCase::Go::Context {
       
       {
         my $ctx_parent = Go::Context->background;
-        my $timeout_sec = 0.1;
+        my $timeout_sec = 0.05;
         my $deadline = Go::Time->now->add_sec($timeout_sec);
         my $cause_msg = "database connection timeout";
         
@@ -359,6 +416,17 @@ class TestCase::Go::Context {
         
         # Should not be expired yet
         if ($ctx->err > 0) {
+          return;
+        }
+        
+        # Wait for deadline to expire via done channel
+        $ctx->done->read;
+        
+        unless ($ctx->err == basic_type_id Go::Context::Error::DeadlineExceeded) {
+          return;
+        }
+        
+        unless ($ctx->cause eq $cause_msg) {
           return;
         }
       }
@@ -385,8 +453,8 @@ class TestCase::Go::Context {
       {
         my $ctx_parent = Go::Context->background;
         
-        # 0.1 seconds in nanoseconds (100,000,000ns)
-        my $timeout_nanos = 100_000_000L;
+        # 0.05 seconds in nanoseconds (50,000,000ns)
+        my $timeout_nanos = 50_000_000L;
         my $duration = Go::Duration_1l->new($timeout_nanos);
         
         my $derived = $ctx_parent->with_timeout($duration);
@@ -394,6 +462,13 @@ class TestCase::Go::Context {
 
         # Should not be expired yet
         if ($ctx->err > 0) {
+          return;
+        }
+        
+        # Wait for timeout via done channel
+        $ctx->done->read;
+        
+        unless ($ctx->err == basic_type_id Go::Context::Error::DeadlineExceeded) {
           return;
         }
       }
@@ -420,13 +495,20 @@ class TestCase::Go::Context {
       {
         my $ctx_parent = Go::Context->background;
         
-        # Set timeout to 0.1 seconds directly as a double
-        my $timeout_sec = 0.1;
+        # Set timeout to 0.05 seconds directly as a double
+        my $timeout_sec = 0.05;
         my $derived = $ctx_parent->with_timeout_sec($timeout_sec);
         my $ctx = $derived->context;
 
         # Should not be expired yet
         if ($ctx->err > 0) {
+          return;
+        }
+        
+        # Wait for timeout via done channel
+        $ctx->done->read;
+        
+        unless ($ctx->err == basic_type_id Go::Context::Error::DeadlineExceeded) {
           return;
         }
       }

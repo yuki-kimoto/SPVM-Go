@@ -12,6 +12,8 @@ my $start_memory_blocks_count = $api->get_memory_blocks_count;
 
 ok(SPVM::TestCase::Go::Context->background);
 
+ok(SPVM::TestCase::Go::Context->todo);
+
 ok(SPVM::TestCase::Go::Context->with_cancel);
 
 ok(SPVM::TestCase::Go::Context->with_cancel_cause);

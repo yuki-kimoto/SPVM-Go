@@ -227,11 +227,11 @@ class Go::Context {
       $uv_loop->timer_init($uv_timer);
       $self->{uv_timer} = $uv_timer;
       
-      my $timer_cb = [$self : , $cancel_with_err : ] method : void ($timer : UV::Handle::Timer) {
+      my $timer_cb = [$self : , $cancel_with_err : , $default_cause : string] method : void ($timer : UV::Handle::Timer) {
         if (my $t = $self->{uv_timer}) {
           $t->stop;
         }
-        $cancel_with_err->(basic_type_id Go::Context::Error::DeadlineExceeded, "context deadline exceeded");
+        $cancel_with_err->(basic_type_id Go::Context::Error::DeadlineExceeded, $default_cause);
       };
       weaken $timer_cb->{self};
       
