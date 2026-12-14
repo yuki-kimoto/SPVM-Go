@@ -70,11 +70,11 @@ class Go::File {
     }
     
     my $self = new Go::File;
+    $self->init;
     
     $self->{fd} = $fd;
     $self->{type} = &TYPE_FILE;
     $self->{no_close} = 1;
-    $self->{close_wg} = Go->new_wait_group;
     
     return $self;
   }
@@ -94,11 +94,11 @@ class Go::File {
     $uv_tcp->open($dup_fd);
     
     my $self = new Go::File;
+    $self->init;
     
     $self->{fd} = $dup_fd;
     $self->{type} = &TYPE_TCP;
     $self->{uv_stream} = $uv_tcp;
-    $self->{close_wg} = Go->new_wait_group;
     
     return $self;
   }
@@ -118,11 +118,11 @@ class Go::File {
     $uv_pipe->open($dup_fd);
     
     my $self = new Go::File;
+    $self->init;
     
     $self->{fd} = $dup_fd;
     $self->{type} = &TYPE_PIPE;
     $self->{uv_stream} = $uv_pipe;
-    $self->{close_wg} = Go->new_wait_group;
     
     return $self;
   }
@@ -130,12 +130,16 @@ class Go::File {
   static method prepare_pipe_end : Go::File () {
     
     my $self = new Go::File;
+    $self->init;
     
     $self->{fd} = -1;
     $self->{type} = &TYPE_PIPE;
-    $self->{close_wg} = Go->new_wait_group;
     
     return $self;
+  }
+  
+  private method init : void () {
+    $self->{close_wg} = Go->new_wait_group;
   }
   
   method read : int ($context : Go::Context, $string : mutable string, $length : int = -1, $offset : int = 0) {
@@ -343,8 +347,8 @@ class Go::File {
     
     unless ($self->{no_close}) {
       $self->close;
-      $self->{close_wg}->wait;
     }
+    $self->{close_wg}->wait;
   }
   
 }
