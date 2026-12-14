@@ -5,4 +5,21 @@ class Go::File::Raw extends Go::File {
   
   allow Go::File;
   
+  use Go::Context;
+  use Sys;
+  
+  method read : int ($context : Go::Context, $string : mutable string, $length : int = -1, $offset : int = 0) {
+    
+    my $fd = $self->{fd};
+    
+    return Sys->sysread($fd, $string, $length, $offset);
+  }
+  
+  method write : int ($context : Go::Context, $string : string, $length : int = -1, $offset : int = 0) {
+    
+    my $fd = $self->{fd};
+    
+    return Sys->syswrite($fd, $string, $length, $offset);
+  }
+  
 }
