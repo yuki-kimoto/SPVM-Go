@@ -47,44 +47,6 @@ C<our $STDERR : ro L<Go::File|SPVM::Go::File>;>
 
 Standard error file wrapping file descriptor 2 with C<no_close> enabled.
 
-=head1 Fields
-
-=head2 type
-
-C<has type : ro int;>
-
-The internal descriptor type.
-
-=head2 fd
-
-C<has fd : ro int;>
-
-The operating system file descriptor.
-
-=head2 uv_stream
-
-C<has uv_stream : L<UV::Handle::Stream|SPVM::UV::Handle::Stream>;>
-
-The libuv stream handle associated with the TCP socket or pipe endpoint.
-
-=head2 finish_cb
-
-C<has finish_cb : L<Callback|SPVM::Callback>;>
-
-The callback invoked to complete or cancel an in-progress read or write operation.
-
-=head2 no_close
-
-C<has no_close : byte;>
-
-If true, C<close> throws an exception and C<DESTROY> does not close the descriptor.
-
-=head2 closed
-
-C<has closed : ro byte;>
-
-Indicates whether the file has been closed.
-
 =head1 Class Methods
 
 =head2 new_file

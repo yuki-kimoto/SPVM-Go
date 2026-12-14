@@ -46,9 +46,9 @@ class Go::File {
   }
   
   # Fields
-  has type : ro int;
+  has type : int;
   
-  has fd : ro int;
+  has fd : int;
   
   has uv_stream : UV::Handle::Stream;
   
@@ -58,7 +58,7 @@ class Go::File {
   
   has no_close : byte;
   
-  has opened : ro byte;
+  has opened : byte;
   
   has close_wg : Go::WaitGroup;
   
