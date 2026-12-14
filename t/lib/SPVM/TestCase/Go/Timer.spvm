@@ -5,130 +5,127 @@ class TestCase::Go::Timer {
   use Go::Duration_1l;
   use Go::Time;
   use Go::Channel;
+  use Fn;
   
   static method sleep : int () {
     
-    my $success_ref = [0];
+    my $ok_ref = [0];
+    my $wg = Go->new_wait_group(1);
     
-    # Sleep with duration
-    {
-      my $start = Go::Time->now;
-      my $duration = Go::Duration_1l->new_from_sec(0.05);
-      Go::Timer->sleep($duration);
-      my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
+    Go->go([$ok_ref : , $wg : ] method : void () {
+      Fn->defer([$wg : ] method : void () {
+        $wg->done;
+      });
       
-      unless ($elapsed_nsec >= 30_000_000L) {
-        diag;
+      my $success_ref = [0];
+      
+      # Sleep with duration
+      {
+        my $start = Go::Time->now;
+        my $duration = Go::Duration_1l->new_from_sec(0.05);
+        Go::Timer->sleep($duration);
+        my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
+        
+        unless ($elapsed_nsec >= 30_000_000L) {
+          diag;
+        }
+        else {
+          $success_ref->[0]++;
+        }
       }
-      else {
-        $success_ref->[0]++;
+      
+      # Sleep with seconds
+      {
+        my $start = Go::Time->now;
+        Go::Timer->sleep_sec(0.05);
+        my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
+        
+        unless ($elapsed_nsec >= 30_000_000L) {
+          diag;
+        }
+        else {
+          $success_ref->[0]++;
+        }
       }
-    }
+      
+      # Sleep with duration via Go
+      {
+        my $start = Go::Time->now;
+        my $duration = Go::Duration_1l->new_from_sec(0.05);
+        Go->sleep($duration);
+        my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
+        
+        unless ($elapsed_nsec >= 30_000_000L) {
+          diag;
+        }
+        else {
+          $success_ref->[0]++;
+        }
+      }
+      
+      # Sleep with seconds via Go
+      {
+        my $start = Go::Time->now;
+        Go->sleep_sec(0.05);
+        my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
+        
+        unless ($elapsed_nsec >= 30_000_000L) {
+          diag;
+        }
+        else {
+          $success_ref->[0]++;
+        }
+      }
+      
+      unless ($success_ref->[0] == 4) {
+        return;
+      }
+      
+      $ok_ref->[0] = 1;
+    });
     
-    # Sleep with seconds
-    {
+    $wg->wait;
+    
+    return $ok_ref->[0];
+  }
+  
+  static method sleep_sec : int () {
+    
+    my $ok_ref = [0];
+    my $wg = Go->new_wait_group(1);
+    
+    Go->go([$ok_ref : , $wg : ] method : void () {
+      Fn->defer([$wg : ] method : void () {
+        $wg->done;
+      });
+      
       my $start = Go::Time->now;
       Go::Timer->sleep_sec(0.05);
       my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
       
       unless ($elapsed_nsec >= 30_000_000L) {
         diag;
+        return;
       }
-      else {
-        $success_ref->[0]++;
-      }
-    }
-    
-    # Sleep with duration
-    {
-      my $start = Go::Time->now;
-      my $duration = Go::Duration_1l->new_from_sec(0.05);
-      Go->sleep($duration);
-      my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
       
-      unless ($elapsed_nsec >= 30_000_000L) {
-        diag;
-      }
-      else {
-        $success_ref->[0]++;
-      }
-    }
+      $ok_ref->[0] = 1;
+    });
     
-    # Sleep with seconds
-    {
-      my $start = Go::Time->now;
-      Go->sleep_sec(0.05);
-      my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
-      
-      unless ($elapsed_nsec >= 30_000_000L) {
-        diag;
-      }
-      else {
-        $success_ref->[0]++;
-      }
-    }
+    $wg->wait;
     
-    unless ($success_ref->[0] == 4) {
-      return 0;
-    }
-    
-    return 1;
+    return $ok_ref->[0];
   }
   
-  static method timer : int () {
+  static method new_timer : int () {
     
-    my $success_ref = [0];
+    my $ok_ref = [0];
+    my $wg = Go->new_wait_group(1);
     
-    # Normal fire with duration
-    {
-      my $start = Go::Time->now;
-      my $duration = Go::Duration_1l->new_from_sec(0.05);
-      my $timer = Go->new_timer($duration);
+    Go->go([$ok_ref : , $wg : ] method : void () {
+      Fn->defer([$wg : ] method : void () {
+        $wg->done;
+      });
       
-      my $ok = 0;
-      my $val = $timer->c->read(\$ok);
-      my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
-      
-      unless ($ok && $val isa Go::Time && $elapsed_nsec >= 30_000_000L) {
-        diag;
-      }
-      else {
-        $success_ref->[0]++;
-      }
-      
-      # Stop already fired timer returns 0
-      my $stopped = $timer->stop;
-      if ($stopped) {
-        diag;
-      }
-      else {
-        $success_ref->[0]++;
-      }
-      
-      $timer->close;
-    }
-    
-    # Normal fire with seconds
-    {
-      my $start = Go::Time->now;
-      my $timer = Go::Timer->new_timer_sec(0.05);
-      
-      my $ok = 0;
-      my $val = $timer->c->read(\$ok);
-      my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
-      
-      unless ($ok && $val isa Go::Time && $elapsed_nsec >= 30_000_000L) {
-        diag;
-      }
-      else {
-        $success_ref->[0]++;
-      }
-      
-      $timer->close;
-    }
-    
-    # new with options
-    {
       my $start = Go::Time->now;
       my $duration = Go::Duration_1l->new_from_sec(0.05);
       my $timer = Go::Timer->new_timer($duration);
@@ -139,62 +136,31 @@ class TestCase::Go::Timer {
       
       unless ($ok && $val isa Go::Time && $elapsed_nsec >= 30_000_000L) {
         diag;
-      }
-      else {
-        $success_ref->[0]++;
+        $timer->close;
+        return;
       }
       
       $timer->close;
-    }
+      $ok_ref->[0] = 1;
+    });
     
-    # Cancel timer via stop returns 1, repeat stop returns 0
-    {
-      my $duration = Go::Duration_1l->new_from_sec(10);
-      my $timer = Go::Timer->new_timer($duration);
-      
-      my $stopped1 = $timer->stop;
-      my $stopped2 = $timer->stop;
-      $timer->close;
-      
-      unless ($stopped1 == 1 && $stopped2 == 0) {
-        diag;
-      }
-      else {
-        $success_ref->[0]++;
-      }
-    }
+    $wg->wait;
     
-    # reset with duration keeps same channel c
-    {
-      my $timer = Go->new_timer_sec(10);
-      my $ch = $timer->c;
-      $timer->stop;
+    return $ok_ref->[0];
+  }
+  
+  static method new_timer_sec : int () {
+    
+    my $ok_ref = [0];
+    my $wg = Go->new_wait_group(1);
+    
+    Go->go([$ok_ref : , $wg : ] method : void () {
+      Fn->defer([$wg : ] method : void () {
+        $wg->done;
+      });
       
       my $start = Go::Time->now;
-      my $duration = Go::Duration_1l->new_from_sec(0.05);
-      $timer->reset($duration);
-      
-      my $ok = 0;
-      my $val = $ch->read(\$ok);
-      my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
-      
-      unless ($ch == $timer->c && $ok && $val isa Go::Time && $elapsed_nsec >= 30_000_000L) {
-        diag;
-      }
-      else {
-        $success_ref->[0]++;
-      }
-      
-      $timer->close;
-    }
-    
-    # Reset before timer fires
-    {
-      my $timer = Go->new_timer_sec(10);
-      
-      my $start = Go::Time->now;
-      my $duration = Go::Duration_1l->new_from_sec(0.05);
-      $timer->reset($duration);
+      my $timer = Go::Timer->new_timer_sec(0.05);
       
       my $ok = 0;
       my $val = $timer->c->read(\$ok);
@@ -202,124 +168,295 @@ class TestCase::Go::Timer {
       
       unless ($ok && $val isa Go::Time && $elapsed_nsec >= 30_000_000L) {
         diag;
-      }
-      else {
-        $success_ref->[0]++;
-      }
-      
-      $timer->close;
-    }
-    
-    # reset_sec with seconds keeps same channel c
-    {
-      my $timer = Go->new_timer_sec(10);
-      my $ch = $timer->c;
-      
-      my $start = Go::Time->now;
-      $timer->reset_sec(0.05);
-      
-      my $ok = 0;
-      my $val = $ch->read(\$ok);
-      my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
-      
-      unless ($ch == $timer->c && $ok && $val isa Go::Time && $elapsed_nsec >= 30_000_000L) {
-        diag;
-      }
-      else {
-        $success_ref->[0]++;
+        $timer->close;
+        return;
       }
       
       $timer->close;
-    }
+      $ok_ref->[0] = 1;
+    });
     
-    # sleep and sleep_sec
-    {
-      my $start = Go::Time->now;
-      Go::Timer->sleep(Go::Duration_1l->new_from_sec(0.03));
-      Go::Timer->sleep_sec(0.03);
-      my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
+    $wg->wait;
+    
+    return $ok_ref->[0];
+  }
+  
+  static method reset : int () {
+    
+    my $ok_ref = [0];
+    my $wg = Go->new_wait_group(1);
+    
+    Go->go([$ok_ref : , $wg : ] method : void () {
+      Fn->defer([$wg : ] method : void () {
+        $wg->done;
+      });
       
-      unless ($elapsed_nsec >= 50_000_000L) {
-        diag;
+      my $success_ref = [0];
+      
+      # reset with duration keeps same channel c
+      {
+        my $timer = Go->new_timer_sec(10);
+        my $ch = $timer->c;
+        $timer->stop;
+        
+        my $start = Go::Time->now;
+        my $duration = Go::Duration_1l->new_from_sec(0.05);
+        $timer->reset($duration);
+        
+        my $ok = 0;
+        my $val = $ch->read(\$ok);
+        my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
+        
+        unless ($ch == $timer->c && $ok && $val isa Go::Time && $elapsed_nsec >= 30_000_000L) {
+          diag;
+        }
+        else {
+          $success_ref->[0]++;
+        }
+        
+        $timer->close;
       }
-      else {
-        $success_ref->[0]++;
+      
+      # Reset before timer fires
+      {
+        my $timer = Go->new_timer_sec(10);
+        
+        my $start = Go::Time->now;
+        my $duration = Go::Duration_1l->new_from_sec(0.05);
+        $timer->reset($duration);
+        
+        my $ok = 0;
+        my $val = $timer->c->read(\$ok);
+        my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
+        
+        unless ($ok && $val isa Go::Time && $elapsed_nsec >= 30_000_000L) {
+          diag;
+        }
+        else {
+          $success_ref->[0]++;
+        }
+        
+        $timer->close;
       }
-    }
+      
+      # Negative duration clamps timeout to 0ms
+      {
+        my $timer = Go->new_timer_sec(10);
+        $timer->reset(Go::Duration_1l->new(-1_000_000L));
+        
+        my $ok = 0;
+        my $val = $timer->c->read(\$ok);
+        unless ($ok && $val isa Go::Time) {
+          diag;
+        }
+        else {
+          $success_ref->[0]++;
+        }
+        
+        $timer->close;
+      }
+      
+      # Exception after close on reset
+      {
+        my $timer = Go->new_timer_sec(10);
+        $timer->close;
+        
+        eval { $timer->reset(Go::Duration_1l->new_from_sec(1)); };
+        unless ($@ && Fn->contains($@, "The timer is already closed.")) {
+          diag;
+        }
+        else {
+          $@ = undef;
+          $success_ref->[0]++;
+        }
+      }
+      
+      unless ($success_ref->[0] == 4) {
+        return;
+      }
+      
+      $ok_ref->[0] = 1;
+    });
     
-    # Exception after close on reset, and stop after close returns 0
-    {
+    $wg->wait;
+    
+    return $ok_ref->[0];
+  }
+  
+  static method reset_sec : int () {
+    
+    my $ok_ref = [0];
+    my $wg = Go->new_wait_group(1);
+    
+    Go->go([$ok_ref : , $wg : ] method : void () {
+      Fn->defer([$wg : ] method : void () {
+        $wg->done;
+      });
+      
+      # reset_sec keeps same channel c
+      {
+        my $timer = Go::Timer->new_timer_sec(10);
+        my $ch = $timer->c;
+        
+        my $start = Go::Time->now;
+        $timer->reset_sec(0.05);
+        
+        my $ok = 0;
+        my $val = $ch->read(\$ok);
+        my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
+        
+        unless ($ch == $timer->c && $ok && $val isa Go::Time && $elapsed_nsec >= 30_000_000L) {
+          diag;
+          $timer->close;
+          return;
+        }
+        
+        $timer->close;
+      }
+      
+      # Exception after close on reset_sec
+      {
+        my $timer = Go::Timer->new_timer_sec(10);
+        $timer->close;
+        
+        eval { $timer->reset_sec(1); };
+        unless ($@ && Fn->contains($@, "The timer is already closed.")) {
+          diag;
+          return;
+        }
+        $@ = undef;
+      }
+      
+      $ok_ref->[0] = 1;
+    });
+    
+    $wg->wait;
+    
+    return $ok_ref->[0];
+  }
+  
+  static method stop : int () {
+    
+    my $ok_ref = [0];
+    my $wg = Go->new_wait_group(1);
+    
+    Go->go([$ok_ref : , $wg : ] method : void () {
+      Fn->defer([$wg : ] method : void () {
+        $wg->done;
+      });
+      
+      my $success_ref = [0];
+      
+      # Cancel active timer returns 1, repeat stop returns 0
+      {
+        my $duration = Go::Duration_1l->new_from_sec(10);
+        my $timer = Go::Timer->new_timer($duration);
+        
+        my $stopped1 = $timer->stop;
+        my $stopped2 = $timer->stop;
+        $timer->close;
+        
+        unless ($stopped1 == 1 && $stopped2 == 0) {
+          diag;
+        }
+        else {
+          $success_ref->[0]++;
+        }
+      }
+      
+      # Stop already fired timer returns 0 and channel remains open
+      {
+        my $timer = Go::Timer->new_timer_sec(0.05);
+        my $ok = 0;
+        $timer->c->read(\$ok);
+        my $stopped = $timer->stop;
+        
+        unless ($ok && $stopped == 0) {
+          diag;
+        }
+        else {
+          $success_ref->[0]++;
+        }
+        
+        $timer->close;
+      }
+      
+      # Stop after close returns 0
+      {
+        my $timer = Go->new_timer_sec(10);
+        $timer->close;
+        my $stopped = $timer->stop;
+        
+        unless ($stopped == 0) {
+          diag;
+        }
+        else {
+          $success_ref->[0]++;
+        }
+      }
+      
+      unless ($success_ref->[0] == 3) {
+        return;
+      }
+      
+      $ok_ref->[0] = 1;
+    });
+    
+    $wg->wait;
+    
+    return $ok_ref->[0];
+  }
+  
+  static method close : int () {
+    
+    my $ok_ref = [0];
+    my $wg = Go->new_wait_group(1);
+    
+    Go->go([$ok_ref : , $wg : ] method : void () {
+      Fn->defer([$wg : ] method : void () {
+        $wg->done;
+      });
+      
+      # Calling close twice is safe
       my $timer = Go->new_timer_sec(10);
       $timer->close;
       $timer->close;
       
       my $stopped = $timer->stop;
-      
-      my $ok_reset = 0;
-      eval { $timer->reset(Go::Duration_1l->new_from_sec(1)); };
-      if ($@) {
-        $ok_reset++;
-      }
-      else {
+      unless ($stopped == 0) {
         diag;
+        return;
       }
       
-      eval { $timer->reset_sec(1); };
-      if ($@) {
-        $ok_reset++;
-      }
-      else {
-        diag;
-      }
-      
-      if ($stopped == 0 && $ok_reset == 2) {
-        $success_ref->[0]++;
-      }
-      else {
-        diag;
-      }
-    }
+      $ok_ref->[0] = 1;
+    });
     
-    # Stop active and stopped timer return values
-    {
-      my $duration = Go::Duration_1l->new_from_sec(10);
-      my $timer = Go->new_timer($duration);
-      
-      my $stopped1 = $timer->stop;
-      my $stopped2 = $timer->stop;
-      
-      $timer->close;
-      
-      unless ($stopped1 == 1 && $stopped2 == 0) {
-        diag;
-      }
-      else {
-        $success_ref->[0]++;
-      }
-    }
+    $wg->wait;
     
-    # Stop already fired timer returns 0 and channel remains open
-    {
-      my $timer = Go::Timer->new_timer_sec(0.05);
-      my $ok = 0;
-      $timer->c->read(\$ok);
-      my $stopped = $timer->stop;
-      
-      unless ($ok && $stopped == 0) {
-        diag;
-      }
-      else {
-        $success_ref->[0]++;
-      }
-      
-      $timer->close;
-    }
+    return $ok_ref->[0];
+  }
+  
+  static method destroy : int () {
     
-    unless ($success_ref->[0] == 12) {
-      return 0;
-    }
+    my $ok_ref = [0];
+    my $wg = Go->new_wait_group(1);
     
-    return 1;
+    Go->go([$ok_ref : , $wg : ] method : void () {
+      Fn->defer([$wg : ] method : void () {
+        $wg->done;
+      });
+      
+      # Active timer out of scope triggers DESTROY safely
+      {
+        my $timer = Go::Timer->new_timer_sec(10);
+      }
+      
+      $ok_ref->[0] = 1;
+    });
+    
+    $wg->wait;
+    
+    return $ok_ref->[0];
   }
   
 }
