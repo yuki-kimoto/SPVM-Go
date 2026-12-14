@@ -56,6 +56,8 @@ lib/SPVM/Go/Select.pm
 lib/SPVM/Go/Select.spvm
 lib/SPVM/Go/Signal.pm
 lib/SPVM/Go/Signal.spvm
+lib/SPVM/Go/Signal/Info.pm
+lib/SPVM/Go/Signal/Info.spvm
 lib/SPVM/Go/Ticker.pm
 lib/SPVM/Go/Ticker.spvm
 lib/SPVM/Go/Time.pm

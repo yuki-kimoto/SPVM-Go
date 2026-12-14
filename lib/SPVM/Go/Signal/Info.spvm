@@ -1,0 +1,18 @@
+# Copyright (c) 2026 Yuki Kimoto
+# MIT License
+
+class Go::Signal::Info {
+  version_from Go;
+  
+  allow Go::Signal;
+  
+  use UV::Handle::Signal;
+  
+  # Fields
+  has uv_signal : UV::Handle::Signal;
+  
+  has signum : int;
+  
+  has opened : byte;
+  
+}

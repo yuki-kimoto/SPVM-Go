@@ -11,6 +11,7 @@ class Go::Signal {
   use List;
   use UV::Handle::Signal;
   use UV::Callback::Signal;
+  use Go::Signal::Info;
   
   has notified_channels_h : Hash of Go::Channel[];
   
