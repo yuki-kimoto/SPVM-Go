@@ -15,7 +15,7 @@ class Go::Signal {
   
   has notified_channels_h : Hash of Go::Channel[];
   
-  has uv_signals_h : Hash of UV::Handle::Signal;
+  has uv_signal_infos_h : Hash of Go::Signal::Info;
   
   has opened : byte;
   
@@ -35,25 +35,33 @@ class Go::Signal {
     }
     
     $self->{notified_channels_h} = Hash->new;
-    $self->{uv_signals_h} = Hash->new;
+    $self->{uv_signal_infos_h} = Hash->new;
     $self->{opened} = 1;
     
     return $self;
   }
   
   private method start_signal : void ($signal_cb : UV::Callback::Signal, $signal : int) {
-    my $uv_signals_h = $self->{uv_signals_h};
+    my $uv_signal_infos_h = $self->{uv_signal_infos_h};
     my $uv_loop = Go->uv_loop;
     
-    my $uv_signal = $uv_signals_h->{"$signal"};
-    if ($uv_signal) {
+    my $info = $uv_signal_infos_h->{"$signal"};
+    if ($info) {
+      my $uv_signal = $info->{uv_signal};
       $uv_signal->start($signal_cb, $signal);
+      $info->{opened} = 1;
     }
     else {
-      $uv_signal = UV::Handle::Signal->new;
+      my $uv_signal = UV::Handle::Signal->new;
       $uv_loop->signal_init($uv_signal);
       $uv_signal->start($signal_cb, $signal);
-      $uv_signals_h->{"$signal"} = $uv_signal;
+      
+      $info = new Go::Signal::Info;
+      $info->{uv_signal} = $uv_signal;
+      $info->{signum} = $signal;
+      $info->{opened} = 1;
+      
+      $uv_signal_infos_h->{"$signal"} = $info;
       $self->{close_wg}->add(1);
     }
   }
@@ -142,9 +150,13 @@ class Go::Signal {
       }
       
       if (@$channels == 0) {
-        my $uv_signals_h = $self->{uv_signals_h};
-        my $uv_signal = $uv_signals_h->{"$signal"};
-        $uv_signal->stop;
+        my $uv_signal_infos_h = $self->{uv_signal_infos_h};
+        if (my $info = $uv_signal_infos_h->{"$signal"}) {
+          if ($info->{opened}) {
+            $info->{uv_signal}->stop;
+            $info->{opened} = 0;
+          }
+        }
       }
     }
   }
@@ -155,11 +167,14 @@ class Go::Signal {
       return;
     }
     
-    my $uv_signals_h = $self->{uv_signals_h};
+    my $uv_signal_infos_h = $self->{uv_signal_infos_h};
     
-    for my $signal (@{$uv_signals_h->keys}) {
-      my $uv_signal = $uv_signals_h->{$signal};
-      $uv_signal->stop;
+    for my $signal (@{$uv_signal_infos_h->keys}) {
+      my $info = $uv_signal_infos_h->{$signal};
+      if ($info->{opened}) {
+        $info->{uv_signal}->stop;
+        $info->{opened} = 0;
+      }
     }
     
     $self->{notified_channels_h} = Hash->new;
@@ -171,22 +186,23 @@ class Go::Signal {
       return;
     }
     
-    my $uv_signals_h = $self->{uv_signals_h};
+    my $uv_signal_infos_h = $self->{uv_signal_infos_h};
     my $close_wg = $self->{close_wg};
     
     $self->reset;
     
     $self->{opened} = 0;
     
-    for my $signal (@{$uv_signals_h->keys}) {
-      my $uv_signal = $uv_signals_h->{$signal};
+    for my $signal (@{$uv_signal_infos_h->keys}) {
+      my $info = $uv_signal_infos_h->{$signal};
+      my $uv_signal = $info->{uv_signal};
       my $close_cb = [$close_wg : ] method : void ($uv_handle : UV::Handle::Signal) {
         $close_wg->done;
       };
       $uv_signal->close($close_cb);
     }
     
-    $self->{uv_signals_h} = Hash->new;
+    $self->{uv_signal_infos_h} = Hash->new;
   }
   
   method DESTROY : void () {
