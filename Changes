@@ -1,5 +1,37 @@
 Revision history for SPVM::Go
 
+0.078 2026-12-14
+  [New Features]
+    - Add Go::File::Raw, Go::File::Stream, Go::File::Stream::Pipe, and Go::File::Stream::TCP classes separated from Go::File.
+    - Add read and write methods to Go::File::Raw calling Sys->sysread and Sys->syswrite.
+    - Add set_pipe_end_uv_stream method to Go::File.
+    - Add Go::Signal::Info class.
+    - Add read_waits_length, write_waits_length, and opened methods to Go::Channel.
+  [Incompatible Changes]
+    - Separate Go::File into Go::File::Raw, Go::File::Stream, Go::File::Stream::Pipe, and Go::File::Stream::TCP, remove type field from Go::File, and use isa checks instead of type checks.
+    - Add ro accessor to Go::File#fd and make Go::File fields private.
+    - Rename Go::Exec::Cmd to Go::Cmd, remove Go::Exec class and Go::Exec#command method (moved to Go::Cmd#new_command), and remove Go::Cmd#new method.
+    - Make Go::Cmd#context field private.
+    - Remove close method and opened field from Go::Signal, and change Go::Signal#start_signal arguments and return value (returning signal info and accepting an optional callback).
+    - Remove new method from Go::Timer and Go::Ticker.
+    - Change Go::Goroutine#finished field from rw to ro.
+    - Rename closed field to opened in Go::Channel and Go::Timer.
+  [Bug Fix]
+    - Fix deadline cause handling in Go::Context timer callback to use the configured cause.
+    - Fix close_wg handling in Go::Timer.
+  [Internal Changes]
+    - Use close_wg and opened fields in Go::Timer, Go::Context, Go::Poll, Go::Signal, and Go::Cmd.
+    - Remove unneeded allow declarations (including allow Go::Select from Go::Channel).
+    - Use Sys::IO#realpath instead of Perl Win32 API.
+    - Unify Go::Fsnotify with Go::Signal and use opened field.
+    - Refactor Go::Signal (change uv_signal_infos_h key to uv_signal address, add channels field to Go::Signal::Info, add close_signal method, simplify start_signal, and reorder methods).
+    - Rename xxx_case to xxx_info.
+      [Test Improvement]
+    - Add tests for Go::File::Raw, Go::Fsnotify, and Go::Timer, and restore TODO tests in TestCase::Go::Pipe.
+    - Replace class variables with local variables and use Go::WaitGroup#wait instead of Go->gosched in Go::WaitGroup, Go::Channel, Go::Select, Go::Poll, Go::Pipe, Go::Signal, and Go::Context tests.
+  [Document Improvement]
+    - Update POD documentation for Go::File, Go::File::Raw (including #fd and child classes), Go::Cmd, Go::Signal, Go::Fsnotify, and Go::Channel.
+
 0.077 2026-12-11
   [Changes]
     - Add optional $options argument to Go::Exec::Cmd#new.
