@@ -91,6 +91,12 @@ C<static method new : L<Go::Exec::Cmd|SPVM::Go::Exec::Cmd> ();>
 
 Creates a new L<Go::Exec::Cmd|SPVM::Go::Exec::Cmd> object.
 
+=head2 new_command
+
+C<static method command : L<Go::Exec::Cmd|SPVM::Go::Exec::Cmd> ($context : L<Go::Context|SPVM::Go::Context>, $command : string[]);>
+
+Creates a new L<Go::Exec::Cmd|SPVM::Go::Exec::Cmd> object given the context $context and the command arguments $command.
+
 =head1 Instance Methods
 
 =head2 to_uv_process_options
