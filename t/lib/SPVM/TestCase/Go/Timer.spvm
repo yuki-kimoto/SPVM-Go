@@ -322,4 +322,30 @@ class TestCase::Go::Timer {
     return 1;
   }
   
+  static method new : int () {
+    
+    my $ok_ref = [0];
+    my $wg = Go->new_wait_group(1);
+    
+    Go->go([$ok_ref : , $wg : ] method : void () {
+      Fn->defer([$wg : ] method : void () {
+        $wg->done;
+      });
+      
+      {
+        eval { Go::Timer->new; };
+        unless ($@ && Fn->contains($@, "The duration_nsec option must be specified.")) {
+          return;
+        }
+        $@ = undef;
+      }
+      
+      $ok_ref->[0] = 1;
+    });
+    
+    $wg->wait;
+    
+    return $ok_ref->[0];
+  }
+
 }

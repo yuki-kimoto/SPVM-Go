@@ -14,6 +14,8 @@ ok(SPVM::TestCase::Go::Timer->sleep);
 
 ok(SPVM::TestCase::Go::Timer->timer);
 
+ok(SPVM::TestCase::Go::Timer->new);
+
 $api->destroy_runtime_permanent_vars;
 
 my $end_memory_blocks_count = $api->get_memory_blocks_count;

@@ -63,6 +63,10 @@ class Go::Timer {
   # Instance Methods
   protected method init : void ($options : object[] = undef) {
     
+    # Init close_wg before validation
+    my $close_wg = Go->new_wait_group;
+    $self->{close_wg} = $close_wg;
+    
     my $options_h = Fn->to_hash($options);
     
     unless ($options_h->exists("duration_nsec")) {
@@ -78,11 +82,9 @@ class Go::Timer {
     my $uv_loop = Go->uv_loop;
     my $uv_timer = UV::Handle::Timer->new;
     $uv_loop->timer_init($uv_timer);
+    $close_wg->add(1);
     $self->{uv_timer} = $uv_timer;
     $self->{opened} = 1;
-    
-    my $close_wg = Go->new_wait_group(1);
-    $self->{close_wg} = $close_wg;
     
     $self->reset(Go::Duration_1l->new($duration_nsec));
   }
@@ -178,8 +180,10 @@ class Go::Timer {
   }
   
   method DESTROY : void () {
+    
     $self->close;
     my $close_wg = $self->{close_wg};
+    
     $close_wg->wait;
   }
   
