@@ -83,6 +83,7 @@ t/Go-Channel.t
 t/Go-Cmd.t
 t/Go-Context.t
 t/Go-Duration_1l.t
+t/Go-File.t
 t/Go-Fsnotify.t
 t/Go-Goroutine.t
 t/Go-Pipe.t
@@ -100,6 +101,7 @@ t/lib/SPVM/TestCase/Go/Channel.spvm
 t/lib/SPVM/TestCase/Go/Cmd.spvm
 t/lib/SPVM/TestCase/Go/Context.spvm
 t/lib/SPVM/TestCase/Go/Duration_1l.spvm
+t/lib/SPVM/TestCase/Go/File.spvm
 t/lib/SPVM/TestCase/Go/Fsnotify.spvm
 t/lib/SPVM/TestCase/Go/Goroutine.spvm
 t/lib/SPVM/TestCase/Go/Pipe.spvm

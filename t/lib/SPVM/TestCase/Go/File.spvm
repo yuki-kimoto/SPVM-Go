@@ -1,0 +1,119 @@
+class TestCase::Go::File {
+  use Go;
+  use Go::File;
+  use Go::File::Raw;
+  use Sys;
+  use Sys::IO::Constant as IO_C;
+  
+  static method new_file_and_fd : int () {
+    
+    # Standard I/O class variables
+    {
+      my $stdin = Go::File->STDIN;
+      my $stdout = Go::File->STDOUT;
+      my $stderr = Go::File->STDERR;
+      
+      unless ($stdin isa Go::File::Raw && $stdin->fd == Sys->fileno(Sys->STDIN)) {
+        return 0;
+      }
+      unless ($stdout isa Go::File::Raw && $stdout->fd == Sys->fileno(Sys->STDOUT)) {
+        return 0;
+      }
+      unless ($stderr isa Go::File::Raw && $stderr->fd == Sys->fileno(Sys->STDERR)) {
+        return 0;
+      }
+    }
+    
+    # Create raw file from descriptor
+    {
+      my $fd = Sys->fileno(Sys->STDOUT);
+      my $file = Go::File->new_file($fd);
+      
+      unless ($file isa Go::File::Raw) {
+        return 0;
+      }
+      unless ($file->fd == $fd) {
+        return 0;
+      }
+    }
+    
+    # Negative fd should throw
+    {
+      eval { Go::File->new_file(-1); }
+      unless ($@) {
+        return 0;
+      }
+    }
+    
+    return 1;
+  }
+  
+  static method read_and_write : int () {
+    
+    my $tmp_path = "t/tmp_go_file_raw.txt";
+    
+    Fn->defer([$tmp_path : ] method : void () {
+      eval { Sys->unlink($tmp_path); }
+    });
+    
+    # Write to regular file via Go::File::Raw
+    {
+      my $stream_ref = new Sys::IO::FileStream[1];
+      Sys->open($stream_ref, "w", $tmp_path);
+      my $stream = $stream_ref->[0];
+      
+      my $fd = Sys->fileno($stream);
+      my $file = Go::File->new_file($fd);
+      
+      my $write_buf = "abcdef";
+      my $wlen = $file->write(Go->bg, $write_buf, 3, 1);
+      
+      unless ($wlen == 3) {
+        return 0;
+      }
+    }
+    
+    # Read from regular file via Go::File::Raw
+    {
+      my $stream_ref = new Sys::IO::FileStream[1];
+      Sys->open($stream_ref, "r", $tmp_path);
+      my $stream = $stream_ref->[0];
+      
+      my $fd = Sys->fileno($stream);
+      my $file = Go::File->new_file($fd);
+      
+      my $read_buf = new_string_len 4;
+      my $rlen = $file->read(Go->bg, $read_buf, 2, 1);
+      
+      unless ($rlen == 2 && $read_buf eq "\0bc\0") {
+        return 0;
+      }
+    }
+    
+    return 1;
+  }
+  
+  static method close_and_destroy : int () {
+    
+    # close throws when no_close is set
+    {
+      my $fd = Sys->fileno(Sys->STDOUT);
+      my $file = Go::File->new_file($fd);
+      
+      eval { $file->close; }
+      unless ($@) {
+        return 0;
+      }
+    }
+    
+    # DESTROY completes cleanly
+    {
+      my $fd = Sys->fileno(Sys->STDOUT);
+      my $file = Go::File->new_file($fd);
+      $file->DESTROY;
+    }
+    
+    return 1;
+  }
+  
+}
