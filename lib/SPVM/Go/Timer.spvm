@@ -20,7 +20,7 @@ class Go::Timer {
   
   has uv_timer : UV::Handle::Timer;
   
-  has closed : byte;
+  has opened : byte;
   
   has close_ch : Go::Channel;
   
@@ -79,6 +79,7 @@ class Go::Timer {
     my $uv_timer = UV::Handle::Timer->new;
     $uv_loop->timer_init($uv_timer);
     $self->{uv_timer} = $uv_timer;
+    $self->{opened} = 1;
     
     my $close_ch = Go->make;
     $self->{close_ch} = $close_ch;
@@ -88,7 +89,7 @@ class Go::Timer {
   
   method reset : void ($duration : Go::Duration_1l) {
     
-    if ($self->{closed}) {
+    unless ($self->{opened}) {
       die "The timer is already closed.";
     }
     
@@ -106,7 +107,7 @@ class Go::Timer {
     weaken $timer_cb->{self};
     
     my $timeout_ms = (long)($self->{duration_nsec} / 1_000_000L);
-    if ($timeout_ms < 0) {
+    unless ($timeout_ms >= 0) {
       $timeout_ms = 0L;
     }
     
@@ -137,7 +138,7 @@ class Go::Timer {
     
     my $stopped = 0;
     
-    if ($self->{closed}) {
+    unless ($self->{opened}) {
       $stopped = 1;
     }
     else {
@@ -156,7 +157,7 @@ class Go::Timer {
   
   method close : void () {
     
-    if ($self->{closed}) {
+    unless ($self->{opened}) {
       return;
     }
     
@@ -173,7 +174,7 @@ class Go::Timer {
     $self->stop;
     $uv_timer->close($close_cb);
     
-    $self->{closed} = 1;
+    $self->{opened} = 0;
   }
   
   method DESTROY : void () {
