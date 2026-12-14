@@ -5,6 +5,8 @@ class TestCase::Go::Fsnotify {
   use Go::WaitGroup;
   use Fn;
   use Sys;
+  use Sys::OS;
+  use Sys::IO;
   use Sys::IO::FileStream;
   use Go::Timer;
   
@@ -39,6 +41,10 @@ class TestCase::Go::Fsnotify {
   static method add : int ($temp_dir : string) {
     
     my $success_ref = [1];
+    
+    if (Sys::OS->is_windows) {
+      $temp_dir = Sys::IO->realpath($temp_dir);
+    }
     
     my $dir1 = "$temp_dir/dir1";
     my $dir2 = "$temp_dir/dir2";
@@ -206,6 +212,10 @@ class TestCase::Go::Fsnotify {
     
     my $success_ref = [1];
     
+    if (Sys::OS->is_windows) {
+      $temp_dir = Sys::IO->realpath($temp_dir);
+    }
+    
     my $dir = "$temp_dir/remove_dir";
     Sys->mkdir($dir, 0777);
     
@@ -278,6 +288,10 @@ class TestCase::Go::Fsnotify {
   static method close : int ($temp_dir : string) {
     
     my $success_ref = [1];
+    
+    if (Sys::OS->is_windows) {
+      $temp_dir = Sys::IO->realpath($temp_dir);
+    }
     
     my $wg = Go->new_wait_group(1);
     Go->go([$wg : , $success_ref : , $temp_dir : ] method : void () {
