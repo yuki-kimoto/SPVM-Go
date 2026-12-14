@@ -53,7 +53,7 @@ Standard error file wrapping file descriptor 2 with C<no_close> enabled.
 
 C<has fd : ro int;>
 
-A file descriptor.
+A file descriptor. Unlike Go's C<os.File.Fd>, which returns a Windows OS handle on Windows, this returns a UCRT file descriptor on Windows.
 
 =head1 Class Methods
 
