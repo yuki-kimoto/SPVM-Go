@@ -75,6 +75,12 @@ Creates a placeholder L<Go::File|SPVM::Go::File> object for a pipe endpoint befo
 
 =head1 Instance Methods
 
+=head2 set_pipe_end_uv_stream
+
+C<method set_pipe_end_uv_stream : void ($uv_pipe : L<UV::Handle::Pipe|SPVM::UV::Handle::Pipe>);>
+
+Attaches an initialized L<UV::Handle::Pipe|SPVM::UV::Handle::Pipe> handle C<$uv_pipe> to a pipe-end L<Go::File|SPVM::Go::File> object and marks it as opened.
+
 =head2 read
 
 C<method read : int ($context : L<Go::Context|SPVM::Go::Context>, $string : mutable string, $length : int = -1, $offset : int = 0);>
@@ -126,3 +132,5 @@ Yuki Kimoto C<kimoto.yuki@gmail.com>
 Copyright (c) 2026 Yuki Kimoto
 
 MIT License
+
+=cut

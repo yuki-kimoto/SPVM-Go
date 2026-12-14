@@ -270,8 +270,7 @@ class Go::Cmd {
           my $flags = UV_C->UV_CREATE_PIPE | UV_C->UV_WRITABLE_PIPE | UV_C->UV_READABLE_PIPE;
           $container->set_flags($flags);
           $container->set_stream($uv_pipe);
-          $go_file->{uv_stream} = $uv_pipe;
-          $go_file->{opened} = 1;
+          $go_file->set_pipe_end_uv_stream($uv_pipe);
         }
         default : {
           die "[Unexpected Error]Invalid Go::File type:\$type=$type";

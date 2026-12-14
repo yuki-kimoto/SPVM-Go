@@ -140,6 +140,24 @@ class Go::File {
     return $self;
   }
   
+  method set_pipe_end_uv_stream : void ($uv_pipe : UV::Handle::Pipe) {
+    
+    unless ($self->{type} == &TYPE_PIPE) {
+      die "The type must be PIPE.";
+    }
+    
+    if ($self->{opened}) {
+      die "The pipe is already opened.";
+    }
+    
+    unless ($uv_pipe) {
+      die "The \$uv_pipe must be defined.";
+    }
+    
+    $self->{uv_stream} = $uv_pipe;
+    $self->{opened} = 1;
+  }
+  
   private method init : void () {
     $self->{close_wg} = Go->new_wait_group;
   }
