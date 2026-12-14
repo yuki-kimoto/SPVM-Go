@@ -6,6 +6,7 @@ class Go::Exec::Cmd {
   use Go::Exec;
   
   use Go::File;
+  use Go::WaitGroup;
   use UV::Constant as UV_C;
   use UV::ProcessOptions;
   use UV::StdioContainer;
@@ -39,7 +40,7 @@ class Go::Exec::Cmd {
   
   has exit_ch : Go::Channel;
   
-  has close_ch : Go::Channel;
+  has close_wg : Go::WaitGroup;
   
   has exit_status : long;
   
@@ -49,20 +50,24 @@ class Go::Exec::Cmd {
   
   has waited : byte;
   
-  has closed : byte;
+  has opened : byte;
   
   # Class Methods
   static method new : Go::Exec::Cmd ($options : object[] = undef) {
     
     my $self = new Go::Exec::Cmd;
     
-    $self->{uv_process} = UV::Handle::Process->new;
+    # Init close_wg early for safe cleanup
+    my $close_wg = Go->new_wait_group;
+    $self->{close_wg} = $close_wg;
+    
+    my $uv_process = UV::Handle::Process->new;
+    $close_wg->add(1);
+    $self->{uv_process} = $uv_process;
+    $self->{opened} = 1;
     
     my $exit_ch = Go->make;
     $self->{exit_ch} = $exit_ch;
-    
-    my $close_ch = Go->make;
-    $self->{close_ch} = $close_ch;
     
     return $self;
   }
@@ -70,7 +75,7 @@ class Go::Exec::Cmd {
   # Instance Methods
   method start : void () {
     
-    if ($self->{closed}) {
+    unless ($self->{opened}) {
       die "This command is already closed.";
     }
     
@@ -130,7 +135,7 @@ class Go::Exec::Cmd {
   
   method wait : long () {
     
-    if ($self->{closed}) {
+    unless ($self->{opened}) {
       die "This command is already closed.";
     }
     
@@ -164,27 +169,29 @@ class Go::Exec::Cmd {
   
   method close : void () {
     
-    unless ($self->{closed}) {
-      my $uv_process = $self->{uv_process};
-      
-      my $close_cb = [$self : , ] method : void ($handle : UV::Handle) {
-        $self->{uv_process} = undef;
-        my $close_ch = $self->{close_ch};
-        $close_ch->close;
-      };
-      weaken $close_cb->{self};
-      $uv_process->close($close_cb);
-      
-      $self->{closed} = 1;
+    unless ($self->{opened}) {
+      return;
     }
+    
+    my $uv_process = $self->{uv_process};
+    my $close_wg = $self->{close_wg};
+    
+    my $close_cb = [$self : , $close_wg : ] method : void ($handle : UV::Handle) {
+      $self->{uv_process} = undef;
+      $close_wg->done;
+    };
+    weaken $close_cb->{self};
+    $uv_process->close($close_cb);
+    
+    $self->{opened} = 0;
   }
   
   method DESTROY : void () {
     
     $self->close;
     
-    my $close_ch = $self->{close_ch};
-    $close_ch->read;
+    my $close_wg = $self->{close_wg};
+    $close_wg->wait;
   }
   
   private method to_uv_process_options : UV::ProcessOptions () {
