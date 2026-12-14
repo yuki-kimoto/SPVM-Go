@@ -15,8 +15,6 @@ class Go::Signal {
   
   has uv_signal_infos_h : Hash of Go::Signal::Info;
   
-  has opened : byte;
-  
   has close_wg : Go::WaitGroup;
   
   static method new : Go::Signal () {
@@ -33,7 +31,6 @@ class Go::Signal {
     }
     
     $self->{uv_signal_infos_h} = Hash->new;
-    $self->{opened} = 1;
     
     return $self;
   }
@@ -69,7 +66,8 @@ class Go::Signal {
   
   method ignore : void ($signal : int) {
     
-    unless ($self->{opened}) {
+    my $uv_signal_infos_h = $self->{uv_signal_infos_h};
+    unless ($uv_signal_infos_h) {
       die "Signal is closed.";
     }
     
@@ -80,14 +78,15 @@ class Go::Signal {
     
     $self->start_signal($signal_cb, $signal);
     
-    if (my $signal_info = $self->{uv_signal_infos_h}->{"$signal"}) {
+    if (my $signal_info = $uv_signal_infos_h->{"$signal"}) {
       $signal_info->{channels} = new Go::Channel[0];
     }
   }
   
   method notify : void ($channel : Go::Channel, $signal : int) {
     
-    unless ($self->{opened}) {
+    my $uv_signal_infos_h = $self->{uv_signal_infos_h};
+    unless ($uv_signal_infos_h) {
       die "Signal is closed.";
     }
     
@@ -95,7 +94,6 @@ class Go::Signal {
       die "\$channel must be defined.";
     }
     
-    my $uv_signal_infos_h = $self->{uv_signal_infos_h};
     my $signal_info = $uv_signal_infos_h->{"$signal"};
     unless ($signal_info) {
       $signal_info = new Go::Signal::Info;
@@ -136,15 +134,14 @@ class Go::Signal {
   
   method stop : void ($channel : Go::Channel, $signal : int) {
     
-    unless ($self->{opened}) {
+    my $uv_signal_infos_h = $self->{uv_signal_infos_h};
+    unless ($uv_signal_infos_h) {
       return;
     }
     
     unless ($channel) {
       return;
     }
-    
-    my $uv_signal_infos_h = $self->{uv_signal_infos_h};
     
     if (my $signal_info = $uv_signal_infos_h->{"$signal"}) {
       if (my $channels = $signal_info->{channels}) {
@@ -169,11 +166,10 @@ class Go::Signal {
   
   method reset : void () {
     
-    unless ($self->{opened}) {
+    my $uv_signal_infos_h = $self->{uv_signal_infos_h};
+    unless ($uv_signal_infos_h) {
       return;
     }
-    
-    my $uv_signal_infos_h = $self->{uv_signal_infos_h};
     
     for my $signal (@{$uv_signal_infos_h->keys}) {
       my $signal_info = $uv_signal_infos_h->{$signal};
@@ -187,16 +183,14 @@ class Go::Signal {
   
   method close : void () {
     
-    unless ($self->{opened}) {
+    my $uv_signal_infos_h = $self->{uv_signal_infos_h};
+    unless ($uv_signal_infos_h) {
       return;
     }
     
-    my $uv_signal_infos_h = $self->{uv_signal_infos_h};
     my $close_wg = $self->{close_wg};
     
     $self->reset;
-    
-    $self->{opened} = 0;
     
     for my $signal (@{$uv_signal_infos_h->keys}) {
       my $signal_info = $uv_signal_infos_h->{$signal};
@@ -208,7 +202,7 @@ class Go::Signal {
       }
     }
     
-    $self->{uv_signal_infos_h} = Hash->new;
+    $self->{uv_signal_infos_h} = undef;
   }
   
   method DESTROY : void () {
