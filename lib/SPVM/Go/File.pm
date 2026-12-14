@@ -25,7 +25,7 @@ Go::File class in L<SPVM> represents an operating system file descriptor, TCP so
 
 =head1 Details
 
-L<Go::File|SPVM::Go::File> wraps file descriptors and libuv stream handles for standard I/O streams (C<$STDIN>, C<$STDOUT>, C<$STDERR>), existing file descriptors, TCP sockets, and pipe endpoints used with L<Go::Exec::Cmd|SPVM::Go::Exec::Cmd> and non-blocking I/O.
+L<Go::File|SPVM::Go::File> wraps file descriptors and libuv stream handles for standard I/O streams (C<$STDIN>, C<$STDOUT>, C<$STDERR>), existing file descriptors, TCP sockets, and pipe endpoints used with L<Go::Cmd|SPVM::Go::Cmd> and non-blocking I/O.
 
 =head1 Class Variables
 
@@ -105,9 +105,7 @@ Calls C<close> automatically when destroyed unless C<no_close> is set.
 
 =over 2
 
-=item * L<Go::Exec|SPVM::Go::Exec>
-
-=item * L<Go::Exec::Cmd|SPVM::Go::Exec::Cmd>
+=item * L<Go::Cmd|SPVM::Go::Cmd>
 
 =item * L<Go::Context|SPVM::Go::Context>
 

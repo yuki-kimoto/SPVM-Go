@@ -1,4 +1,4 @@
-package SPVM::Go::Exec::Cmd;
+package SPVM::Go::Cmd;
 
 
 
@@ -8,24 +8,23 @@ package SPVM::Go::Exec::Cmd;
 
 =head1 Name
 
-SPVM::Go::Exec::Cmd - Command Configuration and Execution
+SPVM::Go::Cmd - Command Configuration and Execution
 
 =head1 Description
 
-Go::Exec::Cmd class in L<SPVM> represents an external command to be executed, similar to C<exec.Cmd> in the Go programming language.
+Go::Cmd class in L<SPVM> represents an external command to be executed, similar to C<exec.Cmd> in the Go programming language.
 
 =head1 Usage
 
   use Go;
-  use Go::Exec;
-  use Go::Exec::Cmd;
+  use Go::Cmd;
   
-  my $cmd = Go::Exec->command(Go->bg, ["perl", "-e", "print 'Hello';"]);
+  my $cmd = Go::Cmd->new_command(Go->bg, ["perl", "-e", "print 'Hello';"]);
   my $status = $cmd->run;
 
 =head1 Details
 
-L<Go::Exec::Cmd|SPVM::Go::Exec::Cmd> holds the command path, arguments, environment variables, working directory, standard I/O and extra file descriptors, and context, then executes the command via L<Go::Schedule|SPVM::Go::Schedule>.
+L<Go::Cmd|SPVM::Go::Cmd> holds the command path, arguments, environment variables, working directory, standard I/O and extra file descriptors, and context, then executes the command via L<Go::Schedule|SPVM::Go::Schedule>.
 
 =head1 Fields
 
@@ -87,15 +86,15 @@ The context used for cancellation and timeout control during command execution.
 
 =head2 new
 
-C<static method new : L<Go::Exec::Cmd|SPVM::Go::Exec::Cmd> ();>
+C<static method new : L<Go::Cmd|SPVM::Go::Cmd> ();>
 
-Creates a new L<Go::Exec::Cmd|SPVM::Go::Exec::Cmd> object.
+Creates a new L<Go::Cmd|SPVM::Go::Cmd> object.
 
 =head2 new_command
 
-C<static method command : L<Go::Exec::Cmd|SPVM::Go::Exec::Cmd> ($context : L<Go::Context|SPVM::Go::Context>, $command : string[]);>
+C<static method command : L<Go::Cmd|SPVM::Go::Cmd> ($context : L<Go::Context|SPVM::Go::Context>, $command : string[]);>
 
-Creates a new L<Go::Exec::Cmd|SPVM::Go::Exec::Cmd> object given the context $context and the command arguments $command.
+Creates a new L<Go::Cmd|SPVM::Go::Cmd> object given the context $context and the command arguments $command.
 
 =head1 Instance Methods
 
@@ -116,8 +115,6 @@ Starts the command and waits for it to finish, returning the combined status val
 =head1 See Also
 
 =over 2
-
-=item * L<Go::Exec|SPVM::Go::Exec>
 
 =item * L<Go::File|SPVM::Go::File>
 

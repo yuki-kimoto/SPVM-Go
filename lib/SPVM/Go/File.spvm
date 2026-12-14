@@ -3,7 +3,7 @@
 
 class Go::File {
   
-  allow Go::Exec::Cmd;
+  allow Go::Cmd;
   
   use Callback;
   use Fn;

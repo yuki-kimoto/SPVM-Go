@@ -1,9 +1,7 @@
 # Copyright (c) 2026 Yuki Kimoto
 # MIT License
 
-class Go::Exec::Cmd {
-  
-  use Go::Exec;
+class Go::Cmd {
   
   use Go::File;
   use Go::WaitGroup;
@@ -53,9 +51,9 @@ class Go::Exec::Cmd {
   has opened : byte;
   
   # Class Methods
-  static method new : Go::Exec::Cmd ($options : object[] = undef) {
+  static method new : Go::Cmd ($options : object[] = undef) {
     
-    my $self = new Go::Exec::Cmd;
+    my $self = new Go::Cmd;
     
     # Init close_wg early for safe cleanup
     my $close_wg = Go->new_wait_group;
@@ -72,9 +70,9 @@ class Go::Exec::Cmd {
     return $self;
   }
   
-  static method new_command : Go::Exec::Cmd ($context : Go::Context, $command : string[]) {
+  static method new_command : Go::Cmd ($context : Go::Context, $command : string[]) {
     
-    my $self = Go::Exec::Cmd->new;
+    my $self = Go::Cmd->new;
     $self->set_context($context);
     $self->set_path($command->[0]);
     $self->set_args($command);
