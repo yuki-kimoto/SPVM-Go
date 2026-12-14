@@ -8,56 +8,23 @@ package SPVM::Go::Fsnotify::Info;
 
 =head1 Name
 
-SPVM::Go::Fsnotify::Info - Short Description
+SPVM::Go::Fsnotify::Info - Internal Filesystem Notification Information
 
 =head1 Description
 
-Go::Fsnotify::Info class in L<SPVM> has methods to do someting.
-
-=head1 Usage
-
-  use Go::Fsnotify::Info;
-
-=head1 Details
-
-
-
-=head1 Super Class
-
-
-
-=head1 Interfaces
-
-
-
-=head1 Enumerations
-
-
-
-=head1 Fields
-
-
-
-=head1 Class Methods
-
-
-
-=head1 Instance Methods
-
-
-
-=head1 Well Known Child Classes
-
-
+L<Go::Fsnotify::Info|SPVM::Go::Fsnotify::Info> is a private class used internally by L<Go::Fsnotify|SPVM::Go::Fsnotify>.
 
 =head1 See Also
 
+=over 2
 
+=item * L<Go::Fsnotify|SPVM::Go::Fsnotify>
 
+=back
 
 =head1 Repository
 
-
+L<SPVM::Go - Github|https://github.com/yuki-kimoto/SPVM-Go>
 
 =head1 Author
 
@@ -69,3 +36,4 @@ Copyright (c) 2026 Yuki Kimoto
 
 MIT License
 
+=cut
