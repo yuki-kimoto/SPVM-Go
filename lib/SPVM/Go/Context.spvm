@@ -5,6 +5,7 @@ class Go::Context {
   version_from Go;
   
   use Go::Channel;
+  use Go::WaitGroup;
   use Go::Time;
   use Go::Context::Derived;
   use Go::Context::Value;
@@ -35,9 +36,9 @@ class Go::Context {
   
   has uv_timer : UV::Handle::Timer;
   
-  has closed : byte;
+  has opened : byte;
   
-  has close_ch : Go::Channel;
+  has close_wg : Go::WaitGroup;
   
   our $BACKGROUND_CONTEXT : Go::Context;
 
@@ -152,7 +153,8 @@ class Go::Context {
     weaken $self->{parent};
     
     $self->{done} = Go->make;
-    $self->{close_ch} = Go->make;
+    $self->{close_wg} = Go->new_wait_group;
+    $self->{opened} = 1;
     
     my $default_err = $err;
     my $default_cause = $cause;
@@ -269,37 +271,32 @@ class Go::Context {
   
   method close : void () {
     
-    if ($self->{closed}) {
+    unless ($self->{opened}) {
       return;
     }
-    
-    my $close_ch = $self->{close_ch};
+    $self->{opened} = 0;
     
     if (my $uv_timer = $self->{uv_timer}) {
-      my $close_cb = [$self : , $close_ch : ] method : void ($uv_handle : UV::Handle) {
-        if ($close_ch) {
-          $close_ch->close;
+      my $close_wg = $self->{close_wg};
+      $close_wg->add(1);
+      
+      my $close_cb = [$self : , $close_wg : ] method : void ($uv_handle : UV::Handle) {
+        if ($self) {
+          $self->{uv_timer} = undef;
         }
-        $self->{uv_timer} = undef;
+        $close_wg->done;
       };
       weaken $close_cb->{self};
       
       $uv_timer->stop;
       $uv_timer->close($close_cb);
     }
-    else {
-      if ($close_ch) {
-        $close_ch->close;
-      }
-    }
-    
-    $self->{closed} = 1;
   }
   
   method DESTROY : void () {
     $self->close;
-    if (my $close_ch = $self->{close_ch}) {
-      $close_ch->read;
+    if (my $close_wg = $self->{close_wg}) {
+      $close_wg->wait;
     }
   }
 }
