@@ -22,7 +22,7 @@ class Go::Timer {
   
   has opened : byte;
   
-  has close_ch : Go::Channel;
+  has close_wg : Go::WaitGroup;
   
   # Class Methods
   static method new : Go::Timer ($options : object[] = undef) {
@@ -81,8 +81,8 @@ class Go::Timer {
     $self->{uv_timer} = $uv_timer;
     $self->{opened} = 1;
     
-    my $close_ch = Go->make;
-    $self->{close_ch} = $close_ch;
+    my $close_wg = Go->new_wait_group(1);
+    $self->{close_wg} = $close_wg;
     
     $self->reset(Go::Duration_1l->new($duration_nsec));
   }
@@ -163,10 +163,10 @@ class Go::Timer {
     
     my $uv_timer = $self->{uv_timer};
     
-    my $close_ch = $self->{close_ch};
+    my $close_wg = $self->{close_wg};
     
-    my $close_cb = [$self : , $close_ch : ] method : void ($uv_handle : UV::Handle) {
-      $close_ch->close;
+    my $close_cb = [$self : , $close_wg : ] method : void ($uv_handle : UV::Handle) {
+      $close_wg->done;
       $self->{uv_timer} = undef;
     };
     weaken $close_cb->{self};
@@ -179,8 +179,8 @@ class Go::Timer {
   
   method DESTROY : void () {
     $self->close;
-    my $close_ch = $self->{close_ch};
-    $close_ch->read;
+    my $close_wg = $self->{close_wg};
+    $close_wg->wait;
   }
   
 }
