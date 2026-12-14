@@ -18,7 +18,7 @@ class Go::Channel {
   
   has length : int;
   
-  has closed : int;
+  has opened : int;
   
   has read_waits : QList of Go::Channel::Wait;
   
@@ -35,6 +35,8 @@ class Go::Channel {
     
     $self->{capacity} = $capacity;
     
+    $self->{opened} = 1;
+    
     $self->{read_waits} = QList->new(new Go::Channel::Wait[0]);
     
     $self->{write_waits} = QList->new(new Go::Channel::Wait[0]);
@@ -49,13 +51,15 @@ class Go::Channel {
       $$ok_ref = 1;
     }
     
-    my $closed = $self->{closed};
+    my $opened = $self->{opened};
     
-    if ($closed && $self->{write_waits}->length == 0) {
-      if ($ok_ref) {
-        $$ok_ref = 0;
+    unless ($opened) {
+      if ($self->{write_waits}->length == 0) {
+        if ($ok_ref) {
+          $$ok_ref = 0;
+        }
+        return undef;
       }
-      return undef;
     }
     
     if ($self->{write_waits}->length) {
@@ -132,9 +136,9 @@ class Go::Channel {
   }
   
   method write : void ($value : object = undef) {
-    my $closed = $self->{closed};
+    my $opened = $self->{opened};
     
-    if ($closed) {
+    unless ($opened) {
       die "This channel is closed.";
     }
     
@@ -206,9 +210,9 @@ class Go::Channel {
   }
   
   method close : void () {
-    my $closed = $self->{closed};
+    my $opened = $self->{opened};
     
-    if ($closed) {
+    unless ($opened) {
       return;
     }
     
@@ -222,7 +226,7 @@ class Go::Channel {
       $self->awake($read_wait, $ok);
     }
     
-    $self->{closed} = 1;
+    $self->{opened} = 0;
   }
   
   method cap : int () {

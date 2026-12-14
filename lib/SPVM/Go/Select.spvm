@@ -249,7 +249,7 @@ class Go::Select {
           if ($channel->{write_waits}->length) {
             $can_read = 1;
           }
-          elsif ($channel->{closed}) {
+          elsif (!$channel->{opened}) {
             $can_read = 1;
           }
           
