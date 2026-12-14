@@ -80,16 +80,25 @@ class Go::Signal {
       return;
     }
     
+    unless ($signal_info->{opened}) {
+      return;
+    }
+    
     my $uv_signal = $signal_info->{uv_signal};
     unless ($uv_signal) {
       return;
     }
     
+    $uv_signal->stop;
+    
     my $close_wg = $self->{close_wg};
-    my $close_cb = [$close_wg : ] method : void ($uv_handle : UV::Handle::Signal) {
+    my $close_cb = [$signal_info : Go::Signal::Info, $close_wg : Go::WaitGroup] method : void ($uv_handle : UV::Handle::Signal) {
+      $signal_info->{uv_signal} = undef;
       $close_wg->done;
     };
     $uv_signal->close($close_cb);
+    
+    $signal_info->{opened} = 0;
   }
   
   method ignore : void ($signal : int) {
@@ -182,10 +191,7 @@ class Go::Signal {
         }
         
         if (@$channels == 0) {
-          if ($signal_info->{opened}) {
-            $signal_info->{uv_signal}->stop;
-            $signal_info->{opened} = 0;
-          }
+          $self->close_signal($signal);
         }
       }
     }
@@ -200,10 +206,7 @@ class Go::Signal {
     
     for my $address (@{$uv_signal_infos_h->keys}) {
       my $signal_info = $uv_signal_infos_h->{$address};
-      if ($signal_info->{opened}) {
-        $signal_info->{uv_signal}->stop;
-        $signal_info->{opened} = 0;
-      }
+      $self->close_signal($signal_info->{signum});
       $signal_info->{channels} = new Go::Channel[0];
     }
   }
@@ -219,8 +222,7 @@ class Go::Signal {
     
     for my $address (@{$uv_signal_infos_h->keys}) {
       my $signal_info = $uv_signal_infos_h->{$address};
-      my $signum = $signal_info->{signum};
-      $self->close_signal($signum);
+      $self->close_signal($signal_info->{signum});
     }
     
     $self->{uv_signal_infos_h} = undef;
