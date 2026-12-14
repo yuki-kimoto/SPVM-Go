@@ -10,6 +10,7 @@ class Go::Poll {
   use Go::Channel;
   use Go::Context;
   use Go::Select;
+  use Go::WaitGroup;
   use UV;
   use UV::Constant as UV_C;
   use UV::Handle;
@@ -22,27 +23,17 @@ class Go::Poll {
   
   has stop_ch : Go::Channel;
   
-  has closed : ro byte;
+  has opened : ro byte;
   
-  has close_ch : Go::Channel;
+  has close_wg : Go::WaitGroup;
   
   # Class Methods
   static method new : Go::Poll ($options : object[] = undef) {
     
     my $self = new Go::Poll;
     
-    $self->init($options);
-    
-    return $self;
-  }
-  
-  static method new_poll : Go::Poll ($fd : int) {
-    
-    return &new({fd => $fd});
-  }
-  
-  # Instance Methods
-  protected method init : void ($options : object[] = undef) {
+    my $close_wg = Go->new_wait_group;
+    $self->{close_wg} = $close_wg;
     
     my $options_h = Fn->to_hash($options);
     
@@ -56,14 +47,28 @@ class Go::Poll {
     }
     
     my $uv_loop = Go->uv_loop;
+    unless ($uv_loop) {
+      die "UV loop is not initialized.";
+    }
+    
     my $uv_poll = UV::Handle::Poll->new;
     $uv_loop->poll_init($uv_poll, $fd);
     
     $self->{fd} = $fd;
     $self->{uv_poll} = $uv_poll;
-    $self->{close_ch} = Go->make;
+    $self->{opened} = 1;
+    
+    $close_wg->add(1);
+    
+    return $self;
   }
   
+  static method new_poll : Go::Poll ($fd : int) {
+    
+    return &new({fd => $fd});
+  }
+  
+  # Instance Methods
   method read : void ($context : Go::Context) {
     
     $self->poll($context, 1);
@@ -80,7 +85,7 @@ class Go::Poll {
       die "Go::Context \$context must be defined.";
     }
     
-    if ($self->{closed}) {
+    unless ($self->{opened}) {
       die "The poll is already closed.";
     }
     
@@ -111,7 +116,7 @@ class Go::Poll {
     
     my $status = $status_ref->[0];
     
-    if ($self->{closed}) {
+    unless ($self->{opened}) {
       die "The poll is closed.";
     }
     elsif ($context->err > 0) {
@@ -124,23 +129,19 @@ class Go::Poll {
   
   method close : void () {
     
-    if ($self->{closed}) {
+    unless ($self->{opened}) {
       return;
     }
+    $self->{opened} = 0;
     
     if (my $uv_poll = $self->{uv_poll}) {
-      my $close_ch = $self->{close_ch};
+      my $close_wg = $self->{close_wg};
       
-      my $close_cb = [$self : , $close_ch : ] method : void ($uv_handle : UV::Handle) {
-        if ($self) {
-          $self->{uv_poll} = undef;
-        }
-        $close_ch->close;
+      my $close_cb = [$close_wg : ] method : void ($uv_handle : UV::Handle) {
+        $close_wg->done;
       };
-      weaken $close_cb->{self};
       
       $uv_poll->close($close_cb);
-      $self->{closed} = 1;
       
       if (my $stop_ch = $self->{stop_ch}) {
         $stop_ch->close;
@@ -148,7 +149,7 @@ class Go::Poll {
       }
     }
     else {
-      $self->{closed} = 1;
+      $self->{close_wg}->done;
     }
     
     $self->{fd} = -1;
@@ -157,7 +158,7 @@ class Go::Poll {
   method DESTROY : void () {
     
     $self->close;
-    $self->{close_ch}->read;
+    $self->{close_wg}->wait;
   }
   
 }
