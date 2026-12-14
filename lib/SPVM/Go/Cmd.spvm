@@ -4,6 +4,8 @@
 class Go::Cmd {
   
   use Go::File;
+  use Go::File::Raw;
+  use Go::File::Stream::Pipe;
   use Go::WaitGroup;
   use UV::Constant as UV_C;
   use UV::ProcessOptions;
@@ -255,27 +257,22 @@ class Go::Cmd {
     if (!$go_file) {
       $container->set_flags(UV_C->UV_IGNORE);
     }
+    elsif ($go_file isa Go::File::Raw) {
+      $container->set_flags(UV_C->UV_INHERIT_FD);
+      $container->set_fd($go_file->{fd});
+    }
+    elsif ($go_file isa Go::File::Stream::Pipe) {
+      my $uv_loop = Go->uv_loop;
+      my $uv_pipe = UV::Handle::Pipe->new;
+      $uv_loop->pipe_init($uv_pipe, 0);
+      my $flags = UV_C->UV_CREATE_PIPE | UV_C->UV_WRITABLE_PIPE | UV_C->UV_READABLE_PIPE;
+      $container->set_flags($flags);
+      $container->set_stream($uv_pipe);
+      $go_file->(Go::File::Stream::Pipe)->set_pipe_end_uv_stream($uv_pipe);
+    }
     else {
-      my $type = $go_file->{type};
-      
-      switch ($type) {
-        case Go::File->TYPE_FILE : {
-          $container->set_flags(UV_C->UV_INHERIT_FD);
-          $container->set_fd($go_file->{fd});
-        }
-        case Go::File->TYPE_PIPE : {
-          my $uv_loop = Go->uv_loop;
-          my $uv_pipe = UV::Handle::Pipe->new;
-          $uv_loop->pipe_init($uv_pipe, 0);
-          my $flags = UV_C->UV_CREATE_PIPE | UV_C->UV_WRITABLE_PIPE | UV_C->UV_READABLE_PIPE;
-          $container->set_flags($flags);
-          $container->set_stream($uv_pipe);
-          $go_file->(Go::File::Stream::Pipe)->set_pipe_end_uv_stream($uv_pipe);
-        }
-        default : {
-          die "[Unexpected Error]Invalid Go::File type:\$type=$type";
-        }
-      }
+      my $type_name = type_name $go_file;
+      die "[Unexpected Error]Invalid Go::File type:\$type_name=$type_name";
     }
   }
   
