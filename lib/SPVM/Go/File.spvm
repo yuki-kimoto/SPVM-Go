@@ -12,6 +12,7 @@ class Go::File {
   use Go::Select;
   use Go::Channel::Info;
   use Go::Channel;
+  use Go::WaitGroup;
   use UV;
   use UV::Constant as UV_C;
   use UV::Handle;
@@ -59,7 +60,7 @@ class Go::File {
   
   has closed : ro byte;
   
-  has close_ch : Go::Channel;
+  has close_wg : Go::WaitGroup;
   
   # Class Methods
   static method new_file : Go::File ($fd : int) {
@@ -73,7 +74,7 @@ class Go::File {
     $self->{fd} = $fd;
     $self->{type} = &TYPE_FILE;
     $self->{no_close} = 1;
-    $self->{close_ch} = Go->make;
+    $self->{close_wg} = Go->new_wait_group;
     
     return $self;
   }
@@ -97,7 +98,7 @@ class Go::File {
     $self->{fd} = $dup_fd;
     $self->{type} = &TYPE_TCP;
     $self->{uv_stream} = $uv_tcp;
-    $self->{close_ch} = Go->make;
+    $self->{close_wg} = Go->new_wait_group;
     
     return $self;
   }
@@ -121,7 +122,7 @@ class Go::File {
     $self->{fd} = $dup_fd;
     $self->{type} = &TYPE_PIPE;
     $self->{uv_stream} = $uv_pipe;
-    $self->{close_ch} = Go->make;
+    $self->{close_wg} = Go->new_wait_group;
     
     return $self;
   }
@@ -132,7 +133,7 @@ class Go::File {
     
     $self->{fd} = -1;
     $self->{type} = &TYPE_PIPE;
-    $self->{close_ch} = Go->make;
+    $self->{close_wg} = Go->new_wait_group;
     
     return $self;
   }
@@ -310,11 +311,14 @@ class Go::File {
     }
     
     if (my $uv_stream = $self->{uv_stream}) {
-      my $close_ch = $self->{close_ch};
+      my $close_wg = $self->{close_wg};
+      $close_wg->add(1);
       
-      my $close_cb = [$self : , $close_ch : ] method : void ($uv_handle : UV::Handle) {
-        $self->{uv_stream} = undef;
-        $close_ch->close;
+      my $close_cb = [$self : , $close_wg : ] method : void ($uv_handle : UV::Handle) {
+        if ($self) {
+          $self->{uv_stream} = undef;
+        }
+        $close_wg->done;
       };
       weaken $close_cb->{self};
       
@@ -339,7 +343,7 @@ class Go::File {
     
     unless ($self->{no_close}) {
       $self->close;
-      $self->{close_ch}->read;
+      $self->{close_wg}->wait;
     }
   }
   
