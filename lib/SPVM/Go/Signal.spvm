@@ -115,19 +115,8 @@ class Go::Signal {
     }
   }
   
-  method close : void () {
-    
-    $self->reset;
-    
-    my $uv_signal_infos_h = $self->{uv_signal_infos_h};
-    for my $address (@{$uv_signal_infos_h->keys}) {
-      my $signal_info = $uv_signal_infos_h->{$address};
-      $self->close_signal($signal_info->{signum});
-    }
-  }
-  
   method DESTROY : void () {
-    $self->close;
+    $self->reset;
     $self->{close_wg}->wait;
   }
   

@@ -66,12 +66,6 @@ C<method reset : void ();>
 
 Stops all signal notifications and clears all registered channels on C<$self>, allowing new notifications to be registered afterward. Does nothing if C<$self> is closed.
 
-=head2 close
-
-C<method close : void ();>
-
-Calls L</"reset"> and closes C<$self> so no further signals are handled by this instance. Does nothing if C<$self> is already closed.
-
 =head2 DESTROY
 
 C<method DESTROY : void ();>

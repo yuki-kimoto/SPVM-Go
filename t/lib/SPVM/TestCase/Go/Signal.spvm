@@ -330,8 +330,8 @@ class TestCase::Go::Signal {
         my $ch = Go->make(1);
         
         $sig->notify($ch, SIGNAL->SIGTERM);
-        $sig->close;
-        $sig->close;
+        $sig->reset;
+        $sig->reset;
         
         eval { $sig->notify($ch, SIGNAL->SIGTERM); };
         if ($@) {
