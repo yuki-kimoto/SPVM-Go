@@ -4,9 +4,6 @@
 class Go::Channel {
   version_from Go;
   
-  # Allow Go::Select to inspect internal queues and state for multi-channel selection and cancellation
-  allow Go::Select;
-  
   use Go::Channel::Wait;
   
   use Fn;
@@ -18,7 +15,7 @@ class Go::Channel {
   
   has length : int;
   
-  has opened : int;
+  has opened : ro int;
   
   has read_waits : QList of Go::Channel::Wait;
   
@@ -235,6 +232,14 @@ class Go::Channel {
   
   method len : int () {
     return $self->{length};
+  }
+  
+  method read_waits_length : int () {
+    return $self->{read_waits}->length;
+  }
+  
+  method write_waits_length : int () {
+    return $self->{write_waits}->length;
   }
   
   private method wait : void ($wait : Go::Channel::Wait) {

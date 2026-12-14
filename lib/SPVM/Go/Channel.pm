@@ -1,7 +1,5 @@
 package SPVM::Go::Channel;
 
-
-
 1;
 
 =head1 Name
@@ -64,6 +62,12 @@ The C<$capacity> must be greater than or equal to 0.
 
 =head1 Instance Methods
 
+=head2 opened
+
+C<method opened : int ();>
+
+Checks if the channel is opened. Returns 1 if opened, or 0 if closed.
+
 =head2 read
 
 C<method read : object ($ok_ref : int* = undef);>
@@ -119,6 +123,18 @@ Gets the buffer capacity of the channel.
 C<method len : int ();>
 
 Gets the length of the values in the buffer.
+
+=head2 read_waits_length
+
+C<method read_waits_length : int ();>
+
+Gets the number of goroutines waiting to read from the channel.
+
+=head2 write_waits_length
+
+C<method write_waits_length : int ();>
+
+Gets the number of goroutines waiting to write to the channel.
 
 =head1 Copyright & License
 

@@ -210,15 +210,15 @@ class Go::Select {
           my $can_write = 0;
           
           {
-            my $length = $channel->{length};
+            my $length = $channel->len;
             
-            my $capacity = $channel->{capacity};
+            my $capacity = $channel->cap;
             
             if ($length < $capacity) {
               $can_write = 1;
             }
             else {
-              if ($channel->{read_waits}->length) {
+              if ($channel->read_waits_length) {
                 $can_write = 1;
               }
             }
@@ -246,10 +246,10 @@ class Go::Select {
           
           my $can_read = 0;
           
-          if ($channel->{write_waits}->length) {
+          if ($channel->write_waits_length) {
             $can_read = 1;
           }
-          elsif (!$channel->{opened}) {
+          elsif (!$channel->opened) {
             $can_read = 1;
           }
           
