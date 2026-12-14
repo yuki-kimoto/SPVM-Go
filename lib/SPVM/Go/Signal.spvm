@@ -89,8 +89,6 @@ class Go::Signal {
       return;
     }
     
-    $uv_signal->stop;
-    
     my $close_wg = $self->{close_wg};
     my $close_cb = [$signal_info : Go::Signal::Info, $close_wg : Go::WaitGroup] method : void ($uv_handle : UV::Handle::Signal) {
       $signal_info->{uv_signal} = undef;
