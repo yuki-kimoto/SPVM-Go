@@ -9,6 +9,7 @@ class Go::Signal {
   use Go::WaitGroup;
   use Hash;
   use List;
+  use Fn;
   use UV::Handle::Signal;
   use UV::Callback::Signal;
   use Go::Signal::Info;
@@ -35,31 +36,40 @@ class Go::Signal {
     return $self;
   }
   
+  private method find_signal_info : Go::Signal::Info ($signal : int) {
+    my $uv_signal_infos_h = $self->{uv_signal_infos_h};
+    for my $address (@{$uv_signal_infos_h->keys}) {
+      my $signal_info = $uv_signal_infos_h->{$address};
+      if ($signal_info->{signum} == $signal) {
+        return $signal_info;
+      }
+    }
+    return undef;
+  }
+  
   private method start_signal : void ($signal_cb : UV::Callback::Signal, $signal : int) {
     my $uv_signal_infos_h = $self->{uv_signal_infos_h};
     my $uv_loop = Go->uv_loop;
     
-    my $signal_info = $uv_signal_infos_h->{"$signal"};
-    unless ($signal_info) {
-      $signal_info = new Go::Signal::Info;
-      $signal_info->{signum} = $signal;
-      $signal_info->{channels} = new Go::Channel[0];
-      $uv_signal_infos_h->{"$signal"} = $signal_info;
-    }
-    
-    my $uv_signal = $signal_info->{uv_signal};
-    if ($uv_signal) {
+    my $signal_info = $self->find_signal_info($signal);
+    if ($signal_info) {
+      my $uv_signal = $signal_info->{uv_signal};
       $uv_signal->start($signal_cb, $signal);
       $signal_info->{opened} = 1;
     }
     else {
-      $uv_signal = UV::Handle::Signal->new;
+      my $uv_signal = UV::Handle::Signal->new;
       $uv_loop->signal_init($uv_signal);
       $uv_signal->start($signal_cb, $signal);
       
+      $signal_info = new Go::Signal::Info;
       $signal_info->{uv_signal} = $uv_signal;
+      $signal_info->{signum} = $signal;
       $signal_info->{opened} = 1;
+      $signal_info->{channels} = new Go::Channel[0];
       
+      my $address = Fn->to_address($uv_signal);
+      $uv_signal_infos_h->{$address} = $signal_info;
       $self->{close_wg}->add(1);
     }
   }
@@ -78,7 +88,7 @@ class Go::Signal {
     
     $self->start_signal($signal_cb, $signal);
     
-    if (my $signal_info = $uv_signal_infos_h->{"$signal"}) {
+    if (my $signal_info = $self->find_signal_info($signal)) {
       $signal_info->{channels} = new Go::Channel[0];
     }
   }
@@ -94,12 +104,11 @@ class Go::Signal {
       die "\$channel must be defined.";
     }
     
-    my $signal_info = $uv_signal_infos_h->{"$signal"};
+    my $signal_info = $self->find_signal_info($signal);
     unless ($signal_info) {
       $signal_info = new Go::Signal::Info;
       $signal_info->{signum} = $signal;
       $signal_info->{channels} = new Go::Channel[0];
-      $uv_signal_infos_h->{"$signal"} = $signal_info;
     }
     
     my $channels = $signal_info->{channels} //= new Go::Channel[0];
@@ -143,7 +152,7 @@ class Go::Signal {
       return;
     }
     
-    if (my $signal_info = $uv_signal_infos_h->{"$signal"}) {
+    if (my $signal_info = $self->find_signal_info($signal)) {
       if (my $channels = $signal_info->{channels}) {
         my $channels_list = List->new_ref($channels);
         my $length = @$channels;
@@ -171,8 +180,8 @@ class Go::Signal {
       return;
     }
     
-    for my $signal (@{$uv_signal_infos_h->keys}) {
-      my $signal_info = $uv_signal_infos_h->{$signal};
+    for my $address (@{$uv_signal_infos_h->keys}) {
+      my $signal_info = $uv_signal_infos_h->{$address};
       if ($signal_info->{opened}) {
         $signal_info->{uv_signal}->stop;
         $signal_info->{opened} = 0;
@@ -192,8 +201,8 @@ class Go::Signal {
     
     $self->reset;
     
-    for my $signal (@{$uv_signal_infos_h->keys}) {
-      my $signal_info = $uv_signal_infos_h->{$signal};
+    for my $address (@{$uv_signal_infos_h->keys}) {
+      my $signal_info = $uv_signal_infos_h->{$address};
       if (my $uv_signal = $signal_info->{uv_signal}) {
         my $close_cb = [$close_wg : ] method : void ($uv_handle : UV::Handle::Signal) {
           $close_wg->done;
