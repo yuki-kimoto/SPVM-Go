@@ -1,0 +1,24 @@
+# Copyright (c) 2026 Yuki Kimoto
+# MIT License
+
+class Go::Fsnotify::Info {
+  version_from Go;
+  
+  allow Go::Fsnotify;
+  
+  use Go::Channel;
+  use UV::Handle::FsEvent;
+  
+  # libuv fs_event handle
+  has uv_fs_event : UV::Handle::FsEvent;
+  
+  # Target file or directory path
+  has path : string;
+  
+  # Open state flag
+  has opened : byte;
+  
+  # Subscribed channels
+  has channels : Go::Channel[];
+  
+}

@@ -7,22 +7,21 @@ class Go::Fsnotify {
   use Go;
   use Go::Channel;
   use Go::WaitGroup;
+  use Go::Fsnotify::Info;
+  use Go::Fsnotify::Event;
   use UV;
   use UV::Loop;
   use UV::Handle;
   use UV::Handle::FsEvent;
   use UV::Callback::FsEvent;
-  use Go::Fsnotify::Event;
   use UV::Constant as UV_C;
   use Hash;
   use Fn;
   
   # Fields
-  has fs_events_h : Hash of UV::Handle::FsEvent;
+  has uv_fs_event_infos_h : Hash of Go::Fsnotify::Info;
   
   has events_ch : Go::Channel;
-  
-  has opened : byte;
   
   has close_wg : Go::WaitGroup;
   
@@ -39,8 +38,7 @@ class Go::Fsnotify {
       die "UV loop is not initialized.";
     }
     
-    $self->{opened} = 1;
-    $self->{fs_events_h} = Hash->new;
+    $self->{uv_fs_event_infos_h} = Hash->new;
     $self->{events_ch} = Go->make(100);
     
     return $self;
@@ -49,23 +47,20 @@ class Go::Fsnotify {
   # Instance Methods
   method add : void ($dir : string) {
     
-    unless ($self->{opened}) {
-      die "Watcher is closed.";
+    unless ($dir) {
+      die "\$dir must be defined.";
     }
     
-    # Skip if already watched
-    if ($self->{fs_events_h}->exists($dir)) {
-      return;
+    if (my $info = $self->find_fs_event_info($dir)) {
+      if ($info->{opened}) {
+        return;
+      }
     }
-    
-    my $uv_loop = Go->uv_loop;
-    
-    my $fs_event = UV::Handle::FsEvent->new;
-    $uv_loop->fs_event_init($fs_event);
     
     my $events_ch = $self->{events_ch};
     
-    my $cb = [$events_ch : , $dir : ,] method : void ($handle : UV::Handle::FsEvent, $filename : string, $events : int, $status : int) {
+    # Capture only events_ch to avoid circular reference
+    my $cb = [$events_ch : Go::Channel] method : void ($handle : UV::Handle::FsEvent, $filename : string, $events : int, $status : int) {
       if ($status < 0) {
         # Ignore error status
       }
@@ -85,10 +80,15 @@ class Go::Fsnotify {
       }
     };
     
-    $fs_event->start($cb, $dir, 0);
+    $self->start_fs_event($dir, $cb);
+  }
+  
+  method remove : void ($dir : string) {
+    unless ($dir) {
+      return;
+    }
     
-    $self->{fs_events_h}->set($dir, $fs_event);
-    $self->{close_wg}->add(1);
+    $self->close_fs_event($dir);
   }
   
   method events : Go::Channel () {
@@ -96,33 +96,86 @@ class Go::Fsnotify {
   }
   
   method close : void () {
-    unless ($self->{opened}) {
-      return;
-    }
-    $self->{opened} = 0;
+    my $uv_fs_event_infos_h = $self->{uv_fs_event_infos_h};
     
-    my $close_wg = $self->{close_wg};
-    my $fs_events_h = $self->{fs_events_h};
-    
-    # Stop and close all fs event handles
-    for my $dir (@{$fs_events_h->keys}) {
-      my $fs_event = $fs_events_h->get($dir);
-      if ($fs_event) {
-        $fs_event->stop;
-        
-        my $close_cb = [$close_wg : , $fs_events_h : , $dir : string] method : void ($uv_handle : UV::Handle) {
-          $fs_events_h->delete($dir);
-          $close_wg->done;
-        };
-        $fs_event->close($close_cb);
-      }
+    for my $address (@{$uv_fs_event_infos_h->keys}) {
+      my $info = $uv_fs_event_infos_h->{$address};
+      $self->close_fs_event($info->{path});
     }
     
-    $self->{events_ch}->close;
+    if (my $events_ch = $self->{events_ch}) {
+      $events_ch->close;
+    }
   }
   
   method DESTROY : void () {
     $self->close;
     $self->{close_wg}->wait;
+  }
+  
+  private method find_fs_event_info : Go::Fsnotify::Info ($dir : string) {
+    my $uv_fs_event_infos_h = $self->{uv_fs_event_infos_h};
+    for my $address (@{$uv_fs_event_infos_h->keys}) {
+      my $info = $uv_fs_event_infos_h->{$address};
+      if ($info->{path} eq $dir) {
+        return $info;
+      }
+    }
+    return undef;
+  }
+  
+  private method start_fs_event : Go::Fsnotify::Info ($dir : string, $cb : UV::Callback::FsEvent) {
+    my $uv_fs_event_infos_h = $self->{uv_fs_event_infos_h};
+    my $uv_loop = Go->uv_loop;
+    
+    my $info = $self->find_fs_event_info($dir);
+    if ($info) {
+      my $fs_event = $info->{uv_fs_event};
+      $fs_event->start($cb, $dir, 0);
+      $info->{opened} = 1;
+    }
+    else {
+      my $fs_event = UV::Handle::FsEvent->new;
+      $uv_loop->fs_event_init($fs_event);
+      $fs_event->start($cb, $dir, 0);
+      
+      $info = new Go::Fsnotify::Info;
+      $info->{uv_fs_event} = $fs_event;
+      $info->{path} = $dir;
+      $info->{opened} = 1;
+      
+      my $address = Fn->to_address($fs_event);
+      $uv_fs_event_infos_h->{$address} = $info;
+      $self->{close_wg}->add(1);
+    }
+    
+    return $info;
+  }
+  
+  private method close_fs_event : void ($dir : string) {
+    my $info = $self->find_fs_event_info($dir);
+    unless ($info) {
+      return;
+    }
+    
+    unless ($info->{opened}) {
+      return;
+    }
+    
+    my $fs_event = $info->{uv_fs_event};
+    unless ($fs_event) {
+      return;
+    }
+    
+    $fs_event->stop;
+    
+    my $close_wg = $self->{close_wg};
+    my $close_cb = [$info : Go::Fsnotify::Info, $close_wg : Go::WaitGroup] method : void ($uv_handle : UV::Handle) {
+      $info->{uv_fs_event} = undef;
+      $close_wg->done;
+    };
+    $fs_event->close($close_cb);
+    
+    $info->{opened} = 0;
   }
 }

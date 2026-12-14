@@ -44,6 +44,8 @@ lib/SPVM/Go/Fsnotify.pm
 lib/SPVM/Go/Fsnotify.spvm
 lib/SPVM/Go/Fsnotify/Event.pm
 lib/SPVM/Go/Fsnotify/Event.spvm
+lib/SPVM/Go/Fsnotify/Info.pm
+lib/SPVM/Go/Fsnotify/Info.spvm
 lib/SPVM/Go/Goroutine.build
 lib/SPVM/Go/Goroutine.c
 lib/SPVM/Go/Goroutine.pm
