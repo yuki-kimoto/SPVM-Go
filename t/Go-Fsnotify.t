@@ -21,7 +21,11 @@ my $start_memory_blocks_count = $api->get_memory_blocks_count;
       require Win32;
       $tmp_dir_path = Win32::GetLongPathName($tmp_dir_path);
     }
-    ok(SPVM::TestCase::Go::Fsnotify->basic($tmp_dir_path));
+    ok(SPVM::TestCase::Go::Fsnotify->new($tmp_dir_path));
+    ok(SPVM::TestCase::Go::Fsnotify->add($tmp_dir_path));
+    ok(SPVM::TestCase::Go::Fsnotify->remove($tmp_dir_path));
+    ok(SPVM::TestCase::Go::Fsnotify->events($tmp_dir_path));
+    ok(SPVM::TestCase::Go::Fsnotify->close($tmp_dir_path));
   }
 }
 

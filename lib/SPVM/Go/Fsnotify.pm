@@ -53,7 +53,13 @@ Adds a directory C<$dir> to watch for file system changes and sends detected L<G
 
 Exceptions:
 
-Dies if the watcher is already closed.
+Dies if C<$dir> is not defined.
+
+=head2 remove
+
+C<method remove : void ($dir : string);>
+
+Stops watching the directory C<$dir> and closes its file system event handle. Does nothing if C<$dir> is not defined or is not currently being watched.
 
 =head2 events
 
@@ -65,7 +71,7 @@ Returns the L<Go::Channel|SPVM::Go::Channel> object used to receive L<Go::Fsnoti
 
 C<method close : void ();>
 
-Stops watching all directories, closes the events channel, and marks the watcher as closed. Does nothing if the watcher is already closed.
+Stops and closes all active file system event handles and closes the events channel.
 
 =head2 DESTROY
 
