@@ -74,6 +74,24 @@ class Go::Signal {
     }
   }
   
+  private method close_signal : void ($signum : int) {
+    my $signal_info = $self->find_signal_info($signum);
+    unless ($signal_info) {
+      return;
+    }
+    
+    my $uv_signal = $signal_info->{uv_signal};
+    unless ($uv_signal) {
+      return;
+    }
+    
+    my $close_wg = $self->{close_wg};
+    my $close_cb = [$close_wg : ] method : void ($uv_handle : UV::Handle::Signal) {
+      $close_wg->done;
+    };
+    $uv_signal->close($close_cb);
+  }
+  
   method ignore : void ($signal : int) {
     
     my $uv_signal_infos_h = $self->{uv_signal_infos_h};
@@ -197,18 +215,12 @@ class Go::Signal {
       return;
     }
     
-    my $close_wg = $self->{close_wg};
-    
     $self->reset;
     
     for my $address (@{$uv_signal_infos_h->keys}) {
       my $signal_info = $uv_signal_infos_h->{$address};
-      if (my $uv_signal = $signal_info->{uv_signal}) {
-        my $close_cb = [$close_wg : ] method : void ($uv_handle : UV::Handle::Signal) {
-          $close_wg->done;
-        };
-        $uv_signal->close($close_cb);
-      }
+      my $signum = $signal_info->{signum};
+      $self->close_signal($signum);
     }
     
     $self->{uv_signal_infos_h} = undef;
