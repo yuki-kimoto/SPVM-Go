@@ -40,7 +40,7 @@ Creates a new L<Go::Signal|SPVM::Go::Signal> object. Dies if signal handling can
 
 C<method ignore : void ($signal : int);>
 
-Ignores C<$signal> and clears any channels registered for C<$signal>. Dies if C<$self> is closed.
+Ignores C<$signal> and clears any channels registered for C<$signal>.
 
 See L<Sys::Signal::Constant|SPVM::Sys::Signal::Constant> for signal constants.
 
@@ -48,7 +48,7 @@ See L<Sys::Signal::Constant|SPVM::Sys::Signal::Constant> for signal constants.
 
 C<method notify : void ($channel : L<Go::Channel|SPVM::Go::Channel>, $signal : int);>
 
-Registers C<$channel> to receive C<$signal> when C<$signal> occurs. If C<$channel> cannot accept a value immediately, the notification is skipped without blocking. Duplicate registrations of the same channel for C<$signal> are ignored. Dies if C<$self> is closed or C<$channel> is not defined.
+Registers C<$channel> to receive C<$signal> when C<$signal> occurs. If C<$channel> cannot accept a value immediately, the notification is skipped without blocking. Duplicate registrations of the same channel for C<$signal> are ignored. Dies if C<$channel> is not defined.
 
 See L<Sys::Signal::Constant|SPVM::Sys::Signal::Constant> for signal constants.
 
@@ -56,7 +56,7 @@ See L<Sys::Signal::Constant|SPVM::Sys::Signal::Constant> for signal constants.
 
 C<method stop : void ($channel : L<Go::Channel|SPVM::Go::Channel>, $signal : int);>
 
-Stops sending C<$signal> to C<$channel>. The channel itself is not closed, and other channels registered for C<$signal> continue to receive notifications. Does nothing if C<$self> is closed or C<$channel> is not defined.
+Stops sending C<$signal> to C<$channel>. The channel itself is not closed, and other channels registered for C<$signal> continue to receive notifications. If no channels remain registered for C<$signal>, the signal handler is closed. Does nothing if C<$channel> is not defined.
 
 See L<Sys::Signal::Constant|SPVM::Sys::Signal::Constant> for signal constants.
 
@@ -64,13 +64,13 @@ See L<Sys::Signal::Constant|SPVM::Sys::Signal::Constant> for signal constants.
 
 C<method reset : void ();>
 
-Stops all signal notifications and clears all registered channels on C<$self>, allowing new notifications to be registered afterward. Does nothing if C<$self> is closed.
+Stops all signal notifications and clears all registered channels on C<$self>, allowing new notifications to be registered afterward.
 
 =head2 DESTROY
 
 C<method DESTROY : void ();>
 
-Destructor. Calls L</"close"> and waits for signal cleanup to finish.
+Destructor. Calls L</"reset"> and waits for signal cleanup to finish.
 
 =head1 Copyright & License
 
