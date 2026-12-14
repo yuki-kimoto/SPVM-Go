@@ -17,7 +17,6 @@ class Go::Cmd {
   
   use Sys::Signal::Constant as SIGNAL_C;
   
-  # Fields
   has path : rw string;
   
   has args : rw string[];
@@ -34,7 +33,7 @@ class Go::Cmd {
   
   has extra_files : rw Go::File[];
   
-  has context : rw Go::Context;
+  has context : Go::Context;
   
   has uv_process : UV::Handle::Process;
   
@@ -69,7 +68,7 @@ class Go::Cmd {
     my $exit_ch = Go->make;
     $self->{exit_ch} = $exit_ch;
     
-    $self->set_context($context);
+    $self->{context} = $context;
     $self->set_path($command->[0]);
     $self->set_args($command);
     

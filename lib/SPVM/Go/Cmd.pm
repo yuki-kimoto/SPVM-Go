@@ -76,33 +76,45 @@ C<has extra_files : rw L<Go::File|SPVM::Go::File>[];>
 
 Additional files or pipe ends inherited by the child process starting at file descriptor 3.
 
-=head2 context
-
-C<has context : rw L<Go::Context|SPVM::Go::Context>;>
-
-The context used for cancellation and timeout control during command execution.
-
 =head1 Class Methods
 
 =head2 new_command
 
-C<static method command : L<Go::Cmd|SPVM::Go::Cmd> ($context : L<Go::Context|SPVM::Go::Context>, $command : string[]);>
+C<static method new_command : L<Go::Cmd|SPVM::Go::Cmd> ($context : L<Go::Context|SPVM::Go::Context>, $command : string[]);>
 
-Creates a new L<Go::Cmd|SPVM::Go::Cmd> object given the context $context and the command arguments $command.
+Creates a new L<Go::Cmd|SPVM::Go::Cmd> object given the context C<$context> and the command arguments C<$command>.
 
 =head1 Instance Methods
 
-=head2 to_uv_process_options
+=head2 start
 
-C<method to_uv_process_options : L<UV::ProcessOptions|SPVM::UV::ProcessOptions> ();>
+C<method start : void ();>
 
-Converts the command settings and stdio descriptors into a L<UV::ProcessOptions|SPVM::UV::ProcessOptions> object.
+Starts the command without waiting for it to complete.
+
+=head2 wait
+
+C<method wait : long ();>
+
+Waits for the command to exit and returns the combined status value C<($exit_status << 8) | $term_signal>.
 
 =head2 run
 
 C<method run : long ();>
 
 Starts the command and waits for it to finish, returning the combined status value C<($exit_status << 8) | $term_signal>.
+
+=head2 close
+
+C<method close : void ();>
+
+Closes the underlying libuv process handle if it is still open.
+
+=head2 DESTROY
+
+C<method DESTROY : void ();>
+
+Calls C<close> and waits for the process handle cleanup to finish.
 
 =head1 Well Known Child Classes
 
@@ -131,3 +143,5 @@ Yuki Kimoto C<kimoto.yuki@gmail.com>
 Copyright (c) 2026 Yuki Kimoto
 
 MIT License
+
+=cut
