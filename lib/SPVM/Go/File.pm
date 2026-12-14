@@ -31,55 +31,57 @@ L<Go::File|SPVM::Go::File> wraps file descriptors and libuv stream handles for s
 
 =head2 STDIN
 
-C<our $STDIN : ro L<Go::File|SPVM::Go::File>;>
+C<our $STDIN : ro L<Go::File::Raw|SPVM::Go::File::Raw>;>
 
 Standard input file wrapping file descriptor 0 with C<no_close> enabled.
 
 =head2 STDOUT
 
-C<our $STDOUT : ro L<Go::File|SPVM::Go::File>;>
+C<our $STDOUT : ro L<Go::File::Raw|SPVM::Go::File::Raw>;>
 
 Standard output file wrapping file descriptor 1 with C<no_close> enabled.
 
 =head2 STDERR
 
-C<our $STDERR : ro L<Go::File|SPVM::Go::File>;>
+C<our $STDERR : ro L<Go::File::Raw|SPVM::Go::File::Raw>;>
 
 Standard error file wrapping file descriptor 2 with C<no_close> enabled.
+
+=head1 Fields
+
+=head2 fd
+
+C<has fd : ro int;>
+
+A file descriptor.
 
 =head1 Class Methods
 
 =head2 new_file
 
-C<static method new_file : L<Go::File|SPVM::Go::File> ($fd : int);>
+C<static method new_file : L<Go::File::Raw|SPVM::Go::File::Raw> ($fd : int);>
 
-Creates a L<Go::File|SPVM::Go::File> object for a non-negative file descriptor C<$fd> with C<no_close> set to 1.
+Creates a L<Go::File::Raw|SPVM::Go::File::Raw> object for a non-negative file descriptor C<$fd> with C<no_close> set to 1.
 
 =head2 new_tcp
 
-C<static method new_tcp : L<Go::File|SPVM::Go::File> ($fd : int);>
+C<static method new_tcp : L<Go::File::Stream::TCP|SPVM::Go::File::Stream::TCP> ($fd : int);>
 
-Duplicates a non-negative TCP socket file descriptor C<$fd>, initializes a L<UV::Handle::TCP|SPVM::UV::Handle::TCP> handle on the event loop, opens the duplicated descriptor, and returns a L<Go::File|SPVM::Go::File> object.
+Duplicates a non-negative TCP socket file descriptor C<$fd>, initializes a L<UV::Handle::TCP|SPVM::UV::Handle::TCP> handle on the event loop, opens the duplicated descriptor, and returns a L<Go::File::Stream::TCP|SPVM::Go::File::Stream::TCP> object.
 
 =head2 new_pipe_end
 
-C<static method new_pipe_end : L<Go::File|SPVM::Go::File> ($fd : int);>
+C<static method new_pipe_end : L<Go::File::Stream::Pipe|SPVM::Go::File::Stream::Pipe> ($fd : int);>
 
-Duplicates a non-negative pipe file descriptor C<$fd>, initializes a L<UV::Handle::Pipe|SPVM::UV::Handle::Pipe> handle on the event loop, opens the duplicated descriptor, and returns a pipe-end L<Go::File|SPVM::Go::File> object.
+Duplicates a non-negative pipe file descriptor C<$fd>, initializes a L<UV::Handle::Pipe|SPVM::UV::Handle::Pipe> handle on the event loop, opens the duplicated descriptor, and returns a pipe-end L<Go::File::Stream::Pipe|SPVM::Go::File::Stream::Pipe> object.
 
 =head2 prepare_pipe_end
 
-C<static method prepare_pipe_end : L<Go::File|SPVM::Go::File> ();>
+C<static method prepare_pipe_end : L<Go::File::Stream::Pipe|SPVM::Go::File::Stream::Pipe> ();>
 
-Creates a placeholder L<Go::File|SPVM::Go::File> object for a pipe endpoint before a file descriptor is attached.
+Creates a placeholder L<Go::File::Stream::Pipe|SPVM::Go::File::Stream::Pipe> object for a pipe endpoint before a file descriptor is attached.
 
 =head1 Instance Methods
-
-=head2 set_pipe_end_uv_stream
-
-C<method set_pipe_end_uv_stream : void ($uv_pipe : L<UV::Handle::Pipe|SPVM::UV::Handle::Pipe>);>
-
-Attaches an initialized L<UV::Handle::Pipe|SPVM::UV::Handle::Pipe> handle C<$uv_pipe> to a pipe-end L<Go::File|SPVM::Go::File> object and marks it as opened.
 
 =head2 read
 
@@ -106,6 +108,18 @@ C<method DESTROY : void ();>
 Calls C<close> automatically when destroyed unless C<no_close> is set.
 
 =head1 Well Known Child Classes
+
+=over 2
+
+=item * L<Go::File::Raw|SPVM::Go::File::Raw>
+
+=item * L<Go::File::Stream|SPVM::Go::File::Stream>
+
+=item * L<Go::File::Stream::Pipe|SPVM::Go::File::Stream::Pipe>
+
+=item * L<Go::File::Stream::TCP|SPVM::Go::File::Stream::TCP>
+
+=back
 
 =head1 See Also
 

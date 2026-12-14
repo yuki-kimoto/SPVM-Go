@@ -5,8 +5,6 @@ class Go::File {
   
   version_from Go;
   
-  allow Go::Cmd;
-  
   use Go::Context;
   use Go::WaitGroup;
   use Go::File::Raw;
@@ -34,8 +32,8 @@ class Go::File {
     $STDERR = &new_file(Sys->fileno(Sys->STDERR));
   }
   
-  # Common Fields
-  has fd : int;
+  # Fields
+  has fd : ro int;
   
   has no_close : byte;
   

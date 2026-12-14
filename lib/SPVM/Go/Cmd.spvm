@@ -259,7 +259,7 @@ class Go::Cmd {
     }
     elsif ($go_file isa Go::File::Raw) {
       $container->set_flags(UV_C->UV_INHERIT_FD);
-      $container->set_fd($go_file->{fd});
+      $container->set_fd($go_file->fd);
     }
     elsif ($go_file isa Go::File::Stream::Pipe) {
       my $uv_loop = Go->uv_loop;
