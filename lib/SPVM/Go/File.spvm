@@ -3,24 +3,24 @@
 
 class Go::File {
   
-  allow Go::Cmd;
+  version_from Go;
   
-  use Callback;
-  use Fn;
-  use Go;
+  allow Go::Cmd;
+  allow Go::File::Raw;
+  allow Go::File::Stream;
+  allow Go::File::Stream::Pipe;
+  allow Go::File::Stream::TCP;
+  
   use Go::Context;
-  use Go::Select;
-  use Go::Channel::Info;
-  use Go::Channel;
   use Go::WaitGroup;
+  use Go::File::Raw;
+  use Go::File::Stream::Pipe;
+  use Go::File::Stream::TCP;
+  use Sys;
+  use Sys::IO;
   use UV;
-  use UV::Constant as UV_C;
-  use UV::Handle;
-  use UV::Handle::Stream;
   use UV::Handle::TCP;
   use UV::Handle::Pipe;
-  use UV::Request::Write;
-  use Sys;
   
   private enum {
     TYPE_UNKNOWN,
@@ -30,31 +30,25 @@ class Go::File {
   }
   
   # Class Variables
-  our $STDIN : ro Go::File;
+  our $STDIN : ro Go::File::Raw;
   INIT {
     $STDIN = &new_file(Sys->fileno(Sys->STDIN));
   }
   
-  our $STDOUT : ro Go::File;
+  our $STDOUT : ro Go::File::Raw;
   INIT {
     $STDOUT = &new_file(Sys->fileno(Sys->STDOUT));
   }
   
-  our $STDERR : ro Go::File;
+  our $STDERR : ro Go::File::Raw;
   INIT {
     $STDERR = &new_file(Sys->fileno(Sys->STDERR));
   }
   
-  # Fields
+  # Common Fields
   has type : int;
   
   has fd : int;
-  
-  has uv_stream : UV::Handle::Stream;
-  
-  has read_stop_ch : Go::Channel;
-  
-  has write_stop_ch : Go::Channel;
   
   has no_close : byte;
   
@@ -63,13 +57,13 @@ class Go::File {
   has close_wg : Go::WaitGroup;
   
   # Class Methods
-  static method new_file : Go::File ($fd : int) {
+  static method new_file : Go::File::Raw ($fd : int) {
     
     unless ($fd >= 0) {
       die "The file descriptor \$fd must be a non-negative number.";
     }
     
-    my $self = new Go::File;
+    my $self = new Go::File::Raw;
     $self->init;
     
     $self->{fd} = $fd;
@@ -79,7 +73,7 @@ class Go::File {
     return $self;
   }
   
-  static method new_tcp : Go::File ($fd : int) {
+  static method new_tcp : Go::File::Stream::TCP ($fd : int) {
     
     unless ($fd >= 0) {
       die "The file descriptor \$fd must be a non-negative number.";
@@ -93,7 +87,7 @@ class Go::File {
     $uv_loop->tcp_init($uv_tcp);
     $uv_tcp->open($dup_fd);
     
-    my $self = new Go::File;
+    my $self = new Go::File::Stream::TCP;
     $self->init;
     
     $self->{fd} = $dup_fd;
@@ -104,7 +98,7 @@ class Go::File {
     return $self;
   }
   
-  static method new_pipe_end : Go::File ($fd : int) {
+  static method new_pipe_end : Go::File::Stream::Pipe ($fd : int) {
     
     unless ($fd >= 0) {
       die "The file descriptor \$fd must be a non-negative number.";
@@ -118,7 +112,7 @@ class Go::File {
     $uv_loop->pipe_init($uv_pipe, 0);
     $uv_pipe->open($dup_fd);
     
-    my $self = new Go::File;
+    my $self = new Go::File::Stream::Pipe;
     $self->init;
     
     $self->{fd} = $dup_fd;
@@ -129,9 +123,9 @@ class Go::File {
     return $self;
   }
   
-  static method prepare_pipe_end : Go::File () {
+  static method prepare_pipe_end : Go::File::Stream::Pipe () {
     
-    my $self = new Go::File;
+    my $self = new Go::File::Stream::Pipe;
     $self->init;
     
     $self->{fd} = -1;
@@ -140,188 +134,16 @@ class Go::File {
     return $self;
   }
   
-  method set_pipe_end_uv_stream : void ($uv_pipe : UV::Handle::Pipe) {
-    
-    unless ($self->{type} == &TYPE_PIPE) {
-      die "The type must be PIPE.";
-    }
-    
-    if ($self->{opened}) {
-      die "The pipe is already opened.";
-    }
-    
-    unless ($uv_pipe) {
-      die "The \$uv_pipe must be defined.";
-    }
-    
-    $self->{uv_stream} = $uv_pipe;
-    $self->{opened} = 1;
-  }
-  
-  private method init : void () {
+  protected method init : void () {
     $self->{close_wg} = Go->new_wait_group;
   }
   
   method read : int ($context : Go::Context, $string : mutable string, $length : int = -1, $offset : int = 0) {
-    
-    unless ($context) {
-      die "Go::Context \$context must be defined.";
-    }
-    
-    unless ($self->{opened} || $self->{no_close}) {
-      die "The file is already closed.";
-    }
-    
-    if ($self->{read_stop_ch}) {
-      die "The file is already being read.";
-    }
-    
-    my $type = $self->{type};
-    
-    unless ($type == &TYPE_PIPE || $type == &TYPE_TCP) {
-      die "Not supported type. \$type=$type. You perhaps specify FILE type.";
-    }
-    
-    my $uv_stream = $self->{uv_stream};
-    
-    unless ($uv_stream) {
-      die "The uv_stream must be defined.";
-    }
-    
-    my $string_len = length $string;
-    if ($offset < 0 || $offset > $string_len) {
-      die "The offset is out of range.";
-    }
-    
-    if ($length < 0) {
-      $length = $string_len - $offset;
-    }
-    if ($offset + $length > $string_len) {
-      die "The length is out of range.";
-    }
-    if ($length == 0) {
-      return 0;
-    }
-    
-    my $read_stop_ch = $self->{read_stop_ch} = Go->make(1);
-    my $nread_ref = [0];
-    my $read_buf = new_string_len $length;
-    
-    my $read_cb = [$read_stop_ch : , $nread_ref : , $string : , $offset : ] method : void ($uv_stream : UV::Handle::Stream, $nread : int, $buf : mutable string) {
-      $uv_stream->read_stop;
-      
-      if ($nread > 0) {
-        Fn->memcpy($string, $offset, $buf, 0, $nread);
-        $nread_ref->[0] = $nread;
-      }
-      elsif ($nread == 0) {
-        # Wait for more data
-      }
-      elsif ($nread == UV_C->UV_EOF) {
-        $nread_ref->[0] = 0;
-      }
-      else {
-        $nread_ref->[0] = $nread;
-      }
-      
-      $read_stop_ch->close;
-    };
-    
-    $uv_stream->read_start($read_buf, $length, $read_cb);
-    
-    my $select = Go->new_select({read => $context->done ? [$read_stop_ch, $context->done] : [$read_stop_ch]})->select;
-    $uv_stream->read_stop;
-    $self->{read_stop_ch} = undef;
-    
-    my $nread = $nread_ref->[0];
-    
-    unless ($self->{opened} || $self->{no_close}) {
-      die "The file is closed.";
-    }
-    elsif ($context->err > 0) {
-      die $context->err, $context->cause;
-    }
-    elsif ($nread < 0) {
-      die "libuv read error:" . UV->strerror($nread);
-    }
-    
-    return $nread;
+    die "Not Implemented";
   }
   
   method write : int ($context : Go::Context, $string : string, $length : int = -1, $offset : int = 0) {
-    
-    unless ($context) {
-      die "Go::Context \$context must be defined.";
-    }
-    
-    unless ($self->{opened} || $self->{no_close}) {
-      die "The file is already closed.";
-    }
-    
-    if ($self->{write_stop_ch}) {
-      die "The file is already being written.";
-    }
-    
-    my $type = $self->{type};
-    
-    unless ($type == &TYPE_PIPE || $type == &TYPE_TCP) {
-      die "Not supported type. \$type=$type. You perhaps specify FILE type.";
-    }
-    
-    my $uv_stream = $self->{uv_stream};
-    
-    unless ($uv_stream) {
-      die "The uv_stream must be defined.";
-    }
-    
-    unless ($string) {
-      die "The string must be defined.";
-    }
-    
-    my $string_len = length $string;
-    if ($offset < 0 || $offset > $string_len) {
-      die "The offset is out of range.";
-    }
-    
-    if ($length < 0) {
-      $length = $string_len - $offset;
-    }
-    if ($offset + $length > $string_len) {
-      die "The length is out of range.";
-    }
-    if ($length == 0) {
-      return 0;
-    }
-    
-    my $write_stop_ch = $self->{write_stop_ch} = Go->make(1);
-    my $status_ref = [0];
-    
-    my $write_req = UV::Request::Write->new;
-    my $write_cb = [$write_stop_ch : , $status_ref : ,] method : void ($req : UV::Request::Write, $status : int) {
-      $status_ref->[0] = $status;
-      $write_stop_ch->close;
-    };
-    
-    my $write_buf = new_string_len $length;
-    Fn->memcpy($write_buf, 0, $string, $offset, $length);
-    $write_req->write($uv_stream, $write_buf, $length, $write_cb);
-    
-    my $select = Go->new_select({read => $context->done ? [$write_stop_ch, $context->done] : [$write_stop_ch]})->select;
-    $self->{write_stop_ch} = undef;
-    
-    my $status = $status_ref->[0];
-    
-    unless ($self->{opened} || $self->{no_close}) {
-      die "The file is closed.";
-    }
-    elsif ($context->err > 0) {
-      die $context->err, $context->cause;
-    }
-    elsif ($status < 0) {
-      die "libuv write error:" . UV->strerror($status);
-    }
-    
-    return $length;
+    die "Not Implemented";
   }
   
   method close : void () {
@@ -334,32 +156,6 @@ class Go::File {
       return;
     }
     $self->{opened} = 0;
-    
-    if (my $uv_stream = $self->{uv_stream}) {
-      my $close_wg = $self->{close_wg};
-      $close_wg->add(1);
-      
-      my $close_cb = [$self : , $close_wg : ] method : void ($uv_handle : UV::Handle) {
-        if ($self) {
-          $self->{uv_stream} = undef;
-        }
-        $close_wg->done;
-      };
-      weaken $close_cb->{self};
-      
-      $uv_stream->close($close_cb);
-      
-      if (my $read_stop_ch = $self->{read_stop_ch}) {
-        $read_stop_ch->close;
-        $self->{read_stop_ch} = undef;
-      }
-      
-      if (my $write_stop_ch = $self->{write_stop_ch}) {
-        $write_stop_ch->close;
-        $self->{write_stop_ch} = undef;
-      }
-    }
-    
     $self->{fd} = -1;
   }
   

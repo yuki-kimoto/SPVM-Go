@@ -1,0 +1,10 @@
+# Copyright (c) 2026 Yuki Kimoto
+# MIT License
+
+class Go::File::Stream::TCP extends Go::File::Stream {
+  
+  version_from Go;
+  
+  allow Go::File;
+  
+}
