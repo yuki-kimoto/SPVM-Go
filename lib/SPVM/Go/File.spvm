@@ -6,10 +6,6 @@ class Go::File {
   version_from Go;
   
   allow Go::Cmd;
-  allow Go::File::Raw;
-  allow Go::File::Stream;
-  allow Go::File::Stream::Pipe;
-  allow Go::File::Stream::TCP;
   
   use Go::Context;
   use Go::WaitGroup;
