@@ -87,13 +87,13 @@ Creates a placeholder L<Go::File::Stream::Pipe|SPVM::Go::File::Stream::Pipe> obj
 
 C<method read : int ($context : L<Go::Context|SPVM::Go::Context>, $string : mutable string, $length : int = -1, $offset : int = 0);>
 
-Reads bytes from the TCP or pipe stream into C<$string> cooperatively with the goroutine scheduler and context C<$context>.
+Reads bytes from the stream into C<$string> cooperatively with the goroutine scheduler and context C<$context>.
 
 =head2 write
 
 C<method write : int ($context : L<Go::Context|SPVM::Go::Context>, $string : string, $length : int = -1, $offset : int = 0);>
 
-Writes bytes from C<$string> to the TCP or pipe stream cooperatively with the goroutine scheduler and context C<$context>.
+Writes bytes from C<$string> to the stream cooperatively with the goroutine scheduler and context C<$context>.
 
 =head2 close
 

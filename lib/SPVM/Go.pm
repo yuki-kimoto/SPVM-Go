@@ -4,6 +4,8 @@ our $VERSION = "0.077";
 
 1;
 
+=encoding utf8
+
 =head1 Name
 
 SPVM::Go - Goroutines of The Go Programming Language
@@ -265,6 +267,14 @@ This is simply the same as L<Go::Duration_1l#new|SPVM::Go::Duration_1l/new> meth
 
 =item * L<Go::File|SPVM::Go::File>
 
+=item * L<Go::File::Raw|SPVM::Go::File::Raw>
+
+=item * L<Go::File::Stream|SPVM::Go::File::Stream>
+
+=item * L<Go::File::Stream::Pipe|SPVM::Go::File::Stream::Pipe>
+
+=item * L<Go::File::Stream::TCP|SPVM::Go::File::Stream::TCP>
+
 =item * L<Go::Cmd|SPVM::Go::Cmd>
 
 =item * L<Go::Poll|SPVM::Go::Poll>
@@ -326,3 +336,5 @@ Yuki Kimoto C<kimoto.yuki@gmail.com>
 Copyright (c) 2023 Yuki Kimoto
 
 MIT License
+
+=cut

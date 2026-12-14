@@ -8,56 +8,39 @@ package SPVM::Go::File::Raw;
 
 =head1 Name
 
-SPVM::Go::File::Raw - Short Description
+SPVM::Go::File::Raw - Raw File Descriptor Wrapper
 
 =head1 Description
 
-Go::File::Raw class in L<SPVM> has methods to do someting.
-
-=head1 Usage
-
-  use Go::File::Raw;
-
-=head1 Details
-
-
+L<Go::File::Raw|SPVM::Go::File::Raw> class in L<SPVM> represents a raw operating system file descriptor.
 
 =head1 Super Class
 
+L<Go::File|SPVM::Go::File>
 
+=head1 Usage
 
-=head1 Interfaces
+  use Go::File;
+  
+  my $file = Go::File->new_file($fd);
 
+=head1 Details
 
-
-=head1 Enumerations
-
-
-
-=head1 Fields
-
-
-
-=head1 Class Methods
-
-
-
-=head1 Instance Methods
-
-
-
-=head1 Well Known Child Classes
-
-
+L<Go::File::Raw|SPVM::Go::File::Raw> wraps existing file descriptors such as standard input, output, and error without libuv stream handles.
 
 =head1 See Also
 
+=over 2
 
+=item * L<Go::File|SPVM::Go::File>
 
+=item * L<Go::Cmd|SPVM::Go::Cmd>
+
+=back
 
 =head1 Repository
 
-
+L<SPVM::Go - Github|https://github.com/yuki-kimoto/SPVM-Go>
 
 =head1 Author
 
@@ -69,3 +52,4 @@ Copyright (c) 2026 Yuki Kimoto
 
 MIT License
 
+=cut

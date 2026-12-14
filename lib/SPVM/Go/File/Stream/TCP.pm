@@ -8,56 +8,42 @@ package SPVM::Go::File::Stream::TCP;
 
 =head1 Name
 
-SPVM::Go::File::Stream::TCP - Short Description
+SPVM::Go::File::Stream::TCP - TCP Stream File Descriptor Wrapper
 
 =head1 Description
 
-Go::File::Stream::TCP class in L<SPVM> has methods to do someting.
-
-=head1 Usage
-
-  use Go::File::Stream::TCP;
-
-=head1 Details
-
-
+L<Go::File::Stream::TCP|SPVM::Go::File::Stream::TCP> class in L<SPVM> represents a TCP socket stream backed by a libuv TCP handle.
 
 =head1 Super Class
 
+L<Go::File::Stream|SPVM::Go::File::Stream>
 
+=head1 Usage
 
-=head1 Interfaces
+  use Go;
+  use Go::File;
+  
+  my $tcp = Go::File->new_tcp($fd);
+  $tcp->write(Go->bg, "hello");
+  $tcp->close;
 
+=head1 Details
 
-
-=head1 Enumerations
-
-
-
-=head1 Fields
-
-
-
-=head1 Class Methods
-
-
-
-=head1 Instance Methods
-
-
-
-=head1 Well Known Child Classes
-
-
+L<Go::File::Stream::TCP|SPVM::Go::File::Stream::TCP> wraps duplicated TCP socket descriptors and libuv TCP handles for non-blocking stream I/O.
 
 =head1 See Also
 
+=over 2
 
+=item * L<Go::File::Stream|SPVM::Go::File::Stream>
 
+=item * L<Go::File|SPVM::Go::File>
+
+=back
 
 =head1 Repository
 
-
+L<SPVM::Go - Github|https://github.com/yuki-kimoto/SPVM-Go>
 
 =head1 Author
 
@@ -69,3 +55,4 @@ Copyright (c) 2026 Yuki Kimoto
 
 MIT License
 
+=cut
