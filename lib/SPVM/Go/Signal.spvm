@@ -43,7 +43,7 @@ class Go::Signal {
       
     };
     
-    my $signal_info = $self->start_signal($signal_cb, $signal);
+    my $signal_info = $self->start_signal($signal, $signal_cb);
     $signal_info->{channels} = new Go::Channel[0];
   }
   
@@ -55,11 +55,11 @@ class Go::Signal {
     
     my $signal_info = $self->find_signal_info($signal);
     unless ($signal_info) {
-      # Dummy callback before signal_info exists
-      my $init_cb = method : void ($uv_signal_handle : UV::Handle::Signal, $signum : int) {
+      # Pass an empty callback until signal_info is created
+      my $empty_cb = method : void ($uv_signal_handle : UV::Handle::Signal, $signum : int) {
         
       };
-      $signal_info = $self->start_signal($init_cb, $signal);
+      $signal_info = $self->start_signal($signal, $empty_cb);
     }
     
     my $channels = $signal_info->{channels} //= new Go::Channel[0];
@@ -89,7 +89,7 @@ class Go::Signal {
       }
     };
     
-    $self->start_signal($signal_cb, $signal);
+    $self->start_signal($signal, $signal_cb);
   }
   
   method stop : void ($channel : Go::Channel, $signal : int) {
@@ -154,7 +154,7 @@ class Go::Signal {
     return undef;
   }
   
-  private method start_signal : Go::Signal::Info ($signal_cb : UV::Callback::Signal, $signal : int) {
+  private method start_signal : Go::Signal::Info ($signal : int, $signal_cb : UV::Callback::Signal) {
     my $uv_signal_infos_h = $self->{uv_signal_infos_h};
     my $uv_loop = Go->uv_loop;
     
