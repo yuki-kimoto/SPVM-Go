@@ -38,12 +38,7 @@ class Go::Signal {
   
   method ignore : void ($signal : int) {
     
-    # Trap signal and do nothing
-    my $signal_cb = method : void ($uv_signal_handle : UV::Handle::Signal, $signum : int) {
-      
-    };
-    
-    my $signal_info = $self->start_signal($signal, $signal_cb);
+    my $signal_info = $self->start_signal($signal);
     $signal_info->{channels} = new Go::Channel[0];
   }
   
@@ -154,7 +149,13 @@ class Go::Signal {
     return undef;
   }
   
-  private method start_signal : Go::Signal::Info ($signal : int, $signal_cb : UV::Callback::Signal) {
+  private method start_signal : Go::Signal::Info ($signal : int, $signal_cb : UV::Callback::Signal = undef) {
+    
+    unless ($signal_cb) {
+      $signal_cb = method : void () {
+      
+      };
+    }
     my $uv_signal_infos_h = $self->{uv_signal_infos_h};
     my $uv_loop = Go->uv_loop;
     
