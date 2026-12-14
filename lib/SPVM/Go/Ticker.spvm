@@ -20,9 +20,9 @@ class Go::Ticker {
   
   has uv_timer : UV::Handle::Timer;
   
-  has closed : byte;
+  has opened : byte;
   
-  has close_ch : Go::Channel;
+  has close_wg : Go::WaitGroup;
   
   # Class Methods
   static method new : Go::Ticker ($options : object[] = undef) {
@@ -49,19 +49,11 @@ class Go::Ticker {
   # Instance Methods
   protected method init : void ($options : object[] = undef) {
     
+    # Init close_wg before validation
+    my $close_wg = Go->new_wait_group;
+    $self->{close_wg} = $close_wg;
+    
     my $options_h = Fn->to_hash($options);
-    
-    my $ch = Go->make(1);
-    $self->{c} = $ch;
-    
-    my $uv_loop = Go->uv_loop;
-    my $uv_timer = UV::Handle::Timer->new;
-    $uv_loop->timer_init($uv_timer);
-    $self->{uv_timer} = $uv_timer;
-    $self->{closed} = 0;
-    
-    my $close_ch = Go->make;
-    $self->{close_ch} = $close_ch;
     
     unless ($options_h->exists("duration_nsec")) {
       die "The duration_nsec option must be specified.";
@@ -70,12 +62,22 @@ class Go::Ticker {
     
     $self->{duration_nsec} = $duration_nsec;
     
+    my $ch = Go->make(1);
+    $self->{c} = $ch;
+    
+    my $uv_loop = Go->uv_loop;
+    my $uv_timer = UV::Handle::Timer->new;
+    $uv_loop->timer_init($uv_timer);
+    $close_wg->add(1);
+    $self->{uv_timer} = $uv_timer;
+    $self->{opened} = 1;
+    
     $self->reset(Go::Duration_1l->new($duration_nsec));
   }
   
   method reset : void ($duration : Go::Duration_1l) {
     
-    if ($self->{closed}) {
+    unless ($self->{opened}) {
       die "The ticker is already closed.";
     }
     
@@ -92,7 +94,7 @@ class Go::Ticker {
     weaken $timer_cb->{self};
     
     my $timeout_ms = (long)($self->{duration_nsec} / 1_000_000L);
-    if ($timeout_ms < 0) {
+    unless ($timeout_ms >= 0) {
       $timeout_ms = 0L;
     }
     
@@ -119,7 +121,7 @@ class Go::Ticker {
     
     my $stopped = 0;
     
-    if ($self->{closed}) {
+    unless ($self->{opened}) {
       $stopped = 1;
     }
     else {
@@ -138,16 +140,16 @@ class Go::Ticker {
   
   method close : void () {
     
-    if ($self->{closed}) {
+    unless ($self->{opened}) {
       return;
     }
     
     my $uv_timer = $self->{uv_timer};
     
-    my $close_ch = $self->{close_ch};
+    my $close_wg = $self->{close_wg};
     
-    my $close_cb = [$self : , $close_ch : ] method : void ($uv_handle : UV::Handle) {
-      $close_ch->close;
+    my $close_cb = [$self : , $close_wg : ] method : void ($uv_handle : UV::Handle) {
+      $close_wg->done;
       $self->{uv_timer} = undef;
     };
     weaken $close_cb->{self};
@@ -155,13 +157,15 @@ class Go::Ticker {
     $self->stop;
     $uv_timer->close($close_cb);
     
-    $self->{closed} = 1;
+    $self->{opened} = 0;
   }
   
   method DESTROY : void () {
+    
     $self->close;
-    my $close_ch = $self->{close_ch};
-    $close_ch->read;
+    my $close_wg = $self->{close_wg};
+    
+    $close_wg->wait;
   }
   
 }
