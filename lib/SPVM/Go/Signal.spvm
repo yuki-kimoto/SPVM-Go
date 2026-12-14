@@ -38,11 +38,6 @@ class Go::Signal {
   
   method ignore : void ($signal : int) {
     
-    my $uv_signal_infos_h = $self->{uv_signal_infos_h};
-    unless ($uv_signal_infos_h) {
-      die "Signal is closed.";
-    }
-    
     # Trap signal and do nothing
     my $signal_cb = method : void ($uv_signal_handle : UV::Handle::Signal, $signum : int) {
       
@@ -50,17 +45,11 @@ class Go::Signal {
     
     $self->start_signal($signal_cb, $signal);
     
-    if (my $signal_info = $self->find_signal_info($signal)) {
-      $signal_info->{channels} = new Go::Channel[0];
-    }
+    my $signal_info = $self->find_signal_info($signal);
+    $signal_info->{channels} = new Go::Channel[0];
   }
   
   method notify : void ($channel : Go::Channel, $signal : int) {
-    
-    my $uv_signal_infos_h = $self->{uv_signal_infos_h};
-    unless ($uv_signal_infos_h) {
-      die "Signal is closed.";
-    }
     
     unless ($channel) {
       die "\$channel must be defined.";
@@ -105,11 +94,6 @@ class Go::Signal {
   
   method stop : void ($channel : Go::Channel, $signal : int) {
     
-    my $uv_signal_infos_h = $self->{uv_signal_infos_h};
-    unless ($uv_signal_infos_h) {
-      return;
-    }
-    
     unless ($channel) {
       return;
     }
@@ -135,9 +119,6 @@ class Go::Signal {
   method reset : void () {
     
     my $uv_signal_infos_h = $self->{uv_signal_infos_h};
-    unless ($uv_signal_infos_h) {
-      return;
-    }
     
     for my $address (@{$uv_signal_infos_h->keys}) {
       my $signal_info = $uv_signal_infos_h->{$address};
@@ -148,19 +129,13 @@ class Go::Signal {
   
   method close : void () {
     
-    my $uv_signal_infos_h = $self->{uv_signal_infos_h};
-    unless ($uv_signal_infos_h) {
-      return;
-    }
-    
     $self->reset;
     
+    my $uv_signal_infos_h = $self->{uv_signal_infos_h};
     for my $address (@{$uv_signal_infos_h->keys}) {
       my $signal_info = $uv_signal_infos_h->{$address};
       $self->close_signal($signal_info->{signum});
     }
-    
-    $self->{uv_signal_infos_h} = undef;
   }
   
   method DESTROY : void () {
