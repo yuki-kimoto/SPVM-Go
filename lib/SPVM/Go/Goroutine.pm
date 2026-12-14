@@ -52,6 +52,8 @@ C<has disabled : rw byte;>
 
 Indicates whether the goroutine is disabled.
 
+The write accessor is exposed for schedulers and should not be used by anyone other than scheduler implementers. Doing so may cause inconsistencies in internal behavior.
+
 =head2 caller_info
 
 C<has caller_info : rw L<CallerInfo|SPVM::CallerInfo>;>
