@@ -42,7 +42,7 @@ A goroutine to which control is transferred when the task finishes.
 
 =head2 finished
 
-C<has finished : rw byte;>
+C<has finished : ro byte;>
 
 Indicates whether the goroutine has finished execution.
 

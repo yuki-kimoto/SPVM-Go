@@ -12,7 +12,7 @@ class Go::Goroutine : pointer {
   
   has return_back_goroutine : ro Go::Goroutine;
   
-  has finished : rw byte;
+  has finished : ro byte;
   
   has disabled : rw byte;
   
