@@ -13,9 +13,9 @@ class Go::Select {
   use Sys;
   
   # Fields
-  has read_cases_h : Hash of Go::Channel::Info;
+  has read_infos_h : Hash of Go::Channel::Info;
   
-  has write_cases_h : Hash of Go::Channel::Info;
+  has write_infos_h : Hash of Go::Channel::Info;
   
   has non_blocking : rw byte;
   
@@ -28,9 +28,9 @@ class Go::Select {
     
     my $options = Fn->to_hash($options);
     
-    $self->{read_cases_h} = Hash->new;
+    $self->{read_infos_h} = Hash->new;
     
-    $self->{write_cases_h} = Hash->new;
+    $self->{write_infos_h} = Hash->new;
     
     $self->{seed} = Sys->process_id * (int)Sys->time;
     
@@ -78,11 +78,11 @@ class Go::Select {
       die "\$channel must be defined";
     }
     
-    my $read_cases_h = $self->{read_cases_h};
+    my $read_infos_h = $self->{read_infos_h};
     
     my $address = Fn->to_address($channel);
     
-    my $exists = $read_cases_h->exists($address);
+    my $exists = $read_infos_h->exists($address);
     
     if ($exists) {
       die "\$channel is already exists";
@@ -92,7 +92,7 @@ class Go::Select {
     
     $case->{channel} = $channel;
     
-    $read_cases_h->set($address, $case);
+    $read_infos_h->set($address, $case);
   }
   
   method add_write : void ($channel : Go::Channel, $value : object = undef) {
@@ -101,11 +101,11 @@ class Go::Select {
       die "\$channel must be defined";
     }
     
-    my $write_cases_h = $self->{write_cases_h};
+    my $write_infos_h = $self->{write_infos_h};
     
     my $address = Fn->to_address($channel);
     
-    my $exists = $write_cases_h->exists($address);
+    my $exists = $write_infos_h->exists($address);
     
     if ($exists) {
       die "\$channel is already exists";
@@ -119,7 +119,7 @@ class Go::Select {
     
     $case->{is_write} = 1;
     
-    $write_cases_h->set($address, $case);
+    $write_infos_h->set($address, $case);
   }
   
   method remove_read : void ($channel : Go::Channel) {
@@ -128,17 +128,17 @@ class Go::Select {
       die "\$channel must be defined";
     }
     
-    my $read_cases_h = $self->{read_cases_h};
+    my $read_infos_h = $self->{read_infos_h};
     
     my $address = Fn->to_address($channel);
     
-    my $exists = $read_cases_h->exists($address);
+    my $exists = $read_infos_h->exists($address);
     
     unless ($exists) {
       die "\$channel is not found";
     }
     
-    $read_cases_h->delete($address);
+    $read_infos_h->delete($address);
   }
   
   method remove_write : void ($channel : Go::Channel) {
@@ -147,41 +147,41 @@ class Go::Select {
       die "\$channel must be defined";
     }
     
-    my $write_cases_h = $self->{write_cases_h};
+    my $write_infos_h = $self->{write_infos_h};
     
     my $address = Fn->to_address($channel);
     
-    my $exists = $write_cases_h->exists($address);
+    my $exists = $write_infos_h->exists($address);
     
     unless ($exists) {
       die "\$channel is not found";
     }
     
-    $write_cases_h->delete($address);
+    $write_infos_h->delete($address);
   }
   
   method select : Go::Channel::Info () {
     
-    my $read_cases_h = $self->{read_cases_h};
+    my $read_infos_h = $self->{read_infos_h};
     
-    my $write_cases_h = $self->{write_cases_h};
+    my $write_infos_h = $self->{write_infos_h};
     
-    my $read_cases_length = $read_cases_h->keys_length;
+    my $read_infos_length = $read_infos_h->keys_length;
     
-    my $write_cases_length = $write_cases_h->keys_length;
+    my $write_infos_length = $write_infos_h->keys_length;
     
     my $cases_list = QList->new(new Go::Channel::Info[0]);
     
-    for my $address (@{$read_cases_h->keys}) {
-      my $read_case = $read_cases_h->get($address);
+    for my $address (@{$read_infos_h->keys}) {
+      my $read_info = $read_infos_h->get($address);
       
-      $cases_list->push($read_case);
+      $cases_list->push($read_info);
     }
     
-    for my $address (@{$write_cases_h->keys}) {
-      my $write_case = $write_cases_h->get($address);
+    for my $address (@{$write_infos_h->keys}) {
+      my $write_info = $write_infos_h->get($address);
       
-      $cases_list->push($write_case);
+      $cases_list->push($write_info);
     }
     
     my $cases_length = $cases_list->length;
@@ -293,15 +293,15 @@ class Go::Select {
   
   method is_empty : int () {
     
-    my $read_cases_h = $self->{read_cases_h};
+    my $read_infos_h = $self->{read_infos_h};
     
-    my $write_cases_h = $self->{write_cases_h};
+    my $write_infos_h = $self->{write_infos_h};
     
-    my $read_cases_length = $read_cases_h->keys_length;
+    my $read_infos_length = $read_infos_h->keys_length;
     
-    my $write_cases_length = $write_cases_h->keys_length;
+    my $write_infos_length = $write_infos_h->keys_length;
     
-    my $cases_length = $read_cases_length  + $write_cases_length;
+    my $cases_length = $read_infos_length  + $write_infos_length;
     
     my $is_empty = 1;
     
