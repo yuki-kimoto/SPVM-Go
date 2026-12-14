@@ -84,12 +84,6 @@ The context used for cancellation and timeout control during command execution.
 
 =head1 Class Methods
 
-=head2 new
-
-C<static method new : L<Go::Cmd|SPVM::Go::Cmd> ();>
-
-Creates a new L<Go::Cmd|SPVM::Go::Cmd> object.
-
 =head2 new_command
 
 C<static method command : L<Go::Cmd|SPVM::Go::Cmd> ($context : L<Go::Context|SPVM::Go::Context>, $command : string[]);>
