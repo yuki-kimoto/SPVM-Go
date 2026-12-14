@@ -16,22 +16,26 @@ class Go::Signal {
   
   has uv_signals_h : Hash of UV::Handle::Signal;
   
-  has closed : byte;
+  has opened : byte;
   
   has close_wg : Go::WaitGroup;
   
   static method new : Go::Signal () {
+    
+    my $self = new Go::Signal;
+    
+    # Init close_wg before validation
+    my $close_wg = Go->new_wait_group;
+    $self->{close_wg} = $close_wg;
     
     my $uv_loop = Go->uv_loop;
     unless ($uv_loop) {
       die "UV loop is not initialized.";
     }
     
-    my $self = new Go::Signal;
-    
     $self->{notified_channels_h} = Hash->new;
     $self->{uv_signals_h} = Hash->new;
-    $self->{close_wg} = Go::WaitGroup->new;
+    $self->{opened} = 1;
     
     return $self;
   }
@@ -55,7 +59,7 @@ class Go::Signal {
   
   method ignore : void ($signal : int) {
     
-    if ($self->{closed}) {
+    unless ($self->{opened}) {
       die "Signal is closed.";
     }
     
@@ -73,7 +77,7 @@ class Go::Signal {
   
   method notify : void ($channel : Go::Channel, $signal : int) {
     
-    if ($self->{closed}) {
+    unless ($self->{opened}) {
       die "Signal is closed.";
     }
     
@@ -116,7 +120,7 @@ class Go::Signal {
   
   method stop : void ($channel : Go::Channel, $signal : int) {
     
-    if ($self->{closed}) {
+    unless ($self->{opened}) {
       return;
     }
     
@@ -146,7 +150,7 @@ class Go::Signal {
   
   method reset : void () {
     
-    if ($self->{closed}) {
+    unless ($self->{opened}) {
       return;
     }
     
@@ -162,7 +166,7 @@ class Go::Signal {
   
   method close : void () {
     
-    if ($self->{closed}) {
+    unless ($self->{opened}) {
       return;
     }
     
@@ -171,7 +175,7 @@ class Go::Signal {
     
     $self->reset;
     
-    $self->{closed} = 1;
+    $self->{opened} = 0;
     
     for my $signal (@{$uv_signals_h->keys}) {
       my $uv_signal = $uv_signals_h->{$signal};
