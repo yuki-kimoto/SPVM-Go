@@ -13,8 +13,6 @@ class Go::Signal {
   use UV::Callback::Signal;
   use Go::Signal::Info;
   
-  has notified_channels_h : Hash of Go::Channel[];
-  
   has uv_signal_infos_h : Hash of Go::Signal::Info;
   
   has opened : byte;
@@ -34,7 +32,6 @@ class Go::Signal {
       die "UV loop is not initialized.";
     }
     
-    $self->{notified_channels_h} = Hash->new;
     $self->{uv_signal_infos_h} = Hash->new;
     $self->{opened} = 1;
     
@@ -46,22 +43,26 @@ class Go::Signal {
     my $uv_loop = Go->uv_loop;
     
     my $info = $uv_signal_infos_h->{"$signal"};
-    if ($info) {
-      my $uv_signal = $info->{uv_signal};
+    unless ($info) {
+      $info = new Go::Signal::Info;
+      $info->{signum} = $signal;
+      $info->{channels} = new Go::Channel[0];
+      $uv_signal_infos_h->{"$signal"} = $info;
+    }
+    
+    my $uv_signal = $info->{uv_signal};
+    if ($uv_signal) {
       $uv_signal->start($signal_cb, $signal);
       $info->{opened} = 1;
     }
     else {
-      my $uv_signal = UV::Handle::Signal->new;
+      $uv_signal = UV::Handle::Signal->new;
       $uv_loop->signal_init($uv_signal);
       $uv_signal->start($signal_cb, $signal);
       
-      $info = new Go::Signal::Info;
       $info->{uv_signal} = $uv_signal;
-      $info->{signum} = $signal;
       $info->{opened} = 1;
       
-      $uv_signal_infos_h->{"$signal"} = $info;
       $self->{close_wg}->add(1);
     }
   }
@@ -72,16 +73,16 @@ class Go::Signal {
       die "Signal is closed.";
     }
     
-    my $notified_channels_h = $self->{notified_channels_h};
-    
-    $notified_channels_h->{"$signal"} = new Go::Channel[0];
-    
     # Trap signal and do nothing
     my $signal_cb = method : void ($uv_signal_handle : UV::Handle::Signal, $signum : int) {
       
     };
     
     $self->start_signal($signal_cb, $signal);
+    
+    if (my $info = $self->{uv_signal_infos_h}->{"$signal"}) {
+      $info->{channels} = new Go::Channel[0];
+    }
   }
   
   method notify : void ($channel : Go::Channel, $signal : int) {
@@ -94,12 +95,18 @@ class Go::Signal {
       die "\$channel must be defined.";
     }
     
-    my $notified_channels_h = $self->{notified_channels_h};
+    my $uv_signal_infos_h = $self->{uv_signal_infos_h};
+    my $info = $uv_signal_infos_h->{"$signal"};
+    unless ($info) {
+      $info = new Go::Signal::Info;
+      $info->{signum} = $signal;
+      $info->{channels} = new Go::Channel[0];
+      $uv_signal_infos_h->{"$signal"} = $info;
+    }
     
-    $notified_channels_h->{"$signal"} //= new Go::Channel[0];
+    my $channels = $info->{channels} //= new Go::Channel[0];
     
     # Prevent duplicate channel registration
-    my $channels = $notified_channels_h->{"$signal"};
     my $exists = 0;
     for my $ch (@$channels) {
       if ($ch == $channel) {
@@ -109,12 +116,12 @@ class Go::Signal {
     }
     
     unless ($exists) {
-      List->new_ref($notified_channels_h->{"$signal"})->push($channel);
+      List->new_ref($channels)->push($channel);
     }
     
-    # Capture only notified_channels_h to avoid circular reference
-    my $signal_cb = [$signal : int, $notified_channels_h : Hash of Go::Channel[]] method : void ($uv_signal_handle : UV::Handle::Signal, $signum : int) {
-      if (my $target_channels = $notified_channels_h->{"$signal"}) {
+    # Capture only info to avoid circular reference
+    my $signal_cb = [$signal : int, $info : Go::Signal::Info] method : void ($uv_signal_handle : UV::Handle::Signal, $signum : int) {
+      if (my $target_channels = $info->{channels}) {
         for my $ch (@$target_channels) {
           my $select = Go->new_select;
           $select->set_non_blocking(1);
@@ -137,21 +144,20 @@ class Go::Signal {
       return;
     }
     
-    my $notified_channels_h = $self->{notified_channels_h};
+    my $uv_signal_infos_h = $self->{uv_signal_infos_h};
     
-    if (my $channels = $notified_channels_h->{"$signal"}) {
-      my $channels_list = List->new_ref($channels);
-      my $length = @$channels;
-      for (my $i = 0; $i < $length; $i++) {
-        if ($channels->[$i] == $channel) {
-          $channels_list->remove($i);
-          last;
+    if (my $info = $uv_signal_infos_h->{"$signal"}) {
+      if (my $channels = $info->{channels}) {
+        my $channels_list = List->new_ref($channels);
+        my $length = @$channels;
+        for (my $i = 0; $i < $length; $i++) {
+          if ($channels->[$i] == $channel) {
+            $channels_list->remove($i);
+            last;
+          }
         }
-      }
-      
-      if (@$channels == 0) {
-        my $uv_signal_infos_h = $self->{uv_signal_infos_h};
-        if (my $info = $uv_signal_infos_h->{"$signal"}) {
+        
+        if (@$channels == 0) {
           if ($info->{opened}) {
             $info->{uv_signal}->stop;
             $info->{opened} = 0;
@@ -175,9 +181,8 @@ class Go::Signal {
         $info->{uv_signal}->stop;
         $info->{opened} = 0;
       }
+      $info->{channels} = new Go::Channel[0];
     }
-    
-    $self->{notified_channels_h} = Hash->new;
   }
   
   method close : void () {
@@ -195,11 +200,12 @@ class Go::Signal {
     
     for my $signal (@{$uv_signal_infos_h->keys}) {
       my $info = $uv_signal_infos_h->{$signal};
-      my $uv_signal = $info->{uv_signal};
-      my $close_cb = [$close_wg : ] method : void ($uv_handle : UV::Handle::Signal) {
-        $close_wg->done;
-      };
-      $uv_signal->close($close_cb);
+      if (my $uv_signal = $info->{uv_signal}) {
+        my $close_cb = [$close_wg : ] method : void ($uv_handle : UV::Handle::Signal) {
+          $close_wg->done;
+        };
+        $uv_signal->close($close_cb);
+      }
     }
     
     $self->{uv_signal_infos_h} = Hash->new;
