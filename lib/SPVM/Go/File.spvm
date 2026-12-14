@@ -22,13 +22,6 @@ class Go::File {
   use UV::Handle::TCP;
   use UV::Handle::Pipe;
   
-  private enum {
-    TYPE_UNKNOWN,
-    TYPE_FILE,
-    TYPE_TCP,
-    TYPE_PIPE,
-  }
-  
   # Class Variables
   our $STDIN : ro Go::File::Raw;
   INIT {
@@ -46,8 +39,6 @@ class Go::File {
   }
   
   # Common Fields
-  has type : int;
-  
   has fd : int;
   
   has no_close : byte;
@@ -67,7 +58,6 @@ class Go::File {
     $self->init;
     
     $self->{fd} = $fd;
-    $self->{type} = &TYPE_FILE;
     $self->{no_close} = 1;
     
     return $self;
@@ -91,7 +81,6 @@ class Go::File {
     $self->init;
     
     $self->{fd} = $dup_fd;
-    $self->{type} = &TYPE_TCP;
     $self->{uv_stream} = $uv_tcp;
     $self->{opened} = 1;
     
@@ -116,7 +105,6 @@ class Go::File {
     $self->init;
     
     $self->{fd} = $dup_fd;
-    $self->{type} = &TYPE_PIPE;
     $self->{uv_stream} = $uv_pipe;
     $self->{opened} = 1;
     
@@ -129,7 +117,6 @@ class Go::File {
     $self->init;
     
     $self->{fd} = -1;
-    $self->{type} = &TYPE_PIPE;
     
     return $self;
   }
