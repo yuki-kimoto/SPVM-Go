@@ -20,26 +20,6 @@ When the ticker ticks, the current L<Go::Time|SPVM::Go::Time> is written to the 
 
 =head1 Class Methods
 
-=head2 new
-
-C<static method new : L<Go::Ticker|SPVM::Go::Ticker> ($options : object[] = undef);>
-
-Creates a new L<Go::Ticker|SPVM::Go::Ticker> object given the options $options.
-
-Options:
-
-=over 2
-
-=item * C<duration_nsec> : C<long>
-
-The ticker duration in nanoseconds. This option is required.
-
-=back
-
-Exceptions:
-
-The C<duration_nsec> option must be specified. Otherwise an exception is thrown.
-
 =head2 new_ticker
 
 C<static method new_ticker : L<Go::Ticker|SPVM::Go::Ticker> ($duration : L<Go::Duration_1l|SPVM::Go::Duration_1l>);>

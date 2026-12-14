@@ -25,18 +25,14 @@ class Go::Ticker {
   has close_wg : Go::WaitGroup;
   
   # Class Methods
-  static method new : Go::Ticker ($options : object[] = undef) {
+  static method new_ticker : Go::Ticker ($duration : Go::Duration_1l) {
     
     my $self = new Go::Ticker;
     
-    $self->init($options);
+    # Pass duration_nsec option to init
+    $self->init({duration_nsec => $duration->{nsec}});
     
     return $self;
-  }
-  
-  static method new_ticker : Go::Ticker ($duration : Go::Duration_1l) {
-    
-    return Go::Ticker->new({duration_nsec => $duration->{nsec}});
   }
   
   static method new_ticker_sec : Go::Ticker ($seconds : double) {
