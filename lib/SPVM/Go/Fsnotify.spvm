@@ -22,7 +22,7 @@ class Go::Fsnotify {
   
   has events_ch : Go::Channel;
   
-  has closed : byte;
+  has opened : byte;
   
   has close_wg : Go::WaitGroup;
   
@@ -30,14 +30,18 @@ class Go::Fsnotify {
   static method new : Go::Fsnotify () {
     my $self = new Go::Fsnotify;
     
+    # Init close_wg before validation
+    my $close_wg = Go->new_wait_group;
+    $self->{close_wg} = $close_wg;
+    
     my $uv_loop = Go->uv_loop;
     unless ($uv_loop) {
       die "UV loop is not initialized.";
     }
     
+    $self->{opened} = 1;
     $self->{fs_events_h} = Hash->new;
     $self->{events_ch} = Go->make(100);
-    $self->{close_wg} = Go->new_wait_group;
     
     return $self;
   }
@@ -45,11 +49,11 @@ class Go::Fsnotify {
   # Instance Methods
   method add : void ($dir : string) {
     
-    if ($self->{closed}) {
+    unless ($self->{opened}) {
       die "Watcher is closed.";
     }
     
-    # Return if already watched
+    # Skip if already watched
     if ($self->{fs_events_h}->exists($dir)) {
       return;
     }
@@ -63,7 +67,7 @@ class Go::Fsnotify {
     
     my $cb = [$events_ch : , $dir : ,] method : void ($handle : UV::Handle::FsEvent, $filename : string, $events : int, $status : int) {
       if ($status < 0) {
-        # Handle error
+        # Ignore error status
       }
       else {
         my $op = 0;
@@ -84,6 +88,7 @@ class Go::Fsnotify {
     $fs_event->start($cb, $dir, 0);
     
     $self->{fs_events_h}->set($dir, $fs_event);
+    $self->{close_wg}->add(1);
   }
   
   method events : Go::Channel () {
@@ -91,30 +96,27 @@ class Go::Fsnotify {
   }
   
   method close : void () {
-    if ($self->{closed}) {
+    unless ($self->{opened}) {
       return;
     }
-    $self->{closed} = 1;
+    $self->{opened} = 0;
     
-    my $wg = $self->{close_wg};
+    my $close_wg = $self->{close_wg};
+    my $fs_events_h = $self->{fs_events_h};
     
     # Stop and close all fs event handles
-    my $fs_events_h = $self->{fs_events_h};
     for my $dir (@{$fs_events_h->keys}) {
       my $fs_event = $fs_events_h->get($dir);
       if ($fs_event) {
         $fs_event->stop;
         
-        $wg->add(1);
-        my $close_cb = [$wg : ] method : void ($uv_handle : UV::Handle) {
-          $wg->done;
+        my $close_cb = [$close_wg : , $fs_events_h : , $dir : string] method : void ($uv_handle : UV::Handle) {
+          $fs_events_h->delete($dir);
+          $close_wg->done;
         };
         $fs_event->close($close_cb);
       }
     }
-    
-    # Reset hash to release handle references
-    $self->{fs_events_h} = Hash->new;
     
     $self->{events_ch}->close;
   }
