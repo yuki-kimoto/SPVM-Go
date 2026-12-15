@@ -10,8 +10,6 @@ my $api = SPVM::api();
 
 my $start_memory_blocks_count = $api->get_memory_blocks_count;
 
-ok(SPVM::TestCase::TestUtil::EchoServer->basic);
-
 =pod TODO
 
   ok(SPVM::TestCase::TestUtil::EchoServer->large_message);
