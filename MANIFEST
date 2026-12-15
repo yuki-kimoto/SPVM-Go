@@ -114,5 +114,6 @@ t/lib/SPVM/TestCase/Go/Time.spvm
 t/lib/SPVM/TestCase/Go/Timer.spvm
 t/lib/SPVM/TestCase/Go/WaitGroup.spvm
 t/lib/SPVM/TestCase/TestUtil/EchoServer.spvm
+t/lib/SPVM/TestUtil/EchoClient.spvm
 t/lib/SPVM/TestUtil/EchoServer.spvm
 t/TestUtil-EchoServer.t
