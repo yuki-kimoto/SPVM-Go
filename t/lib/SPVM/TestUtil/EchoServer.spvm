@@ -174,62 +174,68 @@ class TestUtil::EchoServer {
       });
 
       while (1) {
-        my $accepted_fd = $self->accept;
+        eval {
+          my $accepted_fd = $self->accept;
 
-        Sys::Socket::Util->set_blocking($accepted_fd, 0);
+          Sys::Socket::Util->set_blocking($accepted_fd, 0);
 
-        # Acquire concurrency slot before spawning handler
-        $max_clients_ch->write;
+          # Acquire concurrency slot before spawning handler
+          $max_clients_ch->write;
 
-        # Track client goroutine with close_wg
-        $close_wg->add(1);
-        Go->go([$accepted_fd : int, $close_wg : Go::WaitGroup, $max_clients_ch : Go::Channel, $inactivity_timeout : double] method : void () {
-          my $accepted_go_file = Go::File->new_tcp($accepted_fd);
+          # Track client goroutine with close_wg
+          $close_wg->add(1);
+          Go->go([$accepted_fd : int, $close_wg : Go::WaitGroup, $max_clients_ch : Go::Channel, $inactivity_timeout : double] method : void () {
+            my $accepted_go_file = Go::File->new_tcp($accepted_fd);
 
-          Fn->defer([$accepted_go_file : Go::File, $accepted_fd : int, $close_wg : Go::WaitGroup, $max_clients_ch : Go::Channel] method : void () {
-            eval { $accepted_go_file->close; };
-            eval { Sys::IO->close($accepted_fd); };
-            $max_clients_ch->read;
-            $close_wg->done;
-          });
+            Fn->defer([$accepted_go_file : Go::File, $accepted_fd : int, $close_wg : Go::WaitGroup, $max_clients_ch : Go::Channel] method : void () {
+              eval { $accepted_go_file->close; };
+              eval { Sys::IO->close($accepted_fd); };
+              $max_clients_ch->read;
+              $close_wg->done;
+            });
 
-          my $buf = new_string_len 4096;
-          while (1) {
-            eval {
-              # Create timeout context per read
-              my $read_ctx = Go->bg->with_timeout_sec($inactivity_timeout)->context;
+            my $buf = new_string_len 4096;
+            while (1) {
+              eval {
+                # Create timeout context per read
+                my $read_ctx = Go->bg->with_timeout_sec($inactivity_timeout)->context;
 
-              my $nread = $accepted_go_file->read($read_ctx, $buf, 4096, 0);
-              unless ($nread > 0) {
-                last;
-              }
-
-              # Close connection on NUL byte
-              my $write_len = $nread;
-              my $is_last = 0;
-              for (my $i = 0; $i < $nread; $i++) {
-                if ($buf->[$i] == 0) {
-                  $write_len = $i;
-                  $is_last = 1;
+                my $nread = $accepted_go_file->read($read_ctx, $buf, 4096, 0);
+                unless ($nread > 0) {
                   last;
                 }
-              }
 
-              if ($write_len > 0) {
-                # Create timeout context per write
-                my $write_ctx = Go->bg->with_timeout_sec($inactivity_timeout)->context;
-                $accepted_go_file->write($write_ctx, $buf, $write_len, 0);
-              }
+                # Close connection on NUL byte
+                my $write_len = $nread;
+                my $is_last = 0;
+                for (my $i = 0; $i < $nread; $i++) {
+                  if ($buf->[$i] == 0) {
+                    $write_len = $i;
+                    $is_last = 1;
+                    last;
+                  }
+                }
 
-              if ($is_last) {
+                if ($write_len > 0) {
+                  # Create timeout context per write
+                  my $write_ctx = Go->bg->with_timeout_sec($inactivity_timeout)->context;
+                  $accepted_go_file->write($write_ctx, $buf, $write_len, 0);
+                }
+
+                if ($is_last) {
+                  last;
+                }
+              };
+              if ($@) {
                 last;
               }
-            };
-            if ($@) {
-              last;
             }
-          }
-        });
+          });
+        }
+        
+        unless ($self->opened) {
+          last;
+        }
       }
     });
   }
