@@ -27,6 +27,7 @@ class TestUtil::EchoClient {
 
   # Class Methods
   static method new : TestUtil::EchoClient ($options : object[] = undef) {
+    warn "[EchoClient::new] start\n";
 
     my $self = new TestUtil::EchoClient;
 
@@ -34,15 +35,27 @@ class TestUtil::EchoClient {
 
     my $port = 0;
     my $inactivity_timeout = 15.0;
-    my $options_h = Fn->to_hash($options);
+    my $options_h = Hash->new($options);
     if ($options_h->exists("port")) {
-      $port = $options_h->get("port")->(int);
+      my $port_opt = $options_h->get("port");
+      if ($port_opt isa Int) {
+        $port = $port_opt->(Int)->value;
+      }
+      else {
+        $port = $port_opt->(int);
+      }
     }
     unless ($port > 0) {
       die "The port option must be a positive number.";
     }
     if ($options_h->exists("inactivity_timeout")) {
-      $inactivity_timeout = $options_h->get("inactivity_timeout")->(double);
+      my $timeout_opt = $options_h->get("inactivity_timeout");
+      if ($timeout_opt isa Double) {
+        $inactivity_timeout = $timeout_opt->(Double)->value;
+      }
+      else {
+        $inactivity_timeout = $timeout_opt->(double);
+      }
       unless ($inactivity_timeout > 0) {
         die "The inactivity_timeout option must be a positive number.";
       }
@@ -50,6 +63,7 @@ class TestUtil::EchoClient {
 
     $self->{port} = $port;
     $self->{inactivity_timeout} = $inactivity_timeout;
+    warn "[EchoClient::new] port=$port, timeout=$inactivity_timeout\n";
 
     # Create non-blocking IPv4 TCP socket
     my $fd = -1;
@@ -58,26 +72,34 @@ class TestUtil::EchoClient {
       die "Failed to create socket.";
     }
     $self->{fd} = $fd;
+    warn "[EchoClient::new] socket created: fd=$fd\n";
 
-    Fn->defer([$self : TestUtil::EchoClient] method : void () {
-      my $socket_fd = $self->{fd};
-      if ($socket_fd >= 0) {
-        Sys::IO->close($socket_fd);
-        $self->{fd} = -1;
-      }
-    });
+    eval {
+      Sys::Socket::Util->set_blocking($fd, 0);
+      warn "[EchoClient::new] set_blocking(0) ok\n";
 
-    Sys::Socket::Util->set_blocking($fd, 0);
+      my $go_file = Go::File->new_tcp($fd);
+      warn "[EchoClient::new] Go::File->new_tcp ok\n";
 
-    my $go_file = Go::File->new_tcp($fd);
-    my $go_poll = Go::Poll->new_poll($fd);
+      my $go_poll = Go::Poll->new_poll($fd);
+      warn "[EchoClient::new] Go::Poll->new_poll ok\n";
 
-    $self->{go_file} = $go_file;
-    $self->{go_poll} = $go_poll;
+      $self->{go_file} = $go_file;
+      $self->{go_poll} = $go_poll;
 
-    my $connect_ctx = Go->bg->with_timeout_sec($inactivity_timeout)->context;
-    $self->connect($connect_ctx);
+      my $connect_ctx = Go->bg->with_timeout_sec($inactivity_timeout)->context;
+      warn "[EchoClient::new] before connect\n";
+      $self->connect($connect_ctx);
+      warn "[EchoClient::new] after connect\n";
+    };
+    if ($@) {
+      my $err = $@;
+      warn "[EchoClient::new] caught error: $err\n";
+      eval { $self->close; };
+      die $err;
+    }
 
+    warn "[EchoClient::new] return self\n";
     return $self;
   }
 
@@ -87,6 +109,7 @@ class TestUtil::EchoClient {
   }
 
   private method connect : void ($context : Go::Context) {
+    warn "[EchoClient::connect] start\n";
 
     my $fd = $self->{fd};
     my $go_poll = $self->{go_poll};
@@ -94,21 +117,26 @@ class TestUtil::EchoClient {
     my $sockaddr = Sys::Socket::Util->sockaddr_in($self->{port}, $in_addr);
 
     while (1) {
+      warn "[EchoClient::connect] before Sys->connect\n";
       eval { Sys->connect($fd, $sockaddr); };
       if ($@) {
+        warn "[EchoClient::connect] Sys->connect threw: $@\n";
         my $again = Sys::Socket::Errno->is_connect_again(Sys::Socket::Errno->errno);
+        warn "[EchoClient::connect] is_connect_again=$again\n";
         if ($again) {
+          warn "[EchoClient::connect] before go_poll->write\n";
           $go_poll->write($context);
+          warn "[EchoClient::connect] after go_poll->write\n";
           next;
         }
         else {
           die $@;
         }
       }
+      warn "[EchoClient::connect] connected\n";
       last;
     }
   }
-
   method read : int ($buf : mutable string, $len : int = -1, $offset : int = 0) {
 
     unless ($self->opened) {
@@ -155,15 +183,15 @@ class TestUtil::EchoClient {
     $self->{fd} = -1;
 
     if (my $go_poll = $self->{go_poll}) {
-      $go_poll->close;
+      eval { $go_poll->close; };
     }
 
     if (my $go_file = $self->{go_file}) {
-      $go_file->close;
+      eval { $go_file->close; };
     }
 
     if ($fd >= 0) {
-      Sys::IO->close($fd);
+      eval { Sys::IO->close($fd); };
     }
   }
 

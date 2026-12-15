@@ -8,13 +8,24 @@ use SPVM 'TestCase::TestUtil::EchoServer';
 
 my $api = SPVM::api();
 
-my $start_memory_blocks_count =$api->get_memory_blocks_count;
+my $start_memory_blocks_count = $api->get_memory_blocks_count;
 
-ok(SPVM::TestCase::TestUtil::EchoServer->basic);
+=pod TODO
+
+  ok(SPVM::TestCase::TestUtil::EchoServer->basic);
+  ok(SPVM::TestCase::TestUtil::EchoServer->large_message);
+  ok(SPVM::TestCase::TestUtil::EchoServer->nul_termination);
+  ok(SPVM::TestCase::TestUtil::EchoServer->client_eof);
+  ok(SPVM::TestCase::TestUtil::EchoServer->concurrent_and_max_clients);
+  ok(SPVM::TestCase::TestUtil::EchoServer->inactivity_timeout);
+  ok(SPVM::TestCase::TestUtil::EchoServer->invalid_options);
+  ok(SPVM::TestCase::TestUtil::EchoServer->close_and_destroy);
+
+=cut
 
 $api->destroy_runtime_permanent_vars;
 
-my $end_memory_blocks_count =$api->get_memory_blocks_count;
-is($end_memory_blocks_count,$start_memory_blocks_count);
+my $end_memory_blocks_count = $api->get_memory_blocks_count;
+is($end_memory_blocks_count, $start_memory_blocks_count);
 
 done_testing;

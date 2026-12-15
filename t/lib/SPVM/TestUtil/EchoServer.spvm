@@ -8,6 +8,7 @@ class TestUtil::EchoServer {
   use Go::WaitGroup;
   use Go::File;
   use Fn;
+  use Int;
   use Sys;
   use Sys::IO;
   use Sys::Socket;
@@ -58,7 +59,7 @@ class TestUtil::EchoServer {
     $self->{max_clients} = $max_clients;
     $self->{inactivity_timeout} = $inactivity_timeout;
 
-    # Create listening IPv4 socket on ephemeral port
+    # Create non-blocking listening socket
     my $server_fd = -1;
     Sys->socket(\$server_fd, SOCKET_C->AF_INET, SOCKET_C->SOCK_STREAM, 0);
     unless ($server_fd >= 0) {
@@ -66,25 +67,20 @@ class TestUtil::EchoServer {
     }
     $self->{server_fd} = $server_fd;
 
-    Fn->defer([$self : TestUtil::EchoServer] method : void () {
-      my $fd = $self->{server_fd};
-      if ($fd >= 0) {
-        Sys::IO->close($fd);
-        $self->{server_fd} = -1;
-      }
-    });
-
     Sys::Socket::Util->set_blocking($server_fd, 0);
 
-    my $opt_val = [1];
+    my $opt_val = Int->new(1);
     Sys->setsockopt($server_fd, SOCKET_C->SOL_SOCKET, SOCKET_C->SO_REUSEADDR, $opt_val);
 
     my $in_addr = Sys::Socket::Util->inet_aton("127.0.0.1");
     my $addr = Sys::Socket::Util->sockaddr_in(0, $in_addr);
     Sys->bind($server_fd, $addr);
 
+    # Convert network port as unsigned 16-bit int
     my $bound_addr = (Sys::Socket::Sockaddr::In)Sys->getsockname($server_fd);
-    my $port = Sys::Socket->ntohs((short)$bound_addr->sin_port);
+    my $port_network_byte_order = $bound_addr->sin_port;
+    my $port_short_unsigned = Sys::Socket->ntohs((short)$port_network_byte_order);
+    my $port = (int)$port_short_unsigned & 0xFFFF;
 
     Sys->listen($server_fd, $max_clients);
 
@@ -115,15 +111,15 @@ class TestUtil::EchoServer {
     $self->{server_fd} = -1;
 
     if (my $server_go_poll = $self->{server_go_poll}) {
-      $server_go_poll->close;
+      eval { $server_go_poll->close; };
     }
 
     if (my $server_go_file = $self->{server_go_file}) {
-      $server_go_file->close;
+      eval { $server_go_file->close; };
     }
 
     if ($server_fd >= 0) {
-      Sys::IO->close($server_fd);
+      eval { Sys::IO->close($server_fd); };
     }
   }
 
@@ -131,10 +127,14 @@ class TestUtil::EchoServer {
 
     $self->close;
 
-    $self->{close_wg}->wait;
+    # Wait for active goroutines safely
+    if (my $wg = $self->{close_wg}) {
+      eval { $wg->wait; };
+    }
 
     $self->{server_go_file} = undef;
     $self->{server_go_poll} = undef;
+    $self->{close_wg} = undef;
   }
 
   private method accept : int () {
@@ -168,10 +168,10 @@ class TestUtil::EchoServer {
     my $max_clients = $self->{max_clients};
     my $inactivity_timeout = $self->{inactivity_timeout};
 
-    # Semaphore channel to limit concurrent client goroutines
+    # Semaphore channel to cap concurrent clients
     my $max_clients_ch = Go->make($max_clients);
 
-    # Dedicated accept goroutine tracked by close_wg
+    # Track accept goroutine with close_wg
     $close_wg->add(1);
     Go->go([$self : TestUtil::EchoServer, $close_wg : Go::WaitGroup, $max_clients_ch : Go::Channel, $inactivity_timeout : double] method : void () {
       Fn->defer([$close_wg : ] method : void () {
@@ -183,17 +183,17 @@ class TestUtil::EchoServer {
 
         Sys::Socket::Util->set_blocking($accepted_fd, 0);
 
-        # Acquire semaphore slot before spawning client goroutine
+        # Acquire concurrency slot before spawning handler
         $max_clients_ch->write;
 
-        # Dedicated goroutine per client connection tracked by close_wg
+        # Track client goroutine with close_wg
         $close_wg->add(1);
         Go->go([$accepted_fd : int, $close_wg : Go::WaitGroup, $max_clients_ch : Go::Channel, $inactivity_timeout : double] method : void () {
           my $accepted_go_file = Go::File->new_tcp($accepted_fd);
 
           Fn->defer([$accepted_go_file : Go::File, $accepted_fd : int, $close_wg : Go::WaitGroup, $max_clients_ch : Go::Channel] method : void () {
-            $accepted_go_file->close;
-            Sys::IO->close($accepted_fd);
+            eval { $accepted_go_file->close; };
+            eval { Sys::IO->close($accepted_fd); };
             $max_clients_ch->read;
             $close_wg->done;
           });
@@ -209,7 +209,7 @@ class TestUtil::EchoServer {
                 last;
               }
 
-              # Close connection when NUL termination byte is received
+              # Close connection on NUL byte
               my $write_len = $nread;
               my $is_last = 0;
               for (my $i = 0; $i < $nread; $i++) {
