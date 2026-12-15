@@ -52,6 +52,12 @@ C<method close : void ();>
 
 Cancels any active operation, closes the libuv stream handle if present, and marks the file as closed unless C<no_close> is set.
 
+=head2 set_uv_stream
+
+C<method set_uv_stream : void ($uv_stream : L<UV::Handle::Stream|SPVM::UV::Handle::Stream>);>
+
+Attaches an initialized L<UV::Handle::Stream|SPVM::UV::Handle::Stream> handle C<$uv_stream> to a pipe-end object and marks it as opened.
+
 =head1 Well Known Child Classes
 
 =over 2

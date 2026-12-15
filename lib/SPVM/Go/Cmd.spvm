@@ -261,7 +261,7 @@ class Go::Cmd {
       my $flags = UV_C->UV_CREATE_PIPE | UV_C->UV_WRITABLE_PIPE | UV_C->UV_READABLE_PIPE;
       $container->set_flags($flags);
       $container->set_stream($uv_pipe);
-      $go_file->(Go::File::Stream::Pipe)->set_pipe_end_uv_stream($uv_pipe);
+      $go_file->(Go::File::Stream::Pipe)->set_uv_stream($uv_pipe);
     }
     else {
       my $type_name = type_name $go_file;

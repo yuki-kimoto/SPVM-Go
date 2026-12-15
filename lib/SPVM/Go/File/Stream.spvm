@@ -19,6 +19,7 @@ class Go::File::Stream extends Go::File {
   use UV::Handle;
   use UV::Handle::Stream;
   use UV::Request::Write;
+  use UV::Handle::Stream;
   
   # Stream Fields
   has uv_stream : UV::Handle::Stream;
@@ -214,6 +215,20 @@ class Go::File::Stream extends Go::File {
     }
     
     $self->{fd} = -1;
+  }
+  
+  method set_uv_stream : void ($uv_stream : UV::Handle::Stream) {
+    
+    if ($self->{opened}) {
+      die "The pipe is already opened.";
+    }
+    
+    unless ($uv_stream) {
+      die "The \$uv_stream must be defined.";
+    }
+    
+    $self->{uv_stream} = $uv_stream;
+    $self->{opened} = 1;
   }
   
 }

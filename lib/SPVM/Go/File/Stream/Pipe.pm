@@ -31,14 +31,6 @@ L<Go::File::Stream|SPVM::Go::File::Stream>
 
 L<Go::File::Stream::Pipe|SPVM::Go::File::Stream::Pipe> manages pipe stream handles for non-blocking I/O and L<Go::Cmd|SPVM::Go::Cmd> standard or extra pipes.
 
-=head1 Instance Methods
-
-=head2 set_pipe_end_uv_stream
-
-C<method set_pipe_end_uv_stream : void ($uv_pipe : L<UV::Handle::Pipe|SPVM::UV::Handle::Pipe>);>
-
-Attaches an initialized L<UV::Handle::Pipe|SPVM::UV::Handle::Pipe> handle C<$uv_pipe> to a pipe-end object and marks it as opened.
-
 =head1 See Also
 
 =over 2
