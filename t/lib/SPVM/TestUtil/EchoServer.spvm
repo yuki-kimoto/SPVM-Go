@@ -124,17 +124,12 @@ class TestUtil::EchoServer {
   }
 
   method DESTROY : void () {
-
+    
     $self->close;
-
-    # Wait for active goroutines safely
-    if (my $wg = $self->{close_wg}) {
-      eval { $wg->wait; };
-    }
-
-    $self->{server_go_file} = undef;
-    $self->{server_go_poll} = undef;
-    $self->{close_wg} = undef;
+    
+    my $wg = $self->{close_wg};
+    
+    $wg->wait;
   }
 
   private method accept : int () {
