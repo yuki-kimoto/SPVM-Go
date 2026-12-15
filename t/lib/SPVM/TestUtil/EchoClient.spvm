@@ -59,10 +59,10 @@ class TestUtil::EchoClient {
         die "The inactivity_timeout option must be a positive number.";
       }
     }
-
+    
     $self->{port} = $port;
     $self->{inactivity_timeout} = $inactivity_timeout;
-
+    
     # Create non-blocking IPv4 TCP socket
     my $fd = -1;
     Sys->socket(\$fd, SOCKET_C->AF_INET, SOCKET_C->SOCK_STREAM, 0);
@@ -70,25 +70,18 @@ class TestUtil::EchoClient {
       die "Failed to create socket.";
     }
     $self->{fd} = $fd;
-
-    eval {
-      Sys::Socket::Util->set_blocking($fd, 0);
-
-      my $go_file = Go::File->new_tcp($fd);
-      my $go_poll = Go::Poll->new_poll($fd);
-
-      $self->{go_file} = $go_file;
-      $self->{go_poll} = $go_poll;
-
-      my $connect_ctx = Go->bg->with_timeout_sec($inactivity_timeout)->context;
-      $self->connect($connect_ctx);
-    };
-    if ($@) {
-      my $err = $@;
-      eval { $self->close; };
-      die $err;
-    }
-
+    
+    Sys::Socket::Util->set_blocking($fd, 0);
+    
+    my $go_file = Go::File->new_tcp($fd);
+    my $go_poll = Go::Poll->new_poll($fd);
+    
+    $self->{go_file} = $go_file;
+    $self->{go_poll} = $go_poll;
+    
+    my $connect_ctx = Go->bg->with_timeout_sec($inactivity_timeout)->context;
+    $self->connect($connect_ctx);
+    
     return $self;
   }
 
@@ -161,29 +154,19 @@ class TestUtil::EchoClient {
     unless ($self->opened) {
       return;
     }
-
+    
+    my $go_poll = $self->{go_poll};
+    $go_poll->close;
+    
+    my $go_file = $self->{go_file};
+    $go_file->close;
+    
     my $fd = $self->{fd};
+    Sys::IO->close($fd);
     $self->{fd} = -1;
-
-    # Keep poll and file handles alive until DESTROY
-    if (my $go_poll = $self->{go_poll}) {
-      eval { $go_poll->close; };
-    }
-
-    if (my $go_file = $self->{go_file}) {
-      eval { $go_file->close; };
-    }
-
-    if ($fd >= 0) {
-      eval { Sys::IO->close($fd); };
-    }
   }
-
+  
   method DESTROY : void () {
-
     $self->close;
-
-    $self->{go_file} = undef;
-    $self->{go_poll} = undef;
   }
 }
