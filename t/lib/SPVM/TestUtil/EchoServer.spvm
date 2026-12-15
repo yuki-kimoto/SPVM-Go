@@ -1,0 +1,241 @@
+# Copyright (c) 2026 Yuki Kimoto
+# MIT License
+
+class TestUtil::EchoServer {
+  use Go;
+  use Go::Context;
+  use Go::Poll;
+  use Go::WaitGroup;
+  use Go::File;
+  use Fn;
+  use Sys;
+  use Sys::IO;
+  use Sys::Socket;
+  use Sys::Socket::Constant as SOCKET_C;
+  use Sys::Socket::Errno;
+  use Sys::Socket::Util;
+  use Sys::Socket::Sockaddr::In;
+
+  # Fields
+  has port : ro int;
+
+  has max_clients : int;
+
+  has inactivity_timeout : double;
+
+  has server_fd : int;
+
+  has server_go_file : Go::File;
+
+  has server_go_poll : Go::Poll;
+
+  has close_wg : Go::WaitGroup;
+
+  # Class Methods
+  static method new : TestUtil::EchoServer ($options : object[] = undef) {
+
+    my $self = new TestUtil::EchoServer;
+
+    $self->{close_wg} = Go->new_wait_group;
+    $self->{server_fd} = -1;
+
+    my $max_clients = 128;
+    my $inactivity_timeout = 15.0;
+    my $options_h = Fn->to_hash($options);
+    if ($options_h->exists("max_clients")) {
+      $max_clients = $options_h->get("max_clients")->(int);
+      unless ($max_clients > 0) {
+        die "The max_clients option must be a positive number.";
+      }
+    }
+    if ($options_h->exists("inactivity_timeout")) {
+      $inactivity_timeout = $options_h->get("inactivity_timeout")->(double);
+      unless ($inactivity_timeout > 0) {
+        die "The inactivity_timeout option must be a positive number.";
+      }
+    }
+
+    $self->{max_clients} = $max_clients;
+    $self->{inactivity_timeout} = $inactivity_timeout;
+
+    # Create listening IPv4 socket on ephemeral port
+    my $server_fd = -1;
+    Sys->socket(\$server_fd, SOCKET_C->AF_INET, SOCKET_C->SOCK_STREAM, 0);
+    unless ($server_fd >= 0) {
+      die "Failed to create socket.";
+    }
+    $self->{server_fd} = $server_fd;
+
+    Fn->defer([$self : TestUtil::EchoServer] method : void () {
+      my $fd = $self->{server_fd};
+      if ($fd >= 0) {
+        Sys::IO->close($fd);
+        $self->{server_fd} = -1;
+      }
+    });
+
+    Sys::Socket::Util->set_blocking($server_fd, 0);
+
+    my $opt_val = [1];
+    Sys->setsockopt($server_fd, SOCKET_C->SOL_SOCKET, SOCKET_C->SO_REUSEADDR, $opt_val);
+
+    my $in_addr = Sys::Socket::Util->inet_aton("127.0.0.1");
+    my $addr = Sys::Socket::Util->sockaddr_in(0, $in_addr);
+    Sys->bind($server_fd, $addr);
+
+    my $bound_addr = (Sys::Socket::Sockaddr::In)Sys->getsockname($server_fd);
+    my $port = Sys::Socket->ntohs((short)$bound_addr->sin_port);
+
+    Sys->listen($server_fd, $max_clients);
+
+    my $server_go_file = Go::File->new_tcp($server_fd);
+    my $server_go_poll = Go::Poll->new_poll($server_fd);
+
+    $self->{port} = $port;
+    $self->{server_go_file} = $server_go_file;
+    $self->{server_go_poll} = $server_go_poll;
+
+    $self->start_accept_loop;
+
+    return $self;
+  }
+
+  # Instance Methods
+  method opened : int () {
+    return $self->{server_fd} >= 0;
+  }
+
+  method close : void () {
+
+    unless ($self->opened) {
+      return;
+    }
+
+    my $server_fd = $self->{server_fd};
+    $self->{server_fd} = -1;
+
+    if (my $server_go_poll = $self->{server_go_poll}) {
+      $server_go_poll->close;
+    }
+
+    if (my $server_go_file = $self->{server_go_file}) {
+      $server_go_file->close;
+    }
+
+    if ($server_fd >= 0) {
+      Sys::IO->close($server_fd);
+    }
+  }
+
+  method DESTROY : void () {
+
+    $self->close;
+
+    $self->{close_wg}->wait;
+
+    $self->{server_go_file} = undef;
+    $self->{server_go_poll} = undef;
+  }
+
+  private method accept : int () {
+
+    my $server_fd = $self->{server_fd};
+    my $server_go_poll = $self->{server_go_poll};
+    my $inactivity_timeout = $self->{inactivity_timeout};
+
+    while (1) {
+      my $accepted_fd = -1;
+      eval { Sys->accept(\$accepted_fd, $server_fd); };
+      if ($@) {
+        my $again = Sys::Socket::Errno->is_accept_again(Sys::Socket::Errno->errno);
+        if ($again) {
+          # Create timeout context per accept poll
+          my $poll_ctx = Go->bg->with_timeout_sec($inactivity_timeout)->context;
+          $server_go_poll->read($poll_ctx);
+          next;
+        }
+        else {
+          die $@;
+        }
+      }
+      return $accepted_fd;
+    }
+  }
+
+  private method start_accept_loop : void () {
+
+    my $close_wg = $self->{close_wg};
+    my $max_clients = $self->{max_clients};
+    my $inactivity_timeout = $self->{inactivity_timeout};
+
+    # Semaphore channel to limit concurrent client goroutines
+    my $max_clients_ch = Go->make($max_clients);
+
+    # Dedicated accept goroutine tracked by close_wg
+    $close_wg->add(1);
+    Go->go([$self : TestUtil::EchoServer, $close_wg : Go::WaitGroup, $max_clients_ch : Go::Channel, $inactivity_timeout : double] method : void () {
+      Fn->defer([$close_wg : ] method : void () {
+        $close_wg->done;
+      });
+
+      while (1) {
+        my $accepted_fd = $self->accept;
+
+        Sys::Socket::Util->set_blocking($accepted_fd, 0);
+
+        # Acquire semaphore slot before spawning client goroutine
+        $max_clients_ch->write;
+
+        # Dedicated goroutine per client connection tracked by close_wg
+        $close_wg->add(1);
+        Go->go([$accepted_fd : int, $close_wg : Go::WaitGroup, $max_clients_ch : Go::Channel, $inactivity_timeout : double] method : void () {
+          my $accepted_go_file = Go::File->new_tcp($accepted_fd);
+
+          Fn->defer([$accepted_go_file : Go::File, $accepted_fd : int, $close_wg : Go::WaitGroup, $max_clients_ch : Go::Channel] method : void () {
+            $accepted_go_file->close;
+            Sys::IO->close($accepted_fd);
+            $max_clients_ch->read;
+            $close_wg->done;
+          });
+
+          my $buf = new_string_len 4096;
+          while (1) {
+            eval {
+              # Create timeout context per read
+              my $read_ctx = Go->bg->with_timeout_sec($inactivity_timeout)->context;
+
+              my $nread = $accepted_go_file->read($read_ctx, $buf, 4096, 0);
+              unless ($nread > 0) {
+                last;
+              }
+
+              # Close connection when NUL termination byte is received
+              my $write_len = $nread;
+              my $is_last = 0;
+              for (my $i = 0; $i < $nread; $i++) {
+                if ($buf->[$i] == 0) {
+                  $write_len = $i;
+                  $is_last = 1;
+                  last;
+                }
+              }
+
+              if ($write_len > 0) {
+                # Create timeout context per write
+                my $write_ctx = Go->bg->with_timeout_sec($inactivity_timeout)->context;
+                $accepted_go_file->write($write_ctx, $buf, $write_len, 0);
+              }
+
+              if ($is_last) {
+                last;
+              }
+            };
+            if ($@) {
+              last;
+            }
+          }
+        });
+      }
+    });
+  }
+}

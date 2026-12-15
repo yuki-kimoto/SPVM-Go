@@ -1,0 +1,8 @@
+class TestCase::TestUtil::EchoServer {
+  
+  use TestUtil::EchoServer;
+  static method basic : int () {
+    
+    return 1;
+  }
+}
