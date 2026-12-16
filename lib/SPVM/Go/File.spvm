@@ -63,13 +63,13 @@ class Go::File {
     # Duplicate fd for libuv TCP ownership
     my $dup_fd = Sys::IO->dup($fd);
     
+    my $self = new Go::File::Stream::TCP;
+    $self->init;
+    
     my $uv_loop = Go->uv_loop;
     my $uv_tcp = UV::Handle::TCP->new;
     $uv_loop->tcp_init($uv_tcp);
     $uv_tcp->open($dup_fd);
-    
-    my $self = new Go::File::Stream::TCP;
-    $self->init;
     
     $self->{fd} = $dup_fd;
     $self->{uv_stream} = $uv_tcp;
@@ -87,13 +87,13 @@ class Go::File {
     # Duplicate fd for libuv pipe ownership
     my $dup_fd = Sys::IO->dup($fd);
     
+    my $self = new Go::File::Stream::Pipe;
+    $self->init;
+    
     my $uv_loop = Go->uv_loop;
     my $uv_pipe = UV::Handle::Pipe->new;
     $uv_loop->pipe_init($uv_pipe, 0);
     $uv_pipe->open($dup_fd);
-    
-    my $self = new Go::File::Stream::Pipe;
-    $self->init;
     
     $self->{fd} = $dup_fd;
     $self->{uv_stream} = $uv_pipe;
