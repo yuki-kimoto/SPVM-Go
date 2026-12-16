@@ -35,8 +35,6 @@ class Go::File {
   # Fields
   has fd : ro int;
   
-  has no_close : byte;
-  
   has opened : byte;
   
   has close_wg : Go::WaitGroup;
@@ -52,7 +50,6 @@ class Go::File {
     $self->init;
     
     $self->{fd} = $fd;
-    $self->{no_close} = 1;
     
     return $self;
   }
@@ -129,22 +126,12 @@ class Go::File {
   
   method close : void () {
     
-    if ($self->{no_close}) {
-      die "'no_close' field is specified.";
-    }
-    
-    unless ($self->{opened}) {
-      return;
-    }
-    $self->{opened} = 0;
-    $self->{fd} = -1;
+    die "Go::File#close not implemented.";
   }
   
   method DESTROY : void () {
     
-    unless ($self->{no_close}) {
-      $self->close;
-    }
+    $self->close;
     $self->{close_wg}->wait;
   }
   

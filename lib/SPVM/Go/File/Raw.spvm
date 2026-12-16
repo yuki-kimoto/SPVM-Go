@@ -22,4 +22,8 @@ class Go::File::Raw extends Go::File {
     return Sys->syswrite($fd, $string, $length, $offset);
   }
   
+  method close : void () {
+    # Do nothing
+  }
+  
 }
