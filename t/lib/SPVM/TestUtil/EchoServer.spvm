@@ -110,16 +110,11 @@ class TestUtil::EchoServer {
     my $server_fd = $self->{server_fd};
     $self->{server_fd} = -1;
 
-    if (my $server_go_poll = $self->{server_go_poll}) {
-      eval { $server_go_poll->close; };
-    }
-
-    if (my $server_go_file = $self->{server_go_file}) {
-      eval { $server_go_file->close; };
-    }
+    $self->{server_go_poll}->close;
+    $self->{server_go_file}->close;
 
     if ($server_fd >= 0) {
-      eval { Sys::IO->close($server_fd); };
+      Sys::IO->close($server_fd);
     }
   }
 
