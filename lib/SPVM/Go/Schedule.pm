@@ -24,6 +24,12 @@ C<has uv_loop : ro L<UV::Loop|SPVM::UV::Loop>;>
 
 An event loop.
 
+=head2 started
+
+C<has started : ro byte;>
+
+A boolean value indicating whether the scheduler has started.
+
 =head1 Instance Methods
 
 =head2 add_goroutine
