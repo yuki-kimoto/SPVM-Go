@@ -154,6 +154,10 @@ class Go {
   
   static method start : int ($start_cb : Go::Callback::Start) {
     
+    unless ($start_cb) {
+      die "The start callback \$start_cb must be defined.";
+    }
+    
     my $return_value_ref = [0];
     my $eval_error_id_ref = [0];
     my $exception_ref = [(string)undef];

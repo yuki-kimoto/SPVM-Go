@@ -249,6 +249,22 @@ Creates a new L<Go::Duration_1l|SPVM::Go::Duration_1l> object given the nanoseco
 
 This is simply the same as L<Go::Duration_1l#new|SPVM::Go::Duration_1l/new> method.
 
+=head2 start
+
+C<static method start : int ($start_cb : L<Go::Callback::Start|SPVM::Go::Callback::Start>);>
+
+Starts the scheduler given the callback C<$start_cb>.
+
+If the scheduler has already started, transfers to the scheduler.
+
+Waits until the execution of C<$start_cb> finishes before returning. Returns the C<int> value returned by C<$start_cb>.
+
+Exceptions:
+
+The start callback C<$start_cb> must be defined. Otherwise an exception is thrown.
+
+Rethrows any exception caught during C<$start_cb> execution with its original error ID.
+
 =head1 Modules
 
 =over 2
