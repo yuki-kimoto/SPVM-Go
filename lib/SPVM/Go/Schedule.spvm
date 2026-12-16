@@ -113,7 +113,7 @@ class Go::Schedule {
       $uv_idle->start($process_next_goroutine_cb);
       
       Fn->defer([$self : ,] method : void () {
-        $self->cleanup_goroutines;
+        $self->cleanup;
       });
       
       $self->prepare_start;
@@ -133,7 +133,7 @@ class Go::Schedule {
     $self->{started} = 1;
   }
   
-  private method cleanup_goroutines : void () {
+  private method cleanup : void () {
     
     $self->{enabled_goroutines}->resize(0);
     
