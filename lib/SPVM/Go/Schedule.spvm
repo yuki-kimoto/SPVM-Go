@@ -82,44 +82,60 @@ class Go::Schedule {
   
   method run : void () {
     
+    if ($self->{started}) {
+      $self->schedule;
+    }
+    else {
+      $self->start;
+    }
+  }
+  
+  method schedule : void () {
+    
     my $called_from_main_thread = Thread::ID->eq(Thread::ThisThread->get_id, $self->{thread_id});
     
     unless ($called_from_main_thread) {
       die "The schedule method in the Go::Schedule class must be called from the main thread.";
     }
     
-    if ($self->{started}) {
-      my $current_goroutine = $self->{current_goroutine};
+    my $current_goroutine = $self->{current_goroutine};
+    
+    my $main_goroutine = $self->{main_goroutine};
+    
+    if ($current_goroutine) {
+      Go::Goroutine->transfer($current_goroutine, $main_goroutine);
+    }
+  }
+  
+  method start : void () {
+    
+    my $called_from_main_thread = Thread::ID->eq(Thread::ThisThread->get_id, $self->{thread_id});
+    
+    unless ($called_from_main_thread) {
+      die "The schedule method in the Go::Schedule class must be called from the main thread.";
+    }
+    
+    my $process_next_goroutine_cb = [$self : ] method : void ($uv_idle : UV::Handle::Idle) {
       
-      my $main_goroutine = $self->{main_goroutine};
+      $self->process_next_goroutine;
       
-      if ($current_goroutine) {
-        Go::Goroutine->transfer($current_goroutine, $main_goroutine);
+      unless ($self->has_goroutines) {
+        $uv_idle->close;
       }
-    }
-    else {
-      my $process_next_goroutine_cb = [$self : ] method : void ($uv_idle : UV::Handle::Idle) {
-        
-        $self->process_next_goroutine;
-        
-        unless ($self->has_goroutines) {
-          $uv_idle->close;
-        }
-      };
-      
-      my $uv_loop = $self->{uv_loop};
-      my $uv_idle = UV::Handle::Idle->new;
-      $uv_loop->idle_init($uv_idle);
-      $uv_idle->start($process_next_goroutine_cb);
-      
-      Fn->defer([$self : ,] method : void () {
-        $self->cleanup;
-      });
-      
-      $self->prepare_start;
-      
-      $uv_loop->run(UV_C->UV_RUN_DEFAULT);
-    }
+    };
+    
+    my $uv_loop = $self->{uv_loop};
+    my $uv_idle = UV::Handle::Idle->new;
+    $uv_loop->idle_init($uv_idle);
+    $uv_idle->start($process_next_goroutine_cb);
+    
+    Fn->defer([$self : ,] method : void () {
+      $self->cleanup;
+    });
+    
+    $self->prepare_start;
+    
+    $uv_loop->run(UV_C->UV_RUN_DEFAULT);
   }
   
   private method prepare_start : void () {
