@@ -41,8 +41,6 @@ class Go::Schedule {
     
     my $main_goroutine = Go::Goroutine->new_main_goroutine;
     
-    # warn "Go::Goroutine->new_main_goroutine. \$main_goroutine=" . Fn->to_address($main_goroutine);
-    
     $self->{main_goroutine} = $main_goroutine;
     
     $self->init_goroutines;
@@ -56,8 +54,6 @@ class Go::Schedule {
     my $main_goroutine = $self->{main_goroutine};
     
     my $goroutine = Go::Goroutine->new_goroutine($task, $main_goroutine);
-    
-    # diag "Go::Goroutine->new_goroutine(\$task, \$main_goroutine); \$goroutine=" . Fn->to_address($goroutine);
     
     $goroutine->set_caller_info($caller_info);
     
@@ -97,13 +93,9 @@ class Go::Schedule {
       
       my $main_goroutine = $self->{main_goroutine};
       
-      # diag "Before Go::Schedule#run. transfer. \$current_goroutine=" . Fn->to_address($current_goroutine) . "\$main_goroutine="  . Fn->to_address($main_goroutine);
-      
       if ($current_goroutine) {
         Go::Goroutine->transfer($current_goroutine, $main_goroutine);
       }
-      
-      # warn "After Go::Schedule#run. transfer";
     }
     else {
       my $process_next_goroutine_cb = [$self : ] method : void ($uv_idle : UV::Handle::Idle) {
@@ -160,14 +152,9 @@ class Go::Schedule {
           
           $self->{current_goroutine} = $goroutine;
           
-          # warn "Before Go::Schedule#process_next_goroutine. transfer";
-          
           Go::Goroutine->transfer($main_goroutine, $goroutine);
           
           $self->{current_goroutine} = undef;
-          
-          # warn "After Go::Schedule#process_next_goroutine. transfer";
-          
         }
       }
     }
