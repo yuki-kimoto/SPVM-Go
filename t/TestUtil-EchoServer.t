@@ -12,8 +12,6 @@ my $start_memory_blocks_count = $api->get_memory_blocks_count;
 
 $api->enable_record_object;
 
-=pod TODO linux ok
-
 ok(SPVM::TestCase::TestUtil::EchoServer->basic);
 
 ok(SPVM::TestCase::TestUtil::EchoServer->large_message);
@@ -25,6 +23,8 @@ ok(SPVM::TestCase::TestUtil::EchoServer->client_eof);
 ok(SPVM::TestCase::TestUtil::EchoServer->inactivity_timeout);
 
 ok(SPVM::TestCase::TestUtil::EchoServer->invalid_options);
+
+=pod TODO linux ok
 
 =cut
 
