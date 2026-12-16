@@ -26,12 +26,16 @@ class TestUtil::EchoServer {
 
   has server_fd : int;
 
-  has server_go_file : Go::File;
-
   has server_go_poll : Go::Poll;
 
   has close_wg : Go::WaitGroup;
-
+  
+  has opened : virtual ro int
+    get {
+      return $self->{server_fd} >= 0;
+    }
+  ;
+  
   # Class Methods
   static method new : TestUtil::EchoServer ($options : object[] = undef) {
 
@@ -84,11 +88,9 @@ class TestUtil::EchoServer {
 
     Sys->listen($server_fd, $max_clients);
 
-    my $server_go_file = Go::File->new_tcp($server_fd);
     my $server_go_poll = Go::Poll->new_poll($server_fd);
 
     $self->{port} = $port;
-    $self->{server_go_file} = $server_go_file;
     $self->{server_go_poll} = $server_go_poll;
 
     $self->start_accept_loop;
@@ -97,10 +99,6 @@ class TestUtil::EchoServer {
   }
 
   # Instance Methods
-  method opened : int () {
-    return $self->{server_fd} >= 0;
-  }
-
   method close : void () {
 
     unless ($self->opened) {
@@ -111,7 +109,6 @@ class TestUtil::EchoServer {
     $self->{server_fd} = -1;
 
     $self->{server_go_poll}->close;
-    $self->{server_go_file}->close;
 
     if ($server_fd >= 0) {
       Sys::IO->close($server_fd);
