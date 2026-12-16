@@ -99,9 +99,9 @@ class Go::Schedule {
       
       # diag "Before Go::Schedule#run. transfer. \$current_goroutine=" . Fn->to_address($current_goroutine) . "\$main_goroutine="  . Fn->to_address($main_goroutine);
       
-      # warn dump Go->schedule;
-      
-      Go::Goroutine->transfer($current_goroutine, $main_goroutine);
+      if ($current_goroutine) {
+        Go::Goroutine->transfer($current_goroutine, $main_goroutine);
+      }
       
       # warn "After Go::Schedule#run. transfer";
     }
