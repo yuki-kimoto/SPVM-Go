@@ -152,4 +152,107 @@ class TestCase::Go {
     return 1;
   }
   
+  static method start : int () {
+    
+    # Basic execution and return value when scheduler is not started
+    {
+      my $ret = Go->start(method : int () {
+        return 42;
+      });
+      
+      unless ($ret == 42) {
+        diag "start should return 42";
+        return 0;
+      }
+    }
+    
+    # Return value from a goroutine spawned inside start
+    {
+      my $ret = Go->start(method : int () {
+        my $value_ref = [0];
+        my $wg = Go->new_wait_group(1);
+        
+        Go->go([$value_ref : int[], $wg : Go::WaitGroup] method : void () {
+          # Notify completion after updating the value
+          Fn->defer([$wg : Go::WaitGroup] method : void () {
+            $wg->done;
+          });
+          
+          $value_ref->[0] = 7;
+        });
+        
+        $wg->wait;
+        
+        return $value_ref->[0] + 3;
+      });
+      
+      unless ($ret == 10) {
+        diag "start with inner goroutine should return 10";
+        return 0;
+      }
+    }
+    
+    # Nested Go->start calls combining return values
+    {
+      my $ret = Go->start(method : int () {
+        my $inner = Go->start(method : int () {
+          return 15;
+        });
+        
+        return $inner + 5;
+      });
+      
+      unless ($ret == 20) {
+        diag "nested start should return 20";
+        return 0;
+      }
+    }
+    
+    # Exception propagation from top-level Go->start
+    {
+      eval {
+        Go->start(method : int () {
+          die "Start error";
+        });
+      };
+      
+      unless ($@ && Fn->contains($@, "Start error")) {
+        diag "start should rethrow top-level exception";
+        return 0;
+      }
+    }
+    
+    # Exception propagation from nested Go->start
+    {
+      eval {
+        Go->start(method : int () {
+          Go->start(method : int () {
+            die "Nested start error";
+          });
+          
+          return 0;
+        });
+      };
+      
+      unless ($@ && Fn->contains($@, "Nested start error")) {
+        diag "start should rethrow nested exception";
+        return 0;
+      }
+    }
+    
+    # Undefined callback throws an exception
+    {
+      eval {
+        Go->start(undef);
+      };
+      
+      unless ($@ && Fn->contains($@, "The start callback \$start_cb must be defined.")) {
+        diag "start should die when callback is undef";
+        return 0;
+      }
+    }
+    
+    return 1;
+  }
+  
 }
