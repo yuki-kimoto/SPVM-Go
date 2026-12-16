@@ -1,5 +1,24 @@
 Revision history for SPVM::Go
 
+0.079 2026-12-16
+  [Changes]
+    - Change Go::File#opened field to ro.
+    - Change opened field to virtual ro in TestUtil::EchoServer.
+  [Bug Fix]
+    - Fix Go::Schedule#run transfer condition when current_goroutine is undefined and clear current_goroutine to undef after transfer.
+    - Fix Go::Schedule#disable_current_goroutine to return undef when the scheduler is not running.
+    - Fix Go::File::Stream wait handling and reorder initialization logic.
+    - Fix Go::Poll#close close_cb handling and add to close_wg after poll initialization.
+    - Fix TestUtil::EchoServer#close handle and file descriptor cleanup and test teardown.
+  [Internal Changes]
+    - Rename set_pipe_end_uv_stream to set_uv_stream and move it from Go::File::Stream::Pipe to Go::File::Stream.
+    - Remove unneeded no_close check in Go::File::Stream and make Go::File::Raw#close a no-op during intermediate refactoring.
+    - Set fd to -1 during initialization and simplify TestUtil::EchoServer and TestUtil::EchoClient close and DESTROY logic.
+  [Test Improvement]
+    - Add TestUtil::EchoServer and TestUtil::EchoClient and add echo server tests.
+  [Document Improvement]
+    - Update Go::File::Raw and Go::Schedule#disable_current_goroutine POD documentation.
+
 0.078 2026-12-14
   [New Features]
     - Add Go::File::Raw, Go::File::Stream, Go::File::Stream::Pipe, and Go::File::Stream::TCP classes separated from Go::File.
