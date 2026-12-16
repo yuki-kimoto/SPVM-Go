@@ -24,7 +24,7 @@ class Go::File::Raw extends Go::File {
   
   method close : void () {
     
-    # Do nothing
+    die "Cannot close Go::File::Raw object.";
   }
   
 }

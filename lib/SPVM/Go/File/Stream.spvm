@@ -221,4 +221,10 @@ class Go::File::Stream extends Go::File {
     $self->{opened} = 1;
   }
   
+  method DESTROY : void () {
+    
+    $self->close;
+    $self->{close_wg}->wait;
+  }
+  
 }

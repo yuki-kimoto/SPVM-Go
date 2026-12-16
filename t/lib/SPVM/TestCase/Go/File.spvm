@@ -100,8 +100,10 @@ class TestCase::Go::File {
       my $fd = Sys->fileno(Sys->STDOUT);
       my $file = Go::File->new_file($fd);
       
-      # Do nothing
-      $file->close;
+      eval { $file->close; }
+      unless ($@) {
+        return 0;
+      }
     }
     
     # DESTROY completes cleanly

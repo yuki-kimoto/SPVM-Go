@@ -135,8 +135,6 @@ class Go::File {
   
   method DESTROY : void () {
     
-    $self->close;
-    $self->{close_wg}->wait;
   }
   
 }
