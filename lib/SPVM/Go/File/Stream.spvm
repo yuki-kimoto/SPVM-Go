@@ -179,21 +179,19 @@ class Go::File::Stream extends Go::File {
     unless ($self->{opened}) {
       return;
     }
-    $self->{opened} = 0;
     
     if (my $uv_stream = $self->{uv_stream}) {
-      my $close_wg = $self->{close_wg};
-      $close_wg->add(1);
       
+      my $close_wg = $self->{close_wg};
       my $close_cb = [$self : , $close_wg : ] method : void ($uv_handle : UV::Handle) {
-        if ($self) {
-          $self->{uv_stream} = undef;
-        }
+        $self->{uv_stream} = undef;
         $close_wg->done;
       };
       weaken $close_cb->{self};
       
       $uv_stream->close($close_cb);
+      $self->{opened} = 0;
+      $self->{fd} = -1;
       
       if (my $read_stop_ch = $self->{read_stop_ch}) {
         $read_stop_ch->close;
@@ -205,8 +203,6 @@ class Go::File::Stream extends Go::File {
         $self->{write_stop_ch} = undef;
       }
     }
-    
-    $self->{fd} = -1;
   }
   
   method set_uv_stream : void ($uv_stream : UV::Handle::Stream) {
@@ -220,6 +216,8 @@ class Go::File::Stream extends Go::File {
     }
     
     $self->{uv_stream} = $uv_stream;
+    my $close_wg = $self->{close_wg};
+    $close_wg->add(1);
     $self->{opened} = 1;
   }
   

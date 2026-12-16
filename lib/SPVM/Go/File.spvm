@@ -69,6 +69,8 @@ class Go::File {
     my $uv_loop = Go->uv_loop;
     my $uv_tcp = UV::Handle::TCP->new;
     $uv_loop->tcp_init($uv_tcp);
+    my $close_wg = $self->{close_wg};
+    $close_wg->add(1);
     $uv_tcp->open($dup_fd);
     
     $self->{fd} = $dup_fd;
@@ -93,6 +95,8 @@ class Go::File {
     my $uv_loop = Go->uv_loop;
     my $uv_pipe = UV::Handle::Pipe->new;
     $uv_loop->pipe_init($uv_pipe, 0);
+    my $close_wg = $self->{close_wg};
+    $close_wg->add(1);
     $uv_pipe->open($dup_fd);
     
     $self->{fd} = $dup_fd;
