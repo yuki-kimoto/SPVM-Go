@@ -34,10 +34,6 @@ class Go::File::Stream extends Go::File {
       die "Go::Context \$context must be defined.";
     }
     
-    unless ($self->{opened} || $self->{no_close}) {
-      die "The file is already closed.";
-    }
-    
     if ($self->{read_stop_ch}) {
       die "The file is already being read.";
     }
@@ -95,7 +91,7 @@ class Go::File::Stream extends Go::File {
     
     my $nread = $nread_ref->[0];
     
-    unless ($self->{opened} || $self->{no_close}) {
+    unless ($self->{opened}) {
       die "The file is closed.";
     }
     elsif ($context->err > 0) {
@@ -114,7 +110,7 @@ class Go::File::Stream extends Go::File {
       die "Go::Context \$context must be defined.";
     }
     
-    unless ($self->{opened} || $self->{no_close}) {
+    unless ($self->{opened}) {
       die "The file is already closed.";
     }
     
@@ -165,7 +161,7 @@ class Go::File::Stream extends Go::File {
     
     my $status = $status_ref->[0];
     
-    unless ($self->{opened} || $self->{no_close}) {
+    unless ($self->{opened}) {
       die "The file is closed.";
     }
     elsif ($context->err > 0) {
@@ -179,10 +175,6 @@ class Go::File::Stream extends Go::File {
   }
   
   method close : void () {
-    
-    if ($self->{no_close}) {
-      die "'no_close' field is specified.";
-    }
     
     unless ($self->{opened}) {
       return;
