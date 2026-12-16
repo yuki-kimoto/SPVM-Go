@@ -15,6 +15,7 @@ class Go {
   use Go::Poll;
   use Go::File;
   use Go::Signal;
+  use Go::Callback::Start;
   
   use UV::Constant as UV_C;
   
@@ -149,6 +150,55 @@ class Go {
   static method new_duration : Go::Duration_1l ($nsec : long = 0) {
     
     return Go::Duration_1l->new($nsec);
+  }
+  
+  static method start : int ($start_cb : Go::Callback::Start) {
+    
+    my $return_value_ref = [0];
+    my $eval_error_id_ref = [0];
+    my $exception_ref = [(string)undef];
+    
+    my $schedule = Go->schedule;
+    
+    if ($schedule->started) {
+      my $wg = Go->new_wait_group(1);
+      
+      Go->go([$start_cb : , $return_value_ref : , $eval_error_id_ref : , $exception_ref : , $wg : ] method : void () {
+        # Ensure WaitGroup is decremented even if the callback dies
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
+        eval {
+          $return_value_ref->[0] = $start_cb->();
+        }
+        if ($@) {
+          $eval_error_id_ref->[0] = eval_error_id;
+          $exception_ref->[0] = $@;
+        }
+      });
+      
+      $wg->wait;
+    }
+    else {
+      Go->go([$start_cb : , $return_value_ref : , $eval_error_id_ref : , $exception_ref : ] method : void () {
+        eval {
+          $return_value_ref->[0] = $start_cb->();
+        }
+        if ($@) {
+          $eval_error_id_ref->[0] = eval_error_id;
+          $exception_ref->[0] = $@;
+        }
+      });
+      
+      $schedule->run;
+    }
+    
+    if ($exception_ref->[0]) {
+      die $eval_error_id_ref->[0], $exception_ref->[0];
+    }
+    
+    return $return_value_ref->[0];
   }
   
 }
