@@ -135,7 +135,7 @@ class Go::Schedule {
   
   private method cleanup_goroutines : void () {
     
-    $self->{enabled_goroutines} = QList->new(new Go::Goroutine[0]);
+    $self->{enabled_goroutines}->resize(0);
     
     $self->{disabled_goroutines_h} = Hash->new;
     
