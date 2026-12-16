@@ -8,6 +8,7 @@ class TestUtil::EchoServer {
   use Go::WaitGroup;
   use Go::File;
   use Fn;
+  use Hash;
   use Int;
   use Sys;
   use Sys::IO;
@@ -29,19 +30,25 @@ class TestUtil::EchoServer {
   has server_go_poll : Go::Poll;
 
   has close_wg : Go::WaitGroup;
-  
+
+  has accepted_go_files_h : Hash;
+
+  has accepted_fds_h : Hash;
+
   has opened : virtual ro int
     get {
       return $self->{server_fd} >= 0;
     }
   ;
-  
+
   # Class Methods
   static method new : TestUtil::EchoServer ($options : object[] = undef) {
 
     my $self = new TestUtil::EchoServer;
 
     $self->{close_wg} = Go->new_wait_group;
+    $self->{accepted_go_files_h} = Hash->new;
+    $self->{accepted_fds_h} = Hash->new;
     $self->{server_fd} = -1;
 
     my $max_clients = 128;
@@ -108,6 +115,16 @@ class TestUtil::EchoServer {
     my $server_fd = $self->{server_fd};
     $self->{server_fd} = -1;
 
+    # Close accepted Go::File objects and fds before server_go_poll
+    my $accepted_go_files_h = $self->{accepted_go_files_h};
+    my $accepted_fds_h = $self->{accepted_fds_h};
+    for my $key (@{$accepted_go_files_h->keys}) {
+      my $go_file = $accepted_go_files_h->delete($key)->(Go::File);
+      $go_file->close;
+      my $fd = $accepted_fds_h->delete($key)->(int);
+      Sys::IO->close($fd);
+    }
+
     $self->{server_go_poll}->close;
 
     if ($server_fd >= 0) {
@@ -116,11 +133,11 @@ class TestUtil::EchoServer {
   }
 
   method DESTROY : void () {
-    
+
     $self->close;
-    
+
     my $wg = $self->{close_wg};
-    
+
     $wg->wait;
   }
 
@@ -154,13 +171,15 @@ class TestUtil::EchoServer {
     my $close_wg = $self->{close_wg};
     my $max_clients = $self->{max_clients};
     my $inactivity_timeout = $self->{inactivity_timeout};
+    my $accepted_go_files_h = $self->{accepted_go_files_h};
+    my $accepted_fds_h = $self->{accepted_fds_h};
 
     # Semaphore channel to cap concurrent clients
     my $max_clients_ch = Go->make($max_clients);
 
     # Track accept goroutine with close_wg
     $close_wg->add(1);
-    Go->go([$self : TestUtil::EchoServer, $close_wg : Go::WaitGroup, $max_clients_ch : Go::Channel, $inactivity_timeout : double] method : void () {
+    Go->go([$self : TestUtil::EchoServer, $close_wg : Go::WaitGroup, $max_clients_ch : Go::Channel, $inactivity_timeout : double, $accepted_go_files_h : Hash, $accepted_fds_h : Hash] method : void () {
       Fn->defer([$close_wg : ] method : void () {
         $close_wg->done;
       });
@@ -176,12 +195,24 @@ class TestUtil::EchoServer {
 
           # Track client goroutine with close_wg
           $close_wg->add(1);
-          Go->go([$accepted_fd : int, $close_wg : Go::WaitGroup, $max_clients_ch : Go::Channel, $inactivity_timeout : double] method : void () {
+          Go->go([$accepted_fd : int, $close_wg : Go::WaitGroup, $max_clients_ch : Go::Channel, $inactivity_timeout : double, $accepted_go_files_h : Hash, $accepted_fds_h : Hash] method : void () {
             my $accepted_go_file = Go::File->new_tcp($accepted_fd);
+            my $go_file_address = Fn->to_address($accepted_go_file);
 
-            Fn->defer([$accepted_go_file : Go::File, $accepted_fd : int, $close_wg : Go::WaitGroup, $max_clients_ch : Go::Channel] method : void () {
-              eval { $accepted_go_file->close; };
-              eval { Sys::IO->close($accepted_fd); };
+            # Register handles for server close cleanup
+            $accepted_go_files_h->set($go_file_address, $accepted_go_file);
+            $accepted_fds_h->set($go_file_address, Int->new($accepted_fd));
+
+            Fn->defer([$accepted_go_file : Go::File, $accepted_fd : int, $go_file_address : string, $close_wg : Go::WaitGroup, $max_clients_ch : Go::Channel, $accepted_go_files_h : Hash, $accepted_fds_h : Hash] method : void () {
+              # Close and remove remaining handles
+              if ($accepted_go_files_h->{$go_file_address}) {
+                $accepted_go_files_h->delete($go_file_address);
+                $accepted_go_file->close;
+              }
+              if ($accepted_fds_h->{$go_file_address}) {
+                $accepted_fds_h->delete($go_file_address);
+                Sys::IO->close($accepted_fd);
+              }
               $max_clients_ch->read;
               $close_wg->done;
             });
@@ -223,8 +254,8 @@ class TestUtil::EchoServer {
               }
             }
           });
-        }
-        
+        };
+
         unless ($self->opened) {
           last;
         }
