@@ -53,12 +53,11 @@ class Go::Poll {
     
     my $uv_poll = UV::Handle::Poll->new;
     $uv_loop->poll_init($uv_poll, $fd);
+    $close_wg->add(1);
     
     $self->{fd} = $fd;
     $self->{uv_poll} = $uv_poll;
     $self->{opened} = 1;
-    
-    $close_wg->add(1);
     
     return $self;
   }
