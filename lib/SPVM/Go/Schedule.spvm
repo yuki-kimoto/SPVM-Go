@@ -116,13 +116,13 @@ class Go::Schedule {
         $self->cleanup_goroutines;
       });
       
-      $self->init_goroutines;
+      $self->prepare_start;
       
       $uv_loop->run(UV_C->UV_RUN_DEFAULT);
     }
   }
   
-  private method init_goroutines : void () {
+  private method prepare_start : void () {
     
     $self->{disabled_goroutines_h} = Hash->new;
     
