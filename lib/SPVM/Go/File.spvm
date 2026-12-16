@@ -111,21 +111,22 @@ class Go::File {
     my $self = new Go::File::Stream::Pipe;
     $self->init;
     
-    $self->{fd} = -1;
-    
     return $self;
   }
   
   protected method init : void () {
+    
+    $self->{fd} = -1;
+    
     $self->{close_wg} = Go->new_wait_group;
   }
   
   method read : int ($context : Go::Context, $string : mutable string, $length : int = -1, $offset : int = 0) {
-    die "Not Implemented";
+    die "Go::File#read not implemented";
   }
   
   method write : int ($context : Go::Context, $string : string, $length : int = -1, $offset : int = 0) {
-    die "Not Implemented";
+    die "Go::File#write not implemented";
   }
   
   method close : void () {
