@@ -132,27 +132,24 @@ class Go::Poll {
     unless ($self->{opened}) {
       return;
     }
+    
+    my $close_wg = $self->{close_wg};
+    
+    my $close_cb = [$self : , $close_wg : ] method : void ($uv_handle : UV::Handle) {
+      $self->{uv_poll} = undef;
+      $close_wg->done;
+    };
+    weaken $close_cb->{self};
+    
+    my $uv_poll = $self->{uv_poll};
+    $uv_poll->close($close_cb);
     $self->{opened} = 0;
-    
-    if (my $uv_poll = $self->{uv_poll}) {
-      my $close_wg = $self->{close_wg};
-      
-      my $close_cb = [$close_wg : ] method : void ($uv_handle : UV::Handle) {
-        $close_wg->done;
-      };
-      
-      $uv_poll->close($close_cb);
-      
-      if (my $stop_ch = $self->{stop_ch}) {
-        $stop_ch->close;
-        $self->{stop_ch} = undef;
-      }
-    }
-    else {
-      $self->{close_wg}->done;
-    }
-    
     $self->{fd} = -1;
+    
+    if (my $stop_ch = $self->{stop_ch}) {
+      $stop_ch->close;
+      $self->{stop_ch} = undef;
+    }
   }
   
   method DESTROY : void () {

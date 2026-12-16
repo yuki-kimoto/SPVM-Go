@@ -23,6 +23,7 @@ class Go::File::Raw extends Go::File {
   }
   
   method close : void () {
+    
     # Do nothing
   }
   
