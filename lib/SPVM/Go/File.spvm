@@ -35,7 +35,7 @@ class Go::File {
   # Fields
   has fd : ro int;
   
-  has opened : byte;
+  has opened : ro byte;
   
   has close_wg : Go::WaitGroup;
   
