@@ -9,9 +9,7 @@ class TestCase::Go::Timer {
   
   static method sleep : int () {
     
-    my $ok_ref = [0];
-    
-    Go->start([$ok_ref : ] method : int () {
+    my $success = Go->start(method : int () {
       my $success_ref = [0];
       
       # Sleep with duration
@@ -76,19 +74,15 @@ class TestCase::Go::Timer {
         return 0;
       }
       
-      $ok_ref->[0] = 1;
-      
-      return 0;
+      return 1;
     });
     
-    return $ok_ref->[0];
+    return $success;
   }
   
   static method sleep_sec : int () {
     
-    my $ok_ref = [0];
-    
-    Go->start([$ok_ref : ] method : int () {
+    my $success = Go->start(method : int () {
       my $start = Go::Time->now;
       Go::Timer->sleep_sec(0.05);
       my $elapsed_nsec = Go::Time->now->sub($start)->{nsec};
@@ -98,19 +92,15 @@ class TestCase::Go::Timer {
         return 0;
       }
       
-      $ok_ref->[0] = 1;
-      
-      return 0;
+      return 1;
     });
     
-    return $ok_ref->[0];
+    return $success;
   }
   
   static method new_timer : int () {
     
-    my $ok_ref = [0];
-    
-    Go->start([$ok_ref : ] method : int () {
+    my $success = Go->start(method : int () {
       my $start = Go::Time->now;
       my $duration = Go::Duration_1l->new_from_sec(0.05);
       my $timer = Go::Timer->new_timer($duration);
@@ -126,19 +116,16 @@ class TestCase::Go::Timer {
       }
       
       $timer->close;
-      $ok_ref->[0] = 1;
       
-      return 0;
+      return 1;
     });
     
-    return $ok_ref->[0];
+    return $success;
   }
   
   static method new_timer_sec : int () {
     
-    my $ok_ref = [0];
-    
-    Go->start([$ok_ref : ] method : int () {
+    my $success = Go->start(method : int () {
       my $start = Go::Time->now;
       my $timer = Go::Timer->new_timer_sec(0.05);
       
@@ -153,19 +140,16 @@ class TestCase::Go::Timer {
       }
       
       $timer->close;
-      $ok_ref->[0] = 1;
       
-      return 0;
+      return 1;
     });
     
-    return $ok_ref->[0];
+    return $success;
   }
   
   static method reset : int () {
     
-    my $ok_ref = [0];
-    
-    Go->start([$ok_ref : ] method : int () {
+    my $success = Go->start(method : int () {
       my $success_ref = [0];
       
       # reset with duration keeps same channel c
@@ -250,19 +234,15 @@ class TestCase::Go::Timer {
         return 0;
       }
       
-      $ok_ref->[0] = 1;
-      
-      return 0;
+      return 1;
     });
     
-    return $ok_ref->[0];
+    return $success;
   }
   
   static method reset_sec : int () {
     
-    my $ok_ref = [0];
-    
-    Go->start([$ok_ref : ] method : int () {
+    my $success = Go->start(method : int () {
       # reset_sec keeps same channel c
       {
         my $timer = Go::Timer->new_timer_sec(10);
@@ -297,19 +277,15 @@ class TestCase::Go::Timer {
         $@ = undef;
       }
       
-      $ok_ref->[0] = 1;
-      
-      return 0;
+      return 1;
     });
     
-    return $ok_ref->[0];
+    return $success;
   }
   
   static method stop : int () {
     
-    my $ok_ref = [0];
-    
-    Go->start([$ok_ref : ] method : int () {
+    my $success = Go->start(method : int () {
       my $success_ref = [0];
       
       # Cancel active timer returns 1, repeat stop returns 0
@@ -364,21 +340,17 @@ class TestCase::Go::Timer {
         return 0;
       }
       
-      $ok_ref->[0] = 1;
-      
-      return 0;
+      return 1;
     });
     
-    return $ok_ref->[0];
+    return $success;
   }
   
   static method close : int () {
     
-    my $ok_ref = [0];
-    
-    Go->start([$ok_ref : ] method : int () {
+    my $success = Go->start(method : int () {
       # Calling close twice is safe
-      my $timer = Go->new_timer_sec(10);
+      my $timer = Go::Timer->new_timer_sec(10);
       $timer->close;
       $timer->close;
       
@@ -388,30 +360,24 @@ class TestCase::Go::Timer {
         return 0;
       }
       
-      $ok_ref->[0] = 1;
-      
-      return 0;
+      return 1;
     });
     
-    return $ok_ref->[0];
+    return $success;
   }
   
   static method destroy : int () {
     
-    my $ok_ref = [0];
-    
-    Go->start([$ok_ref : ] method : int () {
+    my $success = Go->start(method : int () {
       # Active timer out of scope triggers DESTROY safely
       {
         my $timer = Go::Timer->new_timer_sec(10);
       }
       
-      $ok_ref->[0] = 1;
-      
-      return 0;
+      return 1;
     });
     
-    return $ok_ref->[0];
+    return $success;
   }
   
 }
