@@ -42,7 +42,7 @@ Enables $goroutine, removes it from C<disabled_goroutines_h>, and pushes it to C
 
 C<method disable_current_goroutine : L<Go::Goroutine|SPVM::Go::Goroutine> ();>
 
-Disables the current goroutine and returns it. If C<current_goroutine> is not set, creates a no-op goroutine and adds it to C<enabled_goroutines> first.
+Disables the current goroutine and returns it. If C<current_goroutine> is not set, creates a no-op goroutine and adds it to C<enabled_goroutines> first. Returns C<undef> if no coroutine is currently executing.
 
 =head2 run
 
