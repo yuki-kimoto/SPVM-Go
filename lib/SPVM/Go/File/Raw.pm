@@ -48,6 +48,12 @@ Calls C<Sys-E<gt>syswrite> on the file descriptor to write bytes from C<$string>
 
 This can be a blocking operation at any time. If necessary, you need to set an appropriate buffer size and call L<Go#gosched|SPVM::Go/gosched>.
 
+=head2 close
+
+C<method close : void ();>
+
+Dies with C<"Cannot close Go::File::Raw object."> because raw file descriptors cannot be closed through this method.
+
 =head1 See Also
 
 =over 2
