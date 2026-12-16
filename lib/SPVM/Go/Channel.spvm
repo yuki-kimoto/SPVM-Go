@@ -248,7 +248,6 @@ class Go::Channel {
     
     my $disabled_current_goroutine = $schedule->disable_current_goroutine;
     
-    # Store waiting goroutine to re-enable on awake
     $wait->{goroutine} = $disabled_current_goroutine;
     
     $schedule->run;

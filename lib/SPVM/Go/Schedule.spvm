@@ -41,6 +41,8 @@ class Go::Schedule {
     
     my $main_goroutine = Go::Goroutine->new_main_goroutine;
     
+    # warn "Go::Goroutine->new_main_goroutine. \$main_goroutine=" . Fn->to_address($main_goroutine);
+    
     $self->{main_goroutine} = $main_goroutine;
     
     $self->init_goroutines;
@@ -54,6 +56,9 @@ class Go::Schedule {
     my $main_goroutine = $self->{main_goroutine};
     
     my $goroutine = Go::Goroutine->new_goroutine($task, $main_goroutine);
+    
+    # diag "Go::Goroutine->new_goroutine(\$task, \$main_goroutine); \$goroutine=" . Fn->to_address($goroutine);
+    
     $goroutine->set_caller_info($caller_info);
     
     $self->{enabled_goroutines}->push($goroutine);
@@ -71,7 +76,10 @@ class Go::Schedule {
   method disable_current_goroutine : Go::Goroutine () {
     
     my $current_goroutine = $self->{current_goroutine};
-    $current_goroutine->set_disabled(1);
+    
+    if ($current_goroutine) {
+      $current_goroutine->set_disabled(1);
+    }
     
     return $current_goroutine;
   }
@@ -89,7 +97,13 @@ class Go::Schedule {
       
       my $main_goroutine = $self->{main_goroutine};
       
+      # diag "Before Go::Schedule#run. transfer. \$current_goroutine=" . Fn->to_address($current_goroutine) . "\$main_goroutine="  . Fn->to_address($main_goroutine);
+      
+      # warn dump Go->schedule;
+      
       Go::Goroutine->transfer($current_goroutine, $main_goroutine);
+      
+      # warn "After Go::Schedule#run. transfer";
     }
     else {
       my $process_next_goroutine_cb = [$self : ] method : void ($uv_idle : UV::Handle::Idle) {
@@ -122,9 +136,7 @@ class Go::Schedule {
     
     $self->{disabled_goroutines_h} = Hash->new;
     
-    my $main_goroutine = $self->{main_goroutine};
-    
-    $self->{current_goroutine} = Go::Goroutine->new_goroutine(undef, $main_goroutine);
+    $self->{current_goroutine} = undef;
     
     $self->{started} = 0;
   }
@@ -148,7 +160,12 @@ class Go::Schedule {
           
           $self->{current_goroutine} = $goroutine;
           
+          # warn "Before Go::Schedule#process_next_goroutine. transfer";
+          
           Go::Goroutine->transfer($main_goroutine, $goroutine);
+          
+          # warn "After Go::Schedule#process_next_goroutine. transfer";
+          
         }
       }
     }
