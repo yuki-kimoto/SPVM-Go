@@ -164,6 +164,8 @@ class Go::Schedule {
           
           Go::Goroutine->transfer($main_goroutine, $goroutine);
           
+          $self->{current_goroutine} = undef;
+          
           # warn "After Go::Schedule#process_next_goroutine. transfer";
           
         }
