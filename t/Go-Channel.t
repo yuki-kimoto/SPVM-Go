@@ -10,6 +10,8 @@ my $api = SPVM::api();
 
 my $start_memory_blocks_count = $api->get_memory_blocks_count;
 
+# $api->enable_record_object;
+
 ok(SPVM::TestCase::Go::Channel->unbuffered_minimal);
 
 ok(SPVM::TestCase::Go::Channel->unbuffered);
@@ -40,5 +42,7 @@ $api->destroy_runtime_permanent_vars;
 
 my $end_memory_blocks_count = $api->get_memory_blocks_count;
 is($end_memory_blocks_count, $start_memory_blocks_count);
+
+# warn $api->dump_recorded_objects;
 
 done_testing;

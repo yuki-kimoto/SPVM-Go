@@ -43,7 +43,7 @@ class Go::Schedule {
     
     $self->{main_goroutine} = $main_goroutine;
     
-    $self->init_goroutines;
+    $self->{enabled_goroutines} = QList->new(new Go::Goroutine[0]);
     
     return $self;
   }
@@ -116,7 +116,7 @@ class Go::Schedule {
         $self->cleanup_goroutines;
       });
       
-      $self->{started} = 1;
+      $self->init_goroutines;
       
       $uv_loop->run(UV_C->UV_RUN_DEFAULT);
     }
@@ -124,20 +124,20 @@ class Go::Schedule {
   
   private method init_goroutines : void () {
     
-    $self->{enabled_goroutines} = QList->new(new Go::Goroutine[0]);
-    
     $self->{disabled_goroutines_h} = Hash->new;
     
-    $self->{current_goroutine} = undef;
+    if ($self->{current_goroutine}) {
+      die "[Unexpected Error]current_goroutine is defined when start preparation.";
+    }
     
-    $self->{started} = 0;
+    $self->{started} = 1;
   }
   
   private method cleanup_goroutines : void () {
     
     $self->{enabled_goroutines}->resize(0);
     
-    $self->{disabled_goroutines_h} = Hash->new;
+    $self->{disabled_goroutines_h} = undef;
     
     $self->{current_goroutine} = undef;
     
