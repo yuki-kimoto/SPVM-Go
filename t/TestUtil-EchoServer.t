@@ -14,15 +14,21 @@ $api->enable_record_object;
 
 ok(SPVM::TestCase::TestUtil::EchoServer->basic);
 
+ok(SPVM::TestCase::TestUtil::EchoServer->large_message);
+
+ok(SPVM::TestCase::TestUtil::EchoServer->nul_termination);
+
+ok(SPVM::TestCase::TestUtil::EchoServer->client_eof);
+
+ok(SPVM::TestCase::TestUtil::EchoServer->inactivity_timeout);
+
+ok(SPVM::TestCase::TestUtil::EchoServer->invalid_options);
+
 =pod TODO
 
-  ok(SPVM::TestCase::TestUtil::EchoServer->large_message);
-  ok(SPVM::TestCase::TestUtil::EchoServer->nul_termination);
-  ok(SPVM::TestCase::TestUtil::EchoServer->client_eof);
-  ok(SPVM::TestCase::TestUtil::EchoServer->concurrent_and_max_clients);
-  ok(SPVM::TestCase::TestUtil::EchoServer->inactivity_timeout);
-  ok(SPVM::TestCase::TestUtil::EchoServer->invalid_options);
-  ok(SPVM::TestCase::TestUtil::EchoServer->close_and_destroy);
+ok(SPVM::TestCase::TestUtil::EchoServer->close_and_destroy);
+
+ok(SPVM::TestCase::TestUtil::EchoServer->concurrent_and_max_clients);
 
 =cut
 

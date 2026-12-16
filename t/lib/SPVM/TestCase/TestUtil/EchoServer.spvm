@@ -111,8 +111,6 @@ class TestCase::TestUtil::EchoServer {
 
     $wg->wait;
     
-    warn;
-    
     if ($err->[0]) {
       die $err->[0];
     }
