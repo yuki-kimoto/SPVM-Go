@@ -12,6 +12,8 @@ constants.txt
 DEVEOPMENT.txt
 lib/SPVM/Go.pm
 lib/SPVM/Go.spvm
+lib/SPVM/Go/Callback/Start.pm
+lib/SPVM/Go/Callback/Start.spvm
 lib/SPVM/Go/Channel.pm
 lib/SPVM/Go/Channel.spvm
 lib/SPVM/Go/Channel/Info.pm

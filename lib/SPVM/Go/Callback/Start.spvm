@@ -1,0 +1,8 @@
+# Copyright (c) 2026 Yuki Kimoto
+# MIT License
+
+class Go::Callback::Start : interface_t {
+  version_from Go;
+  
+  required method : int ();
+}
