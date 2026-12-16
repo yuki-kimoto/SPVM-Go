@@ -19,262 +19,279 @@ class TestCase::Go::WaitGroup {
   
   static method add : int () {
     
-    my $result = IntList->new;
-    
-    # Increment count before spawning goroutine and wait until done
-    {
-      my $wg = Go::WaitGroup->new;
+    my $success = Go->start(method : int () {
+      my $result = IntList->new;
       
-      $wg->add(2);
-      
-      Go->go([$wg : , $result : ] method : void () {
-        Fn->defer([$wg : ] method : void () {
-          $wg->add(-1);
+      # Increment count before spawning goroutine and wait until done
+      {
+        my $wg = Go::WaitGroup->new;
+        
+        $wg->add(2);
+        
+        Go->go([$wg : , $result : ] method : void () {
+          Fn->defer([$wg : ] method : void () {
+            $wg->add(-1);
+          });
+          
+          $result->push(2);
         });
         
-        $result->push(2);
-      });
-      
-      Go->go([$wg : , $result : ] method : void () {
-        Fn->defer([$wg : ] method : void () {
-          $wg->add(-1);
+        Go->go([$wg : , $result : ] method : void () {
+          Fn->defer([$wg : ] method : void () {
+            $wg->add(-1);
+          });
+          
+          $result->push(3);
         });
         
-        $result->push(3);
-      });
+        $result->push(1);
+        
+        $wg->wait;
+        
+        $result->push(4);
+      }
       
-      $result->push(1);
-      
-      $wg->wait;
-      
-      $result->push(4);
-    }
-    
-    unless (Array->equals_int($result->to_array, [1, 2, 3, 4])) {
-      return 0;
-    }
-    
-    # Negative resulting count raises an exception (Go panics on negative WaitGroup counter)
-    {
-      my $wg = Go::WaitGroup->new;
-      
-      eval {
-        $wg->add(-1);
-      };
-      
-      unless ($@) {
+      unless (Array->equals_int($result->to_array, [1, 2, 3, 4])) {
         return 0;
       }
-    }
+      
+      # Negative resulting count raises an exception (Go panics on negative WaitGroup counter)
+      {
+        my $wg = Go::WaitGroup->new;
+        
+        eval {
+          $wg->add(-1);
+        };
+        
+        unless ($@) {
+          return 0;
+        }
+      }
+      
+      return 1;
+    });
     
-    return 1;
+    return $success;
   }
   
   static method done : int () {
     
-    my $result = IntList->new;
-    
-    # done decrements counter by 1 until reaching 0
-    {
-      my $wg = Go::WaitGroup->new;
+    my $success = Go->start(method : int () {
+      my $result = IntList->new;
       
-      $wg->add(2);
-      
-      Go->go([$wg : , $result : ] method : void () {
-        Fn->defer([$wg : ] method : void () {
-          $wg->done;
+      # done decrements counter by 1 until reaching 0
+      {
+        my $wg = Go::WaitGroup->new;
+        
+        $wg->add(2);
+        
+        Go->go([$wg : , $result : ] method : void () {
+          Fn->defer([$wg : ] method : void () {
+            $wg->done;
+          });
+          
+          $result->push(1);
         });
         
-        $result->push(1);
-      });
-      
-      Go->go([$wg : , $result : ] method : void () {
-        Fn->defer([$wg : ] method : void () {
-          $wg->done;
+        Go->go([$wg : , $result : ] method : void () {
+          Fn->defer([$wg : ] method : void () {
+            $wg->done;
+          });
+          
+          $result->push(2);
         });
         
-        $result->push(2);
-      });
+        $wg->wait;
+        
+        $result->push(3);
+      }
       
-      $wg->wait;
-      
-      $result->push(3);
-    }
-    
-    unless (Array->equals_int($result->to_array, [1, 2, 3])) {
-      return 0;
-    }
-    
-    # Calling done when count is already 0 raises an exception
-    {
-      my $wg = Go::WaitGroup->new;
-      
-      eval {
-        $wg->done;
-      };
-      
-      unless ($@) {
+      unless (Array->equals_int($result->to_array, [1, 2, 3])) {
         return 0;
       }
-    }
+      
+      # Calling done when count is already 0 raises an exception
+      {
+        my $wg = Go::WaitGroup->new;
+        
+        eval {
+          $wg->done;
+        };
+        
+        unless ($@) {
+          return 0;
+        }
+      }
+      
+      return 1;
+    });
     
-    return 1;
+    return $success;
   }
   
   static method wait : int () {
     
-    # Returns immediately when count is already 0
-    {
-      my $wg = Go::WaitGroup->new;
-      $wg->wait;
-    }
+    my $success = Go->start(method : int () {
+      # Returns immediately when count is already 0
+      {
+        my $wg = Go::WaitGroup->new;
+        $wg->wait;
+      }
+      
+      # Multiple goroutines and OS threads concurrently updating WaitGroup
+      {
+        my $results = new int[2];
+        my $wg = Go::WaitGroup->new;
+        
+        $wg->add(2);
+        
+        my $thread0 = Thread->new([$wg : , $results : ] method : void () {
+          Fn->defer([$wg : ] method : void () {
+            $wg->done;
+          });
+          
+          Sys->sleep(1);
+          
+          $results->[0] = 1;
+        });
+        
+        my $thread1 = Thread->new([$wg : , $results : ] method : void () {
+          Fn->defer([$wg : ] method : void () {
+            $wg->done;
+          });
+          
+          $results->[1] = 2;
+        });
+        
+        $wg->wait;
+        
+        $thread0->join;
+        $thread1->join;
+        
+        unless (Array->equals_int($results, [1, 2])) {
+          return 0;
+        }
+      }
+      
+      # High-concurrency goroutines and threads signaling completion via WaitGroup
+      {
+        my $results = new int[2];
+        my $wg = Go::WaitGroup->new;
+        
+        my $threads_list = List->new(new Thread[0]);
+        
+        $wg->add(400);
+        
+        for (my $i = 0; $i < 100; $i++) {
+          Go->go([$wg : , $results : ] method : void () {
+            Fn->defer([$wg : ] method : void () {
+              $wg->done;
+            });
+          });
+        }
+        
+        for (my $i = 0; $i < 100; $i++) {
+          my $thread = Thread->new([$wg : , $results : ] method : void () {
+            Fn->defer([$wg : ] method : void () {
+              $wg->done;
+            });
+          });
+          
+          $threads_list->push($thread);
+        }
+        
+        for (my $i = 0; $i < 100; $i++) {
+          Go->go([$wg : , $results : ] method : void () {
+            Fn->defer([$wg : ] method : void () {
+              $wg->done;
+            });
+          });
+        }
+        
+        for (my $i = 0; $i < 100; $i++) {
+          my $thread = Thread->new([$wg : , $results : ] method : void () {
+            Fn->defer([$wg : ] method : void () {
+              $wg->done;
+            });
+          });
+          
+          $threads_list->push($thread);
+        }
+        
+        $wg->wait;
+        
+        for (my $i = 0; $i < $threads_list->length; $i++) {
+          my $thread = (Thread)$threads_list->get($i);
+          $thread->join;
+        }
+        
+        unless (Array->equals_int($results, [0, 0])) {
+          return 0;
+        }
+      }
+      
+      return 1;
+    });
     
-    # Multiple goroutines and OS threads concurrently updating WaitGroup
-    {
-      my $results = new int[2];
-      my $wg = Go::WaitGroup->new;
-      
-      $wg->add(2);
-      
-      my $thread0 = Thread->new([$wg : , $results : ] method : void () {
-        Fn->defer([$wg : ] method : void () {
-          $wg->done;
-        });
-        
-        Sys->sleep(1);
-        
-        $results->[0] = 1;
-      });
-      
-      my $thread1 = Thread->new([$wg : , $results : ] method : void () {
-        Fn->defer([$wg : ] method : void () {
-          $wg->done;
-        });
-        
-        $results->[1] = 2;
-      });
-      
-      $wg->wait;
-      
-      $thread0->join;
-      $thread1->join;
-      
-      unless (Array->equals_int($results, [1, 2])) {
-        return 0;
-      }
-    }
-    
-    # High-concurrency goroutines and threads signaling completion via WaitGroup
-    {
-      my $results = new int[2];
-      my $wg = Go::WaitGroup->new;
-      
-      my $threads_list = List->new(new Thread[0]);
-      
-      $wg->add(400);
-      
-      for (my $i = 0; $i < 100; $i++) {
-        Go->go([$wg : , $results : ] method : void () {
-          Fn->defer([$wg : ] method : void () {
-            $wg->done;
-          });
-        });
-      }
-      
-      for (my $i = 0; $i < 100; $i++) {
-        my $thread = Thread->new([$wg : , $results : ] method : void () {
-          Fn->defer([$wg : ] method : void () {
-            $wg->done;
-          });
-        });
-        
-        $threads_list->push($thread);
-      }
-      
-      for (my $i = 0; $i < 100; $i++) {
-        Go->go([$wg : , $results : ] method : void () {
-          Fn->defer([$wg : ] method : void () {
-            $wg->done;
-          });
-        });
-      }
-      
-      for (my $i = 0; $i < 100; $i++) {
-        my $thread = Thread->new([$wg : , $results : ] method : void () {
-          Fn->defer([$wg : ] method : void () {
-            $wg->done;
-          });
-        });
-        
-        $threads_list->push($thread);
-      }
-      
-      $wg->wait;
-      
-      for (my $i = 0; $i < $threads_list->length; $i++) {
-        my $thread = (Thread)$threads_list->get($i);
-        $thread->join;
-      }
-      
-      unless (Array->equals_int($results, [0, 0])) {
-        return 0;
-      }
-    }
-    
-    return 1;
+    return $success;
   }
   
   static method reuse_wait_group : int () {
     
-    my $result = IntList->new;
-    my $wg = Go::WaitGroup->new;
-    
-    # First cycle: count reaches 0 and wait returns
-    {
-      $wg->add(2);
+    my $success = Go->start(method : int () {
+      my $result = IntList->new;
+      my $wg = Go::WaitGroup->new;
       
-      Go->go([$wg : , $result : ] method : void () {
-        Fn->defer([$wg : ] method : void () {
-          $wg->done;
+      # First cycle: count reaches 0 and wait returns
+      {
+        $wg->add(2);
+        
+        Go->go([$wg : , $result : ] method : void () {
+          Fn->defer([$wg : ] method : void () {
+            $wg->done;
+          });
+          
+          $result->push(1);
         });
         
-        $result->push(1);
-      });
-      
-      Go->go([$wg : , $result : ] method : void () {
-        Fn->defer([$wg : ] method : void () {
-          $wg->done;
+        Go->go([$wg : , $result : ] method : void () {
+          Fn->defer([$wg : ] method : void () {
+            $wg->done;
+          });
+          
+          $result->push(2);
         });
         
-        $result->push(2);
-      });
+        $wg->wait;
+        
+        $result->push(3);
+      }
       
-      $wg->wait;
-      
-      $result->push(3);
-    }
-    
-    # Second cycle: reuse the same WaitGroup after count reached 0
-    {
-      $wg->add(1);
-      
-      Go->go([$wg : , $result : ] method : void () {
-        Fn->defer([$wg : ] method : void () {
-          $wg->done;
+      # Second cycle: reuse the same WaitGroup after count reached 0
+      {
+        $wg->add(1);
+        
+        Go->go([$wg : , $result : ] method : void () {
+          Fn->defer([$wg : ] method : void () {
+            $wg->done;
+          });
+          
+          $result->push(4);
         });
         
-        $result->push(4);
-      });
+        $wg->wait;
+        
+        $result->push(5);
+      }
       
-      $wg->wait;
+      unless (Array->equals_int($result->to_array, [1, 2, 3, 4, 5])) {
+        return 0;
+      }
       
-      $result->push(5);
-    }
+      return 1;
+    });
     
-    unless (Array->equals_int($result->to_array, [1, 2, 3, 4, 5])) {
-      return 0;
-    }
-    
-    return 1;
+    return $success;
   }
+  
 }
