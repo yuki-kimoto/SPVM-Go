@@ -1,5 +1,16 @@
 Revision history for SPVM::Go
 
+0.081 2026-12-17
+  [Incompatible Changes]
+    - Remove Go::Schedule#run method.
+  [Changes]
+    - Throw an exception when Go::Schedule#start is called while the scheduler is already started.
+    - Update Go#gosched to call Go::Schedule#schedule instead of Go::Schedule#run.
+    - Show diagnostic messages in Go::Schedule#disable_current_goroutine and Go::Schedule#schedule when current_goroutine is not found.
+  [Test Improvement]
+    - Remove run tests in schedule tests.
+    - Update Go::Pipe and Go tests to use Go#start.
+
 0.080 2026-12-17
   [New Features]
     - Add Go::Callback::Start interface.
