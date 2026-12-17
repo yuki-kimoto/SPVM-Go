@@ -22,6 +22,8 @@ ok(SPVM::TestCase::TestUtil::Server::Connect::Minimal->one_connect_close_server_
 
 ok(SPVM::TestCase::TestUtil::Server::Connect::Minimal->one_connect_close_client_first_close_server_second);
 
+ok(SPVM::TestCase::TestUtil::Server::Connect::Minimal->one_connect_close_server);
+
 $api->destroy_runtime_permanent_vars;
 
 my $end_memory_blocks_count = $api->get_memory_blocks_count;

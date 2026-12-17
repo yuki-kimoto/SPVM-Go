@@ -59,4 +59,17 @@ class TestCase::TestUtil::Server::Connect::Minimal {
     });
   }
 
+  static method one_connect_close_server : int () {
+    
+    return Go->start(method : int () {
+      my $server = TestUtil::Server::Connect::Minimal->new;
+      
+      my $client = TestUtil::EchoClient->new({port => $server->port});
+      
+      $server->close;
+      
+      return 1;
+    });
+  }
+  
 }
