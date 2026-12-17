@@ -81,32 +81,30 @@ class TestUtil::Server::Connect::Minimal {
   }
 
   method close : void () {
-
+    
     unless ($self->opened) {
       return;
     }
-
+    
     my $server_socket = $self->{server_socket};
     my $server_fd = $server_socket->fd;
     $server_socket->set_fd(-1);
-
+    
     my $accepted_sockets_h = $self->{accepted_sockets_h};
     for my $key (@{$accepted_sockets_h->keys}) {
       my $socket = $accepted_sockets_h->delete($key)->(TestUtil::Socket);
-      my $go_file = $socket->go_file;
       my $fd = $socket->fd;
-      $go_file->close;
       Sys::IO->close($fd);
     }
-
+    
     my $server_go_poll = $server_socket->go_poll;
     $server_go_poll->close;
     Sys::IO->close($server_fd);
     $self->{server_socket} = undef;
   }
-
+  
   method DESTROY : void () {
-
+    
     $self->close;
 
     my $wg = $self->{close_wg};
@@ -162,6 +160,11 @@ class TestUtil::Server::Connect::Minimal {
           if ($@) {
             next;
           }
+
+          # Store accepted socket for cleanup on close
+          my $accepted_socket = TestUtil::Socket->new;
+          $accepted_socket->set_fd($accepted_fd);
+          $self->{accepted_sockets_h}->set("$accepted_fd", $accepted_socket);
         }
       }
     });
