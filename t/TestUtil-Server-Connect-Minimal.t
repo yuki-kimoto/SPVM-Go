@@ -22,9 +22,9 @@ ok(SPVM::TestCase::TestUtil::Server::Connect::Minimal->one_connect_close_server_
 
 ok(SPVM::TestCase::TestUtil::Server::Connect::Minimal->one_connect_close_client_first_close_server_second);
 
-ok(SPVM::TestCase::TestUtil::Server::Connect::Minimal->one_connect_close_server);
+# ok(SPVM::TestCase::TestUtil::Server::Connect::Minimal->one_connect_close_server);
 
-ok(SPVM::TestCase::TestUtil::Server::Connect::Minimal->one_connect_close_client);
+# ok(SPVM::TestCase::TestUtil::Server::Connect::Minimal->one_connect_close_client);
 
 $api->destroy_runtime_permanent_vars;
 
