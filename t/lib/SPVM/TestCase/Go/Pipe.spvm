@@ -10,284 +10,284 @@ class TestCase::Go::Pipe {
   
   static method basic : int () {
     
+    my $read_fh = -1;
+    my $write_fh = -1;
+    my $non_blocking = 1;
+    
+    Sys->pipepair(\$read_fh, \$write_fh, $non_blocking);
+    
+    # basic write/read
     {
-      my $read_fh = -1;
-      my $write_fh = -1;
-      my $non_blocking = 1;
-      
-      Sys->pipepair(\$read_fh, \$write_fh, $non_blocking);
-      
-      # basic write/read
-      {
-        my $ok_ref = [0];
-        my $wg = Go->new_wait_group(1);
-        
-        Go->go([$read_fh : , $write_fh : , $ok_ref : , $wg : ] method : void () {
-          Fn->defer([$wg : ] method : void () {
-            $wg->done;
+      my $success = Go->start([$read_fh : , $write_fh : ] method : int () {
+        my $write_length_ref = [-1];
+        my $writer_wg = Go->new_wait_group(1);
+        Go->go([$write_fh : , $write_length_ref : , $writer_wg : ] method : void () {
+          Fn->defer([$writer_wg : ] method : void () {
+            $writer_wg->done;
           });
           
-          my $write_length_ref = [-1];
-          my $writer_wg = Go->new_wait_group(1);
-          Go->go([$write_fh : , $write_length_ref : , $writer_wg : ] method : void () {
-            Fn->defer([$writer_wg : ] method : void () {
-              $writer_wg->done;
-            });
-            
-            my $write_buffer = "abc";
-            my $write_buffer_length = length $write_buffer;
-            $write_length_ref->[0] = Go::File->new_pipe_end($write_fh)->write(Go->bg, $write_buffer, $write_buffer_length);
-          });
-          $writer_wg->wait;
-          
-          my $read_buffer = new_string_len 3;
-          my $read_buffer_length = length $read_buffer;
-          my $read_length = Go->new_pipe_end($read_fh)->read(Go->bg, $read_buffer, $read_buffer_length);
-          
-          if ($write_length_ref->[0] == 3 && $read_buffer eq "abc" && $read_length == 3) {
-            $ok_ref->[0] = 1;
-          }
+          my $write_buffer = "abc";
+          my $write_buffer_length = length $write_buffer;
+          $write_length_ref->[0] = Go::File->new_pipe_end($write_fh)->write(Go->bg, $write_buffer, $write_buffer_length);
         });
+        $writer_wg->wait;
         
-        $wg->wait;
+        my $read_buffer = new_string_len 3;
+        my $read_buffer_length = length $read_buffer;
+        my $read_length = Go->new_pipe_end($read_fh)->read(Go->bg, $read_buffer, $read_buffer_length);
         
-        unless ($ok_ref->[0]) {
+        unless ($write_length_ref->[0] == 3) {
+          diag "basic: expected write_length 3, got " . $write_length_ref->[0];
           return 0;
         }
-      }
-      
-      # Optional argument default
-      {
-        my $ok_ref = [0];
-        my $wg = Go->new_wait_group(1);
         
-        Go->go([$read_fh : , $write_fh : , $ok_ref : , $wg : ] method : void () {
-          Fn->defer([$wg : ] method : void () {
-            $wg->done;
-          });
-          
-          my $write_length_ref = [-1];
-          my $writer_wg = Go->new_wait_group(1);
-          Go->go([$write_fh : , $write_length_ref : , $writer_wg : ] method : void () {
-            Fn->defer([$writer_wg : ] method : void () {
-              $writer_wg->done;
-            });
-            
-            my $write_buffer = "abc";
-            $write_length_ref->[0] = Go::File->new_pipe_end($write_fh)->write(Go->bg, $write_buffer);
-          });
-          $writer_wg->wait;
-          
-          my $read_buffer = new_string_len 3;
-          my $read_length = Go->new_pipe_end($read_fh)->read(Go->bg, $read_buffer);
-          
-          if ($write_length_ref->[0] == 3 && $read_buffer eq "abc" && $read_length == 3) {
-            $ok_ref->[0] = 1;
-          }
-        });
-        
-        $wg->wait;
-        
-        unless ($ok_ref->[0]) {
+        unless ($read_buffer eq "abc") {
+          diag "basic: expected read_buffer 'abc', got '$read_buffer'";
           return 0;
         }
-      }
-      
-      # length
-      {
-        my $ok_ref = [0];
-        my $wg = Go->new_wait_group(1);
         
-        Go->go([$read_fh : , $write_fh : , $ok_ref : , $wg : ] method : void () {
-          Fn->defer([$wg : ] method : void () {
-            $wg->done;
-          });
-          
-          my $write_length_ref = [-1];
-          my $writer_wg = Go->new_wait_group(1);
-          Go->go([$write_fh : , $write_length_ref : , $writer_wg : ] method : void () {
-            Fn->defer([$writer_wg : ] method : void () {
-              $writer_wg->done;
-            });
-            
-            my $write_buffer = "abc";
-            my $write_buffer_length = 2;
-            $write_length_ref->[0] = Go::File->new_pipe_end($write_fh)->write(Go->bg, $write_buffer, $write_buffer_length);
-          });
-          $writer_wg->wait;
-          
-          my $read_buffer = new_string_len 3;
-          my $read_buffer_length = 2;
-          my $read_length = Go->new_pipe_end($read_fh)->read(Go->bg, $read_buffer, $read_buffer_length);
-          
-          if ($write_length_ref->[0] == 2 && $read_buffer eq "ab\0" && $read_length == 2) {
-            $ok_ref->[0] = 1;
-          }
-        });
-        
-        $wg->wait;
-        
-        unless ($ok_ref->[0]) {
+        unless ($read_length == 3) {
+          diag "basic: expected read_length 3, got $read_length";
           return 0;
         }
-      }
+        
+        return 1;
+      });
       
-      # offset
-      {
-        my $status_ref = [0];
-        my $wg = Go->new_wait_group(1);
-        
-        Go->go([$read_fh : , $write_fh : , $status_ref : , $wg : ] method : void () {
-          Fn->defer([$wg : ] method : void () {
-            $wg->done;
+      unless ($success) {
+        diag "basic: write/read Go->start failed";
+        return 0;
+      }
+    }
+    
+    # Optional argument default
+    {
+      my $success = Go->start([$read_fh : , $write_fh : ] method : int () {
+        my $write_length_ref = [-1];
+        my $writer_wg = Go->new_wait_group(1);
+        Go->go([$write_fh : , $write_length_ref : , $writer_wg : ] method : void () {
+          Fn->defer([$writer_wg : ] method : void () {
+            $writer_wg->done;
           });
           
-          my $write_length_ref = [-1];
-          my $writer_wg = Go->new_wait_group(1);
-          Go->go([$write_fh : , $write_length_ref : , $writer_wg : ] method : void () {
-            Fn->defer([$writer_wg : ] method : void () {
-              $writer_wg->done;
-            });
-            
-            my $write_buffer = "abc";
-            my $write_buffer_length = 2;
-            my $write_buffer_offset = 1;
-            $write_length_ref->[0] = Go::File->new_pipe_end($write_fh)->write(Go->bg, $write_buffer, $write_buffer_length, $write_buffer_offset);
-          });
-          $writer_wg->wait;
-          
-          my $read_buffer = new_string_len 3;
-          my $read_buffer_length = 2;
-          my $read_buffer_offset = 1;
-          my $read_length = Go::File->new_pipe_end($read_fh)->read(Go->bg, $read_buffer, $read_buffer_length, $read_buffer_offset);
-          
-          unless ($write_length_ref->[0] == 2) {
-            diag $write_length_ref->[0];
-            $status_ref->[0] = 1;
-            return;
-          }
-          
-          unless ($read_buffer eq "\0bc") {
-            diag $read_buffer;
-            $status_ref->[0] = 2;
-            return;
-          }
-          
-          unless ($read_length == 2) {
-            diag $read_length;
-            $status_ref->[0] = 3;
-            return;
-          }
+          my $write_buffer = "abc";
+          $write_length_ref->[0] = Go::File->new_pipe_end($write_fh)->write(Go->bg, $write_buffer);
         });
+        $writer_wg->wait;
         
-        $wg->wait;
+        my $read_buffer = new_string_len 3;
+        my $read_length = Go->new_pipe_end($read_fh)->read(Go->bg, $read_buffer);
         
-        if ($status_ref->[0]) {
+        unless ($write_length_ref->[0] == 3) {
+          diag "basic (default args): expected write_length 3, got " . $write_length_ref->[0];
           return 0;
         }
-      }
-      
-      # 0 bytes write
-      {
-        my $ok_ref = [0];
-        my $wg = Go->new_wait_group(1);
         
-        Go->go([$read_fh : , $write_fh : , $ok_ref : , $wg : ] method : void () {
-          Fn->defer([$wg : ] method : void () {
-            $wg->done;
-          });
-          
-          my $write_length_ref = [-1];
-          my $writer_wg = Go->new_wait_group(1);
-          Go->go([$write_fh : , $write_length_ref : , $writer_wg : ] method : void () {
-            Fn->defer([$writer_wg : ] method : void () {
-              $writer_wg->done;
-            });
-            
-            my $write_buffer = "abc";
-            
-            {
-              my $write_buffer_length = 0;
-              Go::File->new_pipe_end($write_fh)->write(Go->bg, $write_buffer, 0);
-            }
-            
-            {
-              my $write_buffer_length = length $write_buffer;
-              $write_length_ref->[0] = Go::File->new_pipe_end($write_fh)->write(Go->bg, $write_buffer, $write_buffer_length);
-            }
-          });
-          $writer_wg->wait;
-          
-          my $read_buffer = new_string_len 3;
-          my $read_buffer_length = length $read_buffer;
-          my $read_length = Go->new_pipe_end($read_fh)->read(Go->bg, $read_buffer, $read_buffer_length);
-          
-          if ($write_length_ref->[0] == 3 && $read_buffer eq "abc" && $read_length == 3) {
-            $ok_ref->[0] = 1;
-          }
-        });
-        
-        $wg->wait;
-        
-        unless ($ok_ref->[0]) {
+        unless ($read_buffer eq "abc") {
+          diag "basic (default args): expected read_buffer 'abc', got '$read_buffer'";
           return 0;
         }
-      }
-      
-      # read multi-times
-      {
-        my $ok_ref = [0];
-        my $wg = Go->new_wait_group(1);
         
-        Go->go([$read_fh : , $write_fh : , $ok_ref : , $wg : ] method : void () {
-          Fn->defer([$wg : ] method : void () {
-            $wg->done;
+        unless ($read_length == 3) {
+          diag "basic (default args): expected read_length 3, got $read_length";
+          return 0;
+        }
+        
+        return 1;
+      });
+      
+      unless ($success) {
+        diag "basic: optional argument default Go->start failed";
+        return 0;
+      }
+    }
+    
+    # length
+    {
+      my $success = Go->start([$read_fh : , $write_fh : ] method : int () {
+        my $write_length_ref = [-1];
+        my $writer_wg = Go->new_wait_group(1);
+        Go->go([$write_fh : , $write_length_ref : , $writer_wg : ] method : void () {
+          Fn->defer([$writer_wg : ] method : void () {
+            $writer_wg->done;
           });
           
-          my $write_length_ref = [-1];
-          my $writer_wg = Go->new_wait_group(1);
-          Go->go([$write_fh : , $write_length_ref : , $writer_wg : ] method : void () {
-            Fn->defer([$writer_wg : ] method : void () {
-              $writer_wg->done;
-            });
-            
-            my $write_buffer = "abc";
-            $write_length_ref->[0] = Go::File->new_pipe_end($write_fh)->write(Go->bg, $write_buffer);
+          my $write_buffer = "abc";
+          my $write_buffer_length = 2;
+          $write_length_ref->[0] = Go::File->new_pipe_end($write_fh)->write(Go->bg, $write_buffer, $write_buffer_length);
+        });
+        $writer_wg->wait;
+        
+        my $read_buffer = new_string_len 3;
+        my $read_buffer_length = 2;
+        my $read_length = Go->new_pipe_end($read_fh)->read(Go->bg, $read_buffer, $read_buffer_length);
+        
+        unless ($write_length_ref->[0] == 2) {
+          diag "basic (length): expected write_length 2, got " . $write_length_ref->[0];
+          return 0;
+        }
+        
+        unless ($read_buffer eq "ab\0") {
+          diag "basic (length): expected read_buffer 'ab\\0', got '$read_buffer'";
+          return 0;
+        }
+        
+        unless ($read_length == 2) {
+          diag "basic (length): expected read_length 2, got $read_length";
+          return 0;
+        }
+        
+        return 1;
+      });
+      
+      unless ($success) {
+        diag "basic: length Go->start failed";
+        return 0;
+      }
+    }
+    
+    # offset
+    {
+      my $success = Go->start([$read_fh : , $write_fh : ] method : int () {
+        my $write_length_ref = [-1];
+        my $writer_wg = Go->new_wait_group(1);
+        Go->go([$write_fh : , $write_length_ref : , $writer_wg : ] method : void () {
+          Fn->defer([$writer_wg : ] method : void () {
+            $writer_wg->done;
           });
-          $writer_wg->wait;
           
-          my $part_ok = 1;
+          my $write_buffer = "abc";
+          my $write_buffer_length = 2;
+          my $write_buffer_offset = 1;
+          $write_length_ref->[0] = Go::File->new_pipe_end($write_fh)->write(Go->bg, $write_buffer, $write_buffer_length, $write_buffer_offset);
+        });
+        $writer_wg->wait;
+        
+        my $read_buffer = new_string_len 3;
+        my $read_buffer_length = 2;
+        my $read_buffer_offset = 1;
+        my $read_length = Go->new_pipe_end($read_fh)->read(Go->bg, $read_buffer, $read_buffer_length, $read_buffer_offset);
+        
+        unless ($write_length_ref->[0] == 2) {
+          diag "basic (offset): expected write_length 2, got " . $write_length_ref->[0];
+          return 0;
+        }
+        
+        unless ($read_buffer eq "\0bc") {
+          diag "basic (offset): expected read_buffer '\\0bc', got '$read_buffer'";
+          return 0;
+        }
+        
+        unless ($read_length == 2) {
+          diag "basic (offset): expected read_length 2, got $read_length";
+          return 0;
+        }
+        
+        return 1;
+      });
+      
+      unless ($success) {
+        diag "basic: offset Go->start failed";
+        return 0;
+      }
+    }
+    
+    # 0 bytes write
+    {
+      my $success = Go->start([$read_fh : , $write_fh : ] method : int () {
+        my $write_length_ref = [-1];
+        my $writer_wg = Go->new_wait_group(1);
+        Go->go([$write_fh : , $write_length_ref : , $writer_wg : ] method : void () {
+          Fn->defer([$writer_wg : ] method : void () {
+            $writer_wg->done;
+          });
+          
+          my $write_buffer = "abc";
           
           {
-            my $read_buffer = new_string_len 3;
-            my $read_buffer_length = 2;
-            my $read_length = Go::File->new_pipe_end($read_fh)->read(Go->bg, $read_buffer, $read_buffer_length);
-            
-            unless ($read_buffer eq "ab\0" && $read_length == 2) {
-              $part_ok = 0;
-            }
+            my $write_buffer_length = 0;
+            Go::File->new_pipe_end($write_fh)->write(Go->bg, $write_buffer, 0);
           }
           
-          if ($part_ok) {
-            my $read_buffer = new_string_len 3;
-            my $read_buffer_length = 1;
-            my $read_length = Go::File->new_pipe_end($read_fh)->read(Go->bg, $read_buffer, $read_buffer_length);
-            
-            unless ($read_buffer eq "c\0\0" && $read_length == 1) {
-              $part_ok = 0;
-            }
+          {
+            my $write_buffer_length = length $write_buffer;
+            $write_length_ref->[0] = Go::File->new_pipe_end($write_fh)->write(Go->bg, $write_buffer, $write_buffer_length);
           }
-          
-          $ok_ref->[0] = $part_ok;
         });
+        $writer_wg->wait;
         
-        $wg->wait;
+        my $read_buffer = new_string_len 3;
+        my $read_buffer_length = length $read_buffer;
+        my $read_length = Go->new_pipe_end($read_fh)->read(Go->bg, $read_buffer, $read_buffer_length);
         
-        unless ($ok_ref->[0]) {
+        unless ($write_length_ref->[0] == 3) {
+          diag "basic (0 bytes write): expected write_length 3, got " . $write_length_ref->[0];
           return 0;
         }
-      }
+        
+        unless ($read_buffer eq "abc") {
+          diag "basic (0 bytes write): expected read_buffer 'abc', got '$read_buffer'";
+          return 0;
+        }
+        
+        unless ($read_length == 3) {
+          diag "basic (0 bytes write): expected read_length 3, got $read_length";
+          return 0;
+        }
+        
+        return 1;
+      });
       
+      unless ($success) {
+        diag "basic: 0 bytes write Go->start failed";
+        return 0;
+      }
+    }
+    
+    # read multi-times
+    {
+      my $success = Go->start([$read_fh : , $write_fh : ] method : int () {
+        my $write_length_ref = [-1];
+        my $writer_wg = Go->new_wait_group(1);
+        Go->go([$write_fh : , $write_length_ref : , $writer_wg : ] method : void () {
+          Fn->defer([$writer_wg : ] method : void () {
+            $writer_wg->done;
+          });
+          
+          my $write_buffer = "abc";
+          $write_length_ref->[0] = Go::File->new_pipe_end($write_fh)->write(Go->bg, $write_buffer);
+        });
+        $writer_wg->wait;
+        
+        {
+          my $read_buffer = new_string_len 3;
+          my $read_buffer_length = 2;
+          my $read_length = Go::File->new_pipe_end($read_fh)->read(Go->bg, $read_buffer, $read_buffer_length);
+          
+          unless ($read_buffer eq "ab\0" && $read_length == 2) {
+            diag "basic (read multi-times part 1): got '$read_buffer', len $read_length";
+            return 0;
+          }
+        }
+        
+        {
+          my $read_buffer = new_string_len 3;
+          my $read_buffer_length = 1;
+          my $read_length = Go::File->new_pipe_end($read_fh)->read(Go->bg, $read_buffer, $read_buffer_length);
+          
+          unless ($read_buffer eq "c\0\0" && $read_length == 1) {
+            diag "basic (read multi-times part 2): got '$read_buffer', len $read_length";
+            return 0;
+          }
+        }
+        
+        return 1;
+      });
+      
+      unless ($success) {
+        diag "basic: read multi-times Go->start failed";
+        return 0;
+      }
     }
     
     return 1;
@@ -295,56 +295,50 @@ class TestCase::Go::Pipe {
   
   static method timeout : int () {
     
-    {
-      my $read_fh = -1;
-      my $write_fh = -1;
-      my $non_blocking = 1;
-      
-      Sys->pipepair(\$read_fh, \$write_fh, $non_blocking);
-      
-      {
-        my $wg = Go->new_wait_group(1);
+    my $read_fh = -1;
+    my $write_fh = -1;
+    my $non_blocking = 1;
+    
+    Sys->pipepair(\$read_fh, \$write_fh, $non_blocking);
+    
+    my $success = Go->start([$read_fh : , $write_fh : ] method : int () {
+      my $write_length_ref = [-1];
+      my $writer_wg = Go->new_wait_group(1);
+      Go->go([$write_fh : , $write_length_ref : , $writer_wg : ] method : void () {
+        Fn->defer([$writer_wg : ] method : void () {
+          $writer_wg->done;
+        });
         
-        Go->go([$read_fh : , $write_fh : , $wg : ] method : void () {
-          Fn->defer([$wg : ] method : void () {
-            $wg->done;
-          });
-          
-          my $write_length_ref = [-1];
-          my $writer_wg = Go->new_wait_group(1);
-          Go->go([$write_fh : , $write_length_ref : , $writer_wg : ] method : void () {
-            Fn->defer([$writer_wg : ] method : void () {
-              $writer_wg->done;
-            });
-            
-            my $write_buffer = "abc";
-            my $write_buffer_length = 0;
-            my $write_buffer_offset = 0;
-            my $timeout_sec = 0;
-            $write_length_ref->[0] = Go::File->new_pipe_end($write_fh)->write(Go->bg->with_timeout_sec($timeout_sec)->context, $write_buffer, $write_buffer_length, $write_buffer_offset);
-          });
-          $writer_wg->wait;
+        my $write_buffer = "abc";
+        my $write_buffer_length = 0;
+        my $write_buffer_offset = 0;
+        my $timeout_sec = 0;
+        $write_length_ref->[0] = Go::File->new_pipe_end($write_fh)->write(Go->bg->with_timeout_sec($timeout_sec)->context, $write_buffer, $write_buffer_length, $write_buffer_offset);
+      });
+      $writer_wg->wait;
 
 =pod TODO
 
-          my $read_buffer = new_string_len 3;
-          my $read_buffer_length = length $read_buffer;
-          my $read_buffer_offset = 0;
-          my $timeout_sec = 0.5;
-          
-          eval { Go::File->new_pipe_end($read_fh)->read(Go->bg->with_timeout_sec($timeout_sec)->context, $read_buffer, $read_buffer_length, $read_buffer_offset); }
-          
-          unless ($@ isa Go::Context::Error) {
-            return;
-          }
+      my $read_buffer = new_string_len 3;
+      my $read_buffer_length = length $read_buffer;
+      my $read_buffer_offset = 0;
+      my $timeout_sec = 0.5;
+      
+      eval { Go::File->new_pipe_end($read_fh)->read(Go->bg->with_timeout_sec($timeout_sec)->context, $read_buffer, $read_buffer_length, $read_buffer_offset); }
+      
+      unless ($@ isa Go::Context::Error) {
+        diag "timeout: expected Go::Context::Error";
+        return 0;
+      }
 
 =cut
 
-        });
-        
-        $wg->wait;
-      }
-      
+      return 1;
+    });
+    
+    unless ($success) {
+      diag "timeout: Go->start failed";
+      return 0;
     }
     
     return 1;
@@ -352,60 +346,61 @@ class TestCase::Go::Pipe {
   
   static method basic_tcp : int () {
     
-    {
-      my $fd1 = -1;
-      my $fd2 = -1;
-      
-      Sys::Socket::Util->inet_socketpair(\$fd1, \$fd2, SOCKET_C->AF_INET, SOCKET_C->SOCK_STREAM, 0);
-      Sys::Socket::Util->set_blocking($fd1, 0);
-      Sys::Socket::Util->set_blocking($fd2, 0);
-      
-      # Wrap TCP sockets in Go::File
-      my $file1 = Go::File->new_tcp($fd1);
-      my $file2 = Go::File->new_tcp($fd2);
-      
-      {
-        my $ok_ref = [0];
-        my $wg = Go->new_wait_group(1);
-        
-        Go->go([$file1 : , $file2 : , $ok_ref : , $wg : ] method : void () {
-          Fn->defer([$wg : ] method : void () {
-            $wg->done;
-          });
-          
-          my $write_length_ref = [-1];
-          my $writer_wg = Go->new_wait_group(1);
-          Go->go([$file1 : , $write_length_ref : , $writer_wg : ] method : void () {
-            Fn->defer([$writer_wg : ] method : void () {
-              $writer_wg->done;
-            });
-            
-            my $write_buffer = "abc";
-            my $write_buffer_length = length $write_buffer;
-            $write_length_ref->[0] = $file1->write(Go->bg, $write_buffer, $write_buffer_length);
-          });
-          $writer_wg->wait;
-          
-          my $read_buffer = new_string_len 3;
-          my $read_buffer_length = length $read_buffer;
-          my $read_length = $file2->read(Go->bg, $read_buffer, $read_buffer_length);
-          
-          if ($write_length_ref->[0] == 3 && $read_buffer eq "abc" && $read_length == 3) {
-            $ok_ref->[0] = 1;
-          }
+    my $fd1 = -1;
+    my $fd2 = -1;
+    
+    Sys::Socket::Util->inet_socketpair(\$fd1, \$fd2, SOCKET_C->AF_INET, SOCKET_C->SOCK_STREAM, 0);
+    Sys::Socket::Util->set_blocking($fd1, 0);
+    Sys::Socket::Util->set_blocking($fd2, 0);
+    
+    # Wrap TCP sockets in Go::File
+    my $file1 = Go::File->new_tcp($fd1);
+    my $file2 = Go::File->new_tcp($fd2);
+    
+    my $success = Go->start([$file1 : , $file2 : ] method : int () {
+      my $write_length_ref = [-1];
+      my $writer_wg = Go->new_wait_group(1);
+      Go->go([$file1 : , $write_length_ref : , $writer_wg : ] method : void () {
+        Fn->defer([$writer_wg : ] method : void () {
+          $writer_wg->done;
         });
         
-        $wg->wait;
-        
-        $file1->close;
-        $file2->close;
-        Sys::Socket->close($fd1);
-        Sys::Socket->close($fd2);
-        
-        unless ($ok_ref->[0]) {
-          return 0;
-        }
+        my $write_buffer = "abc";
+        my $write_buffer_length = length $write_buffer;
+        $write_length_ref->[0] = $file1->write(Go->bg, $write_buffer, $write_buffer_length);
+      });
+      $writer_wg->wait;
+      
+      my $read_buffer = new_string_len 3;
+      my $read_buffer_length = length $read_buffer;
+      my $read_length = $file2->read(Go->bg, $read_buffer, $read_buffer_length);
+      
+      unless ($write_length_ref->[0] == 3) {
+        diag "basic_tcp: expected write_length 3, got " . $write_length_ref->[0];
+        return 0;
       }
+      
+      unless ($read_buffer eq "abc") {
+        diag "basic_tcp: expected read_buffer 'abc', got '$read_buffer'";
+        return 0;
+      }
+      
+      unless ($read_length == 3) {
+        diag "basic_tcp: expected read_length 3, got $read_length";
+        return 0;
+      }
+      
+      return 1;
+    });
+    
+    $file1->close;
+    $file2->close;
+    Sys::Socket->close($fd1);
+    Sys::Socket->close($fd2);
+    
+    unless ($success) {
+      diag "basic_tcp: Go->start failed";
+      return 0;
     }
     
     return 1;
@@ -413,60 +408,56 @@ class TestCase::Go::Pipe {
   
   static method timeout_tcp : int () {
     
-    {
-      my $fd1 = -1;
-      my $fd2 = -1;
-      
-      Sys::Socket::Util->inet_socketpair(\$fd1, \$fd2, SOCKET_C->AF_INET, SOCKET_C->SOCK_STREAM, 0);
-      Sys::Socket::Util->set_blocking($fd1, 0);
-      Sys::Socket::Util->set_blocking($fd2, 0);
-      
-      # Wrap TCP sockets in Go::File
-      my $file1 = Go::File->new_tcp($fd1);
-      my $file2 = Go::File->new_tcp($fd2);
-      
-      {
-        my $wg = Go->new_wait_group(1);
-        
-        Go->go([$file1 : , $file2 : , $wg : ] method : void () {
-          Fn->defer([$wg : ] method : void () {
-            $wg->done;
-          });
-          
-          my $write_length_ref = [-1];
-          my $writer_wg = Go->new_wait_group(1);
-          Go->go([$file1 : , $write_length_ref : , $writer_wg : ] method : void () {
-            Fn->defer([$writer_wg : ] method : void () {
-              $writer_wg->done;
-            });
-            
-            my $write_buffer = "abc";
-            my $write_buffer_length = 0;
-            my $write_buffer_offset = 0;
-            my $timeout_sec = 0;
-            $write_length_ref->[0] = $file1->write(Go->bg->with_timeout_sec($timeout_sec)->context, $write_buffer, $write_buffer_length, $write_buffer_offset);
-          });
-          $writer_wg->wait;
-
-          my $read_buffer = new_string_len 3;
-          my $read_buffer_length = length $read_buffer;
-          my $read_buffer_offset = 0;
-          my $timeout_sec = 0.5;
-          
-          eval { $file2->read(Go->bg->with_timeout_sec($timeout_sec)->context, $read_buffer, $read_buffer_length, $read_buffer_offset); }
-          
-          unless ($@ isa Go::Context::Error) {
-            return;
-          }
+    my $fd1 = -1;
+    my $fd2 = -1;
+    
+    Sys::Socket::Util->inet_socketpair(\$fd1, \$fd2, SOCKET_C->AF_INET, SOCKET_C->SOCK_STREAM, 0);
+    Sys::Socket::Util->set_blocking($fd1, 0);
+    Sys::Socket::Util->set_blocking($fd2, 0);
+    
+    # Wrap TCP sockets in Go::File
+    my $file1 = Go::File->new_tcp($fd1);
+    my $file2 = Go::File->new_tcp($fd2);
+    
+    my $success = Go->start([$file1 : , $file2 : ] method : int () {
+      my $write_length_ref = [-1];
+      my $writer_wg = Go->new_wait_group(1);
+      Go->go([$file1 : , $write_length_ref : , $writer_wg : ] method : void () {
+        Fn->defer([$writer_wg : ] method : void () {
+          $writer_wg->done;
         });
         
-        $wg->wait;
-      }
+        my $write_buffer = "abc";
+        my $write_buffer_length = 0;
+        my $write_buffer_offset = 0;
+        my $timeout_sec = 0;
+        $write_length_ref->[0] = $file1->write(Go->bg->with_timeout_sec($timeout_sec)->context, $write_buffer, $write_buffer_length, $write_buffer_offset);
+      });
+      $writer_wg->wait;
 
-      $file1->close;
-      $file2->close;
-      Sys::Socket->close($fd1);
-      Sys::Socket->close($fd2);
+      my $read_buffer = new_string_len 3;
+      my $read_buffer_length = length $read_buffer;
+      my $read_buffer_offset = 0;
+      my $timeout_sec = 0.5;
+      
+      eval { $file2->read(Go->bg->with_timeout_sec($timeout_sec)->context, $read_buffer, $read_buffer_length, $read_buffer_offset); }
+      
+      unless ($@ isa Go::Context::Error) {
+        diag "timeout_tcp: expected Go::Context::Error";
+        return 0;
+      }
+      
+      return 1;
+    });
+    
+    $file1->close;
+    $file2->close;
+    Sys::Socket->close($fd1);
+    Sys::Socket->close($fd2);
+    
+    unless ($success) {
+      diag "timeout_tcp: Go->start failed";
+      return 0;
     }
     
     return 1;
