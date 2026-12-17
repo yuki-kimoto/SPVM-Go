@@ -49,7 +49,7 @@ class Go {
     
     my $schedule = Go->schedule;
     
-    $schedule->run;
+    $schedule->schedule;
   }
   
   static method make : Go::Channel ($capacity : int = 0) {
@@ -195,7 +195,7 @@ class Go {
         }
       });
       
-      $schedule->run;
+      $schedule->start;
     }
     
     if ($exception_ref->[0]) {

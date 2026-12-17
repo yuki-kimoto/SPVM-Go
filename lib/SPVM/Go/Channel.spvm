@@ -250,7 +250,7 @@ class Go::Channel {
     
     $wait->{goroutine} = $disabled_current_goroutine;
     
-    $schedule->run;
+    $schedule->schedule;
   }
   
   private method awake : void ($wait : Go::Channel::Wait, $ok : int) {

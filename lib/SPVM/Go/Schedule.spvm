@@ -83,16 +83,6 @@ class Go::Schedule {
     return $current_goroutine;
   }
   
-  method run : void () {
-    
-    if ($self->{started}) {
-      $self->schedule;
-    }
-    else {
-      $self->start;
-    }
-  }
-  
   method schedule : void () {
     
     my $called_from_main_thread = Thread::ID->eq(Thread::ThisThread->get_id, $self->{thread_id});

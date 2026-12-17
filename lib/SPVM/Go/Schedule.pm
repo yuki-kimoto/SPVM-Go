@@ -14,7 +14,7 @@ Go::Schedule class in L<SPVM> is a goroutine scheduler.
 
   my $schedule = Go->schedule;
   
-  $schedule->run;
+  $schedule->start;
 
 =head1 Fields
 
@@ -49,14 +49,6 @@ Enables $goroutine, removes it from C<disabled_goroutines_h>, and pushes it to C
 C<method disable_current_goroutine : L<Go::Goroutine|SPVM::Go::Goroutine> ();>
 
 Disables the current goroutine and returns it. If C<current_goroutine> is not set, creates a no-op goroutine and adds it to C<enabled_goroutines> first. Returns C<undef> if no coroutine is currently executing.
-
-=head2 run
-
-C<method run : void ();>
-
-B<Deprecated.> This method will be removed in the future. Use L</start> (C<Go#start>) instead.
-
-Calls L</schedule> if the scheduler has already started, or calls L</start> otherwise.
 
 =head2 schedule
 

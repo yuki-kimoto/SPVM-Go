@@ -87,7 +87,7 @@ class Go::WaitGroup {
       $uv_loop->async_init($uv_async, $async_cb);
     }
     
-    $schedule->run;
+    $schedule->schedule;
   }
   
 }
