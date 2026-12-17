@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Yuki Kimoto
 # MIT License
 
-class TestUtil::EchoServer {
+class TestUtil::Server::Echo {
   use Go;
   use Go::Context;
   use Go::Poll;
@@ -42,9 +42,9 @@ class TestUtil::EchoServer {
   ;
 
   # Class Methods
-  static method new : TestUtil::EchoServer ($options : object[] = undef) {
+  static method new : TestUtil::Server::Echo ($options : object[] = undef) {
 
-    my $self = new TestUtil::EchoServer;
+    my $self = new TestUtil::Server::Echo;
 
     $self->{close_wg} = Go->new_wait_group;
     $self->{accepted_go_files_h} = Hash->new;
@@ -179,7 +179,7 @@ class TestUtil::EchoServer {
 
     # Track accept goroutine with close_wg
     $close_wg->add(1);
-    Go->go([$self : TestUtil::EchoServer, $close_wg : Go::WaitGroup, $max_clients_ch : Go::Channel, $inactivity_timeout : double, $accepted_go_files_h : Hash, $accepted_fds_h : Hash] method : void () {
+    Go->go([$self : TestUtil::Server::Echo, $close_wg : Go::WaitGroup, $max_clients_ch : Go::Channel, $inactivity_timeout : double, $accepted_go_files_h : Hash, $accepted_fds_h : Hash] method : void () {
       Fn->defer([$close_wg : ] method : void () {
         $close_wg->done;
       });

@@ -1,5 +1,5 @@
-class TestCase::TestUtil::EchoServer {
-  use TestUtil::EchoServer;
+class TestCase::TestUtil::Server::Echo {
+  use TestUtil::Server::Echo;
   use TestUtil::EchoClient;
   use Go;
   use Go::WaitGroup;
@@ -64,7 +64,7 @@ class TestCase::TestUtil::EchoServer {
       });
 
       eval {
-        my $server = TestUtil::EchoServer->new;
+        my $server = TestUtil::Server::Echo->new;
         my $port = $server->port;
         unless ($port > 0) {
           die "Invalid port.";
@@ -128,7 +128,7 @@ class TestCase::TestUtil::EchoServer {
       });
 
       eval {
-        my $server = TestUtil::EchoServer->new;
+        my $server = TestUtil::Server::Echo->new;
         my $port = $server->port;
 
         # Larger than 4096-byte buffer to test multi-read/multi-write loop
@@ -173,7 +173,7 @@ class TestCase::TestUtil::EchoServer {
       });
 
       eval {
-        my $server = TestUtil::EchoServer->new;
+        my $server = TestUtil::Server::Echo->new;
         my $port = $server->port;
 
         # Echo bytes before NUL, then close server side
@@ -235,7 +235,7 @@ class TestCase::TestUtil::EchoServer {
       });
 
       eval {
-        my $server = TestUtil::EchoServer->new;
+        my $server = TestUtil::Server::Echo->new;
         my $port = $server->port;
 
         my $client = TestUtil::EchoClient->new({port => $port});
@@ -275,7 +275,7 @@ class TestCase::TestUtil::EchoServer {
 
       eval {
         my $max_clients = 2;
-        my $server = TestUtil::EchoServer->new({max_clients => $max_clients, inactivity_timeout => 5.0});
+        my $server = TestUtil::Server::Echo->new({max_clients => $max_clients, inactivity_timeout => 5.0});
         my $port = $server->port;
 
         # Connect 2 clients and hold them open to occupy both semaphore slots
@@ -349,7 +349,7 @@ class TestCase::TestUtil::EchoServer {
       });
 
       eval {
-        my $server = TestUtil::EchoServer->new({inactivity_timeout => 0.2});
+        my $server = TestUtil::Server::Echo->new({inactivity_timeout => 0.2});
         my $port = $server->port;
 
         my $client = TestUtil::EchoClient->new({port => $port, inactivity_timeout => 2.0});
@@ -387,7 +387,7 @@ class TestCase::TestUtil::EchoServer {
 
       eval {
         my $caught_max = 0;
-        eval { TestUtil::EchoServer->new({max_clients => 0}); };
+        eval { TestUtil::Server::Echo->new({max_clients => 0}); };
         if ($@) {
           $caught_max = 1;
         }
@@ -396,7 +396,7 @@ class TestCase::TestUtil::EchoServer {
         }
 
         my $caught_neg_max = 0;
-        eval { TestUtil::EchoServer->new({max_clients => -1}); };
+        eval { TestUtil::Server::Echo->new({max_clients => -1}); };
         if ($@) {
           $caught_neg_max = 1;
         }
@@ -405,7 +405,7 @@ class TestCase::TestUtil::EchoServer {
         }
 
         my $caught_timeout = 0;
-        eval { TestUtil::EchoServer->new({inactivity_timeout => 0.0}); };
+        eval { TestUtil::Server::Echo->new({inactivity_timeout => 0.0}); };
         if ($@) {
           $caught_timeout = 1;
         }
@@ -437,7 +437,7 @@ class TestCase::TestUtil::EchoServer {
 
       eval {
         for (my $i = 0; $i < 3; $i++) {
-          my $server = TestUtil::EchoServer->new({inactivity_timeout => 2.0});
+          my $server = TestUtil::Server::Echo->new({inactivity_timeout => 2.0});
           my $client = TestUtil::EchoClient->new({port => $server->port, inactivity_timeout => 2.0});
           &write_all($client, "bye");
           my $r = &read_exact($client, 3);
