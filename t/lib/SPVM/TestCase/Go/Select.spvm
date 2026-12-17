@@ -5,14 +5,7 @@ class TestCase::Go::Select {
   
   static method minimal : int () {
     
-    my $success_ref = [0];
-    my $wg = Go->new_wait_group(1);
-    
-    Go->go([$success_ref : , $wg : ] method : void () {
-      Fn->defer([$wg : ] method : void () {
-        $wg->done;
-      });
-      
+    my $success = Go->start(method : int () {
       my $ch = Go->make;
       
       Go->go([$ch : ] method : void () {
@@ -31,40 +24,30 @@ class TestCase::Go::Select {
       my $ok = $result->ok;
       
       unless ($value == 1) {
-        diag;
-      }
-      else {
-        $success_ref->[0]++;
+        diag "minimal: expected value 1, got $value";
+        return 0;
       }
       
       unless ($ok == 1) {
-        diag;
+        diag "minimal: expected ok 1, got $ok";
+        return 0;
       }
-      else {
-        $success_ref->[0]++;
-      }
+      
+      return 1;
     });
     
-    $wg->wait;
-    
-    unless ($success_ref->[0] == 2) {
-      diag;
-      return 0;
+    unless ($success) {
+      diag "minimal: Go->start failed";
     }
     
-    return 1;
+    return $success;
   }
   
   static method blocking : int () {
     
-    my $success_ref = [0];
-    my $result_list = IntList->new;
-    my $wg = Go->new_wait_group(1);
-    
-    Go->go([$success_ref : , $result_list : , $wg : ] method : void () {
-      Fn->defer([$wg : ] method : void () {
-        $wg->done;
-      });
+    my $success = Go->start(method : int () {
+      my $result_list = IntList->new;
+      my $wg = Go->new_wait_group(1);
       
       my $ch0 = Go->make;
       
@@ -74,7 +57,10 @@ class TestCase::Go::Select {
       
       my $ch3 = Go->make;
       
-      Go->go([$ch0 : , $ch1 : , $ch2 : , $ch3 : , $result_list : ] method : void () {
+      Go->go([$ch0 : , $ch1 : , $ch2 : , $ch3 : , $result_list : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
         
         $ch0->write(4);
         
@@ -127,39 +113,32 @@ class TestCase::Go::Select {
         }
       }
       
+      $wg->wait;
+      
+      my $got = $result_list->to_array;
+      
+      Sort->sort_int_asc($got);
+      
+      unless (Array->equals_int($got, [1, 2, 3, 4])) {
+        diag "blocking: unexpected result list";
+        return 0;
+      }
+      
+      return 1;
     });
     
-    $wg->wait;
-    
-    my $got = $result_list->to_array;
-    
-    Sort->sort_int_asc($got);
-    
-    unless (Array->equals_int($got, [1, 2, 3, 4])) {
-      diag;
-    }
-    else {
-      $success_ref->[0]++;
+    unless ($success) {
+      diag "blocking: Go->start failed";
     }
     
-    unless ($success_ref->[0] == 1) {
-      diag;
-      return 0;
-    }
-    
-    return 1;
+    return $success;
   }
   
   static method non_blocking : int () {
     
-    my $success_ref = [0];
-    my $result_list = IntList->new;
-    my $wg = Go->new_wait_group(1);
-    
-    Go->go([$success_ref : , $result_list : , $wg : ] method : void () {
-      Fn->defer([$wg : ] method : void () {
-        $wg->done;
-      });
+    my $success = Go->start(method : int () {
+      my $result_list = IntList->new;
+      my $wg = Go->new_wait_group(1);
       
       my $ch0 = Go->make;
       
@@ -169,7 +148,10 @@ class TestCase::Go::Select {
       
       my $ch3 = Go->make;
       
-      Go->go([$ch0 : , $ch1 : , $ch2 : , $ch3 : , $result_list : ] method : void () {
+      Go->go([$ch0 : , $ch1 : , $ch2 : , $ch3 : , $result_list : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
         
         $ch0->write(1);
         
@@ -229,39 +211,31 @@ class TestCase::Go::Select {
         }
       }
       
+      $wg->wait;
+      
+      my $got = $result_list->to_array;
+      
+      Sort->sort_int_asc($got);
+      
+      unless (Array->equals_int($got, [1, 2, 3, 4])) {
+        diag "non_blocking: unexpected result list";
+        return 0;
+      }
+      
+      return 1;
     });
     
-    $wg->wait;
-    
-    my $got = $result_list->to_array;
-    
-    Sort->sort_int_asc($got);
-    
-    unless (Array->equals_int($got, [1, 2, 3, 4])) {
-      diag;
-    }
-    else {
-      $success_ref->[0]++;
+    unless ($success) {
+      diag "non_blocking: Go->start failed";
     }
     
-    unless ($success_ref->[0] == 1) {
-      diag;
-      return 0;
-    }
-    
-    return 1;
+    return $success;
   }
   
   static method select_closed_channel : int () {
     
-    my $success_ref = [0];
-    my $result_list = IntList->new;
-    my $wg = Go->new_wait_group(1);
-    
-    Go->go([$success_ref : , $result_list : , $wg : ] method : void () {
-      Fn->defer([$wg : ] method : void () {
-        $wg->done;
-      });
+    my $success = Go->start(method : int () {
+      my $result_list = IntList->new;
       
       my $ch0 = Go->make;
       
@@ -279,53 +253,49 @@ class TestCase::Go::Select {
       else {
         $result_list->push(0);
       }
+      
+      unless (Array->equals_int($result_list->to_array, [1])) {
+        diag "select_closed_channel: expected [1]";
+        return 0;
+      }
+      
+      return 1;
     });
     
-    $wg->wait;
-    
-    unless (Array->equals_int($result_list->to_array, [1])) {
-      diag;
-    }
-    else {
-      $success_ref->[0]++;
+    unless ($success) {
+      diag "select_closed_channel: Go->start failed";
     }
     
-    unless ($success_ref->[0] == 1) {
-      diag;
-      return 0;
-    }
-    
-    return 1;
+    return $success;
   }
   
   static method add_write : int () {
     
     # Test optional value in add_write
     {
-      my $success_ref = [0];
-      my $wg = Go->new_wait_group(1);
-      
-      Go->go([$success_ref : , $wg : ] method : void () {
-        Fn->defer([$wg : ] method : void () {
-          $wg->done;
-        });
+      my $success = Go->start(method : int () {
+        my $success_ref = [0];
+        my $wg = Go->new_wait_group(1);
         
         my $ch = Go->make;
         
-        Go->go([$ch : , $success_ref : ] method : void () {
+        Go->go([$ch : , $success_ref : , $wg : ] method : void () {
+          Fn->defer([$wg : ] method : void () {
+            $wg->done;
+          });
           
           my $ok = 0;
           my $value = $ch->read(\$ok);
           
           if ($value) {
-            diag;
+            diag "add_write: expected undef value from reader";
           }
           else {
             $success_ref->[0]++;
           }
           
           unless ($ok == 1) {
-            diag;
+            diag "add_write: expected ok 1 from reader, got $ok";
           }
           else {
             $success_ref->[0]++;
@@ -339,24 +309,31 @@ class TestCase::Go::Select {
         my $result = $select->select;
         
         unless ($result && $result->ok == 1) {
-          diag;
+          diag "add_write: expected select ok 1";
         }
         else {
           $success_ref->[0]++;
         }
         
         unless ($result->value == undef) {
-          diag;
+          diag "add_write: expected result value undef";
         }
         else {
           $success_ref->[0]++;
         }
+        
+        $wg->wait;
+        
+        unless ($success_ref->[0] == 4) {
+          diag "add_write: expected 4 checks, got " . $success_ref->[0];
+          return 0;
+        }
+        
+        return 1;
       });
       
-      $wg->wait;
-      
-      unless ($success_ref->[0] == 4) {
-        diag;
+      unless ($success) {
+        diag "add_write: Go->start failed";
         return 0;
       }
     }
@@ -368,52 +345,27 @@ class TestCase::Go::Select {
     
     # non_blocking option
     {
-      my $success_ref = [0];
-      
       my $select = Go::Select->new({non_blocking => 1});
       
       unless ($select->non_blocking == 1) {
-        diag;
-      }
-      else {
-        $success_ref->[0]++;
-      }
-      
-      unless ($success_ref->[0] == 1) {
-        diag;
+        diag "new: expected non_blocking 1 via Go::Select->new, got " . $select->non_blocking;
         return 0;
       }
     }
     
     # Go->new_select non_blocking option
     {
-      my $success_ref = [0];
-      
       my $select = Go->new_select({non_blocking => 1});
       
       unless ($select->non_blocking == 1) {
-        diag;
-      }
-      else {
-        $success_ref->[0]++;
-      }
-      
-      unless ($success_ref->[0] == 1) {
-        diag;
+        diag "new: expected non_blocking 1 via Go->new_select, got " . $select->non_blocking;
         return 0;
       }
     }
     
     # read option
     {
-      my $success_ref = [0];
-      my $wg = Go->new_wait_group(1);
-      
-      Go->go([$success_ref : , $wg : ] method : void () {
-        Fn->defer([$wg : ] method : void () {
-          $wg->done;
-        });
-        
+      my $success = Go->start(method : int () {
         my $ch0 = Go->make;
         my $ch1 = Go->make;
         
@@ -426,40 +378,38 @@ class TestCase::Go::Select {
         my $result = $select->select;
         
         unless ($result && $result->ok == 1 && (int)$result->value == 2) {
-          diag;
+          diag "new: read option failed";
+          return 0;
         }
-        else {
-          $success_ref->[0]++;
-        }
+        
+        return 1;
       });
       
-      $wg->wait;
-      
-      unless ($success_ref->[0] == 1) {
-        diag;
+      unless ($success) {
+        diag "new: read option Go->start failed";
         return 0;
       }
     }
     
     # write option
     {
-      my $success_ref = [0];
-      my $wg = Go->new_wait_group(1);
-      
-      Go->go([$success_ref : , $wg : ] method : void () {
-        Fn->defer([$wg : ] method : void () {
-          $wg->done;
-        });
+      my $success = Go->start(method : int () {
+        my $success_ref = [0];
+        my $wg = Go->new_wait_group(1);
         
         my $ch0 = Go->make;
         my $ch1 = Go->make;
         
-        Go->go([$ch1 : , $success_ref : ] method : void () {
+        Go->go([$ch1 : , $success_ref : , $wg : ] method : void () {
+          Fn->defer([$wg : ] method : void () {
+            $wg->done;
+          });
+          
           my $ok = 0;
           my $value = $ch1->read(\$ok);
           
           unless ($ok == 1 && $value == undef) {
-            diag;
+            diag "new: write option reader failed";
           }
           else {
             $success_ref->[0]++;
@@ -471,17 +421,24 @@ class TestCase::Go::Select {
         my $result = $select->select;
         
         unless ($result && $result->ok == 1 && $result->is_write == 1) {
-          diag;
+          diag "new: write option select failed";
         }
         else {
           $success_ref->[0]++;
         }
+        
+        $wg->wait;
+        
+        unless ($success_ref->[0] == 2) {
+          diag "new: write option expected 2 checks, got " . $success_ref->[0];
+          return 0;
+        }
+        
+        return 1;
       });
       
-      $wg->wait;
-      
-      unless ($success_ref->[0] == 2) {
-        diag;
+      unless ($success) {
+        diag "new: write option Go->start failed";
         return 0;
       }
     }
@@ -491,18 +448,9 @@ class TestCase::Go::Select {
   
   static method extra : int () {
     
-    my $success_ref = [0];
-    
-    # Closed channel selection returns ok=0 and matching channel
-    {
-      my $ok_val_ref = [0];
-      my $wg = Go->new_wait_group(1);
-      
-      Go->go([$ok_val_ref : , $wg : ] method : void () {
-        Fn->defer([$wg : ] method : void () {
-          $wg->done;
-        });
-        
+    my $success = Go->start(method : int () {
+      # Closed channel selection returns ok=0 and matching channel
+      {
         my $ch = Go->make;
         $ch->close;
         
@@ -510,34 +458,14 @@ class TestCase::Go::Select {
         $select->add_read($ch);
         
         my $result = $select->select;
-        if ($result && $result->ok == 0 && $result->value == undef && $result->channel == $ch && $result->is_write == 0) {
-          $ok_val_ref->[0] = 1;
+        unless ($result && $result->ok == 0 && $result->value == undef && $result->channel == $ch && $result->is_write == 0) {
+          diag "extra: closed channel select failed";
+          return 0;
         }
-        else {
-          diag;
-        }
-      });
-      
-      $wg->wait;
-      
-      if ($ok_val_ref->[0] == 1) {
-        $success_ref->[0]++;
       }
-      else {
-        diag;
-      }
-    }
-    
-    # Buffered channel read and write via select without blocking
-    {
-      my $ok_val_ref = [0];
-      my $wg = Go->new_wait_group(1);
       
-      Go->go([$ok_val_ref : , $wg : ] method : void () {
-        Fn->defer([$wg : ] method : void () {
-          $wg->done;
-        });
-        
+      # Buffered channel read and write via select without blocking
+      {
         my $ch = Go->make(2);
         
         my $sel_w = Go->new_select;
@@ -548,36 +476,16 @@ class TestCase::Go::Select {
         $sel_r->add_read($ch);
         my $res_r = $sel_r->select;
         
-        if ($res_w && $res_w->ok == 1 && $res_w->is_write == 1
+        unless ($res_w && $res_w->ok == 1 && $res_w->is_write == 1
           && $res_r && $res_r->ok == 1 && (int)$res_r->value == 77 && $res_r->is_write == 0)
         {
-          $ok_val_ref->[0] = 1;
+          diag "extra: buffered channel select read/write failed";
+          return 0;
         }
-        else {
-          diag;
-        }
-      });
-      
-      $wg->wait;
-      
-      if ($ok_val_ref->[0] == 1) {
-        $success_ref->[0]++;
       }
-      else {
-        diag;
-      }
-    }
-    
-    # Context done channel wakes blocking select on timeout
-    {
-      my $ok_val_ref = [0];
-      my $wg = Go->new_wait_group(1);
       
-      Go->go([$ok_val_ref : , $wg : ] method : void () {
-        Fn->defer([$wg : ] method : void () {
-          $wg->done;
-        });
-        
+      # Context done channel wakes blocking select on timeout
+      {
         my $ch = Go->make;
         my $ctx_res = Go::Context->background->with_timeout_sec(0.05);
         my $done_ch = $ctx_res->context->done;
@@ -587,34 +495,14 @@ class TestCase::Go::Select {
         $select->add_read($done_ch);
         
         my $result = $select->select;
-        if ($result && $result->channel == $done_ch) {
-          $ok_val_ref->[0] = 1;
+        unless ($result && $result->channel == $done_ch) {
+          diag "extra: context done channel select failed";
+          return 0;
         }
-        else {
-          diag;
-        }
-      });
-      
-      $wg->wait;
-      
-      if ($ok_val_ref->[0] == 1) {
-        $success_ref->[0]++;
       }
-      else {
-        diag;
-      }
-    }
-    
-    # Single-element read and write options in Go::Select->new
-    {
-      my $ok_val_ref = [0];
-      my $wg = Go->new_wait_group(1);
       
-      Go->go([$ok_val_ref : , $wg : ] method : void () {
-        Fn->defer([$wg : ] method : void () {
-          $wg->done;
-        });
-        
+      # Single-element read and write options in Go::Select->new
+      {
         my $ch_r = Go->make(1);
         $ch_r->write(55);
         
@@ -628,32 +516,22 @@ class TestCase::Go::Select {
         my $r_ok = 0;
         my $w_val = $ch_w->read(\$r_ok);
         
-        if ($res_r && $res_r->ok == 1 && (int)$res_r->value == 55
+        unless ($res_r && $res_r->ok == 1 && (int)$res_r->value == 55
           && $res_w && $res_w->ok == 1 && $res_w->is_write == 1
           && $r_ok == 1 && $w_val == undef)
         {
-          $ok_val_ref->[0] = 1;
+          diag "extra: single-element read/write options failed";
+          return 0;
         }
-        else {
-          diag;
-        }
-      });
-      
-      $wg->wait;
-      
-      if ($ok_val_ref->[0] == 1) {
-        $success_ref->[0]++;
       }
-      else {
-        diag;
-      }
+      
+      return 1;
+    });
+    
+    unless ($success) {
+      diag "extra: Go->start failed";
     }
     
-    unless ($success_ref->[0] == 4) {
-      diag;
-      return 0;
-    }
-    
-    return 1;
+    return $success;
   }
 }
