@@ -7,15 +7,7 @@ class TestCase::Go::Cmd {
   
   static method basic : int () {
     
-    my $success_ref = [1];
-    
-    my $wg = Go->new_wait_group(1);
-    Go->go([$wg : , $success_ref : ] method : void () {
-      
-      Fn->defer([$wg : ] method : void () {
-        $wg->done;
-      });
-      
+    my $success = Go->start(method : int () {
       my $cmd = Go->new_command(Go->bg, ["perl", "-e", "print 'Hello';"]);
       
       my $status = $cmd->run;
@@ -24,69 +16,69 @@ class TestCase::Go::Cmd {
       my $term_signal = $status & 0xff;
       
       unless ($exit_code == 0) {
-        diag "\$exit_code=$exit_code";
-        $success_ref->[0] = 0;
+        diag "basic: \$exit_code=$exit_code";
+        return 0;
       }
       
       unless ($term_signal == 0) {
-        diag "\$term_signal=$term_signal";
-        $success_ref->[0] = 0;
+        diag "basic: \$term_signal=$term_signal";
+        return 0;
       }
+      
+      return 1;
     });
     
-    $wg->wait;
+    unless ($success) {
+      diag "basic: Go->start failed";
+    }
     
-    return $success_ref->[0];
+    return $success;
   }
   
   static method context_done : int () {
-  
-    my $success_ref = [1];
-  
-    my $wg = Go->new_wait_group(1);
-    Go->go([$wg : , $success_ref : ] method : void () {
     
-      Fn->defer([$wg : ] method : void () {
-        $wg->done;
-      });
-    
+    my $success = Go->start(method : int () {
       my $_ = Go::Context->background->with_cancel;
       my $context = $_->context;
       my $cancel_cb = $_->cancel_cb;
-    
-      Go->go([$cancel_cb : ] method : void () {
+      
+      my $wg = Go->new_wait_group(1);
+      Go->go([$cancel_cb : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
         Go::Timer->sleep_sec(0.5);
         $cancel_cb->();
       });
-    
+      
       my $cmd = Go::Cmd->new_command($context, ["perl", "-e", "while(1){}"]);
-    
+      
       my $status = $cmd->run;
-    
+      
+      $wg->wait;
+      
       my $exit_code = $status >> 8;
       my $term_signal = $status & 0xff;
-    
+      
       unless ($term_signal > 0) {
-        $success_ref->[0] = 0;
+        diag "context_done: expected \$term_signal > 0, got \$term_signal=$term_signal, \$exit_code=$exit_code";
+        return 0;
       }
+      
+      return 1;
     });
-  
-    $wg->wait;
-  
-    return $success_ref->[0];
+    
+    unless ($success) {
+      diag "context_done: Go->start failed";
+    }
+    
+    return $success;
   }
   
   static method context_deadline : int () {
     
-    my $success_ref = [1];
-    
-    my $wg = Go->new_wait_group(1);
-    Go->go([$wg : , $success_ref : ] method : void () {
-      
-      Fn->defer([$wg : ] method : void () {
-        $wg->done;
-      });
-      
+    my $success = Go->start(method : int () {
       my $_ = Go::Context->background->with_timeout_sec(0.5);
       my $context = $_->context;
       
@@ -98,29 +90,26 @@ class TestCase::Go::Cmd {
       my $term_signal = $status & 0xff;
       
       unless ($term_signal > 0) {
-        $success_ref->[0] = 0;
+        diag "context_deadline: expected \$term_signal > 0, got \$term_signal=$term_signal, \$exit_code=$exit_code";
+        return 0;
       }
+      
+      return 1;
     });
     
-    $wg->wait;
+    unless ($success) {
+      diag "context_deadline: Go->start failed";
+    }
     
-    return $success_ref->[0];
+    return $success;
   }
 
   static method context_extra : int () {
     
-    my $success_ref = [1];
-    
     {
-      my $wg = Go->new_wait_group(1);
-      Go->go([$wg : , $success_ref : ] method : void () {
-        Fn->defer([$wg : ] method : void () {
-          $wg->done;
-        });
-        
+      my $success = Go->start(method : int () {
         my $_ = Go::Context->background->with_timeout_sec(10.0);
         my $context = $_->context;
-        my $cancel_cb = $_->cancel_cb;
         
         my $cmd = Go::Cmd->new_command($context, ["perl", "-v"]);
         my $status = $cmd->run;
@@ -129,23 +118,23 @@ class TestCase::Go::Cmd {
         my $term_signal = $status & 0xff;
         
         unless ($exit_code == 0 && $term_signal == 0) {
-          diag;
-          $success_ref->[0] = 0;
+          diag "context_extra (normal): \$exit_code=$exit_code, \$term_signal=$term_signal";
+          return 0;
         }
+        
+        return 1;
       });
-      $wg->wait;
+      
+      unless ($success) {
+        diag "context_extra (normal): Go->start failed";
+        return 0;
+      }
     }
 
     {
-      my $wg = Go->new_wait_group(1);
-      Go->go([$wg : , $success_ref : ] method : void () {
-        Fn->defer([$wg : ] method : void () {
-          $wg->done;
-        });
-        
+      my $success = Go->start(method : int () {
         my $_ = Go::Context->background->with_timeout_sec(0.2);
         my $context = $_->context;
-        my $cancel_cb = $_->cancel_cb;
         
         my $cmd = Go::Cmd->new_command($context, ["perl", "-e", "while(1){}"]);
         my $status = $cmd->run;
@@ -153,57 +142,63 @@ class TestCase::Go::Cmd {
         my $term_signal = $status & 0xff;
         
         unless ($term_signal > 0) {
-          diag;
-          $success_ref->[0] = 0;
+          diag "context_extra (timeout): expected \$term_signal > 0, got \$term_signal=$term_signal";
+          return 0;
         }
+        
+        return 1;
       });
-      $wg->wait;
+      
+      unless ($success) {
+        diag "context_extra (timeout): Go->start failed";
+        return 0;
+      }
     }
     
     {
-      my $wg = Go->new_wait_group(1);
-      Go->go([$wg : , $success_ref : ] method : void () {
-        Fn->defer([$wg : ] method : void () {
-          $wg->done;
-        });
-        
+      my $success = Go->start(method : int () {
         my $_ = Go::Context->background->with_timeout_sec(10.0);
         my $context = $_->context;
         my $cancel_cb = $_->cancel_cb;
         
         my $cmd = Go::Cmd->new_command($context, ["perl", "-e", "while(1){}"]);
         
-        Go->go([$cancel_cb : ] method : void () {
+        my $wg = Go->new_wait_group(1);
+        Go->go([$cancel_cb : , $wg : ] method : void () {
+          Fn->defer([$wg : ] method : void () {
+            $wg->done;
+          });
+          
           Go::Timer->sleep_sec(0.5);
           $cancel_cb->();
         });
         
         my $status = $cmd->run;
         
+        $wg->wait;
+        
         my $term_signal = $status & 0xff;
         
         unless ($term_signal > 0) {
-          diag;
-          $success_ref->[0] = 0;
+          diag "context_extra (cancel): expected \$term_signal > 0, got \$term_signal=$term_signal";
+          return 0;
         }
+        
+        return 1;
       });
-      $wg->wait;
+      
+      unless ($success) {
+        diag "context_extra (cancel): Go->start failed";
+        return 0;
+      }
     }
 
-    return $success_ref->[0];
+    return 1;
   }
 
   static method stdout : int () {
     
-    my $success_ref = [1];
-    
-    my $wg = Go->new_wait_group(1);
-    Go->go([$wg : , $success_ref : ] method : void () {
-      
-      Fn->defer([$wg : ] method : void () {
-        $wg->done;
-      });
-      
+    my $success = Go->start(method : int () {
       my $stdout = Go::File->prepare_pipe_end;
       
       my $cmd = Go::Cmd->new_command(Go->bg, ["perl", "-e", "print 'out:hello';"]);
@@ -217,32 +212,28 @@ class TestCase::Go::Cmd {
       my $len = $stdout->read(Go->bg, $buf);
       
       unless ($exit_code == 0 && $term_signal == 0) {
-        diag "\$exit_code=$exit_code, \$term_signal=$term_signal";
-        $success_ref->[0] = 0;
+        diag "stdout: \$exit_code=$exit_code, \$term_signal=$term_signal";
+        return 0;
       }
       
       unless ($len == 9 && Fn->substr($buf, 0, $len) eq "out:hello") {
-        diag "\$len=$len, \$buf=$buf";
-        $success_ref->[0] = 0;
+        diag "stdout: \$len=$len, \$buf=$buf";
+        return 0;
       }
+      
+      return 1;
     });
     
-    $wg->wait;
+    unless ($success) {
+      diag "stdout: Go->start failed";
+    }
     
-    return $success_ref->[0];
+    return $success;
   }
   
   static method stderr : int () {
     
-    my $success_ref = [1];
-    
-    my $wg = Go->new_wait_group(1);
-    Go->go([$wg : , $success_ref : ] method : void () {
-      
-      Fn->defer([$wg : ] method : void () {
-        $wg->done;
-      });
-      
+    my $success = Go->start(method : int () {
       my $stderr = Go::File->prepare_pipe_end;
       
       my $cmd = Go::Cmd->new_command(Go->bg, ["perl", "-e", "print STDERR 'err:hello';"]);
@@ -256,32 +247,28 @@ class TestCase::Go::Cmd {
       my $len = $stderr->read(Go->bg, $buf);
       
       unless ($exit_code == 0 && $term_signal == 0) {
-        diag "\$exit_code=$exit_code, \$term_signal=$term_signal";
-        $success_ref->[0] = 0;
+        diag "stderr: \$exit_code=$exit_code, \$term_signal=$term_signal";
+        return 0;
       }
       
       unless ($len == 9 && Fn->substr($buf, 0, $len) eq "err:hello") {
-        diag "\$len=$len, \$buf=$buf";
-        $success_ref->[0] = 0;
+        diag "stderr: \$len=$len, \$buf=$buf";
+        return 0;
       }
+      
+      return 1;
     });
     
-    $wg->wait;
+    unless ($success) {
+      diag "stderr: Go->start failed";
+    }
     
-    return $success_ref->[0];
+    return $success;
   }
   
   static method extra_files : int () {
     
-    my $success_ref = [1];
-    
-    my $wg = Go->new_wait_group(1);
-    Go->go([$wg : , $success_ref : ] method : void () {
-      
-      Fn->defer([$wg : ] method : void () {
-        $wg->done;
-      });
-      
+    my $success = Go->start(method : int () {
       # Extra FDs start at stdio index 3 (fd 3)
       my $extra_file = Go::File->prepare_pipe_end;
       
@@ -296,32 +283,28 @@ class TestCase::Go::Cmd {
       my $len = $extra_file->read(Go->bg, $buf);
       
       unless ($exit_code == 0 && $term_signal == 0) {
-        diag "\$exit_code=$exit_code, \$term_signal=$term_signal";
-        $success_ref->[0] = 0;
+        diag "extra_files: \$exit_code=$exit_code, \$term_signal=$term_signal";
+        return 0;
       }
       
       unless ($len == 11 && Fn->substr($buf, 0, $len) eq "extra:hello") {
-        diag "\$len=$len, \$buf=$buf";
-        $success_ref->[0] = 0;
+        diag "extra_files: \$len=$len, \$buf=$buf";
+        return 0;
       }
+      
+      return 1;
     });
     
-    $wg->wait;
+    unless ($success) {
+      diag "extra_files: Go->start failed";
+    }
     
-    return $success_ref->[0];
+    return $success;
   }
   
   static method env : int () {
     
-    my $success_ref = [1];
-    
-    my $wg = Go->new_wait_group(1);
-    Go->go([$wg : , $success_ref : ] method : void () {
-      
-      Fn->defer([$wg : ] method : void () {
-        $wg->done;
-      });
-      
+    my $success = Go->start(method : int () {
       my $stdout = Go::File->prepare_pipe_end;
       
       my $cmd = Go::Cmd->new_command(Go->bg, ["perl", "-e", "print \$ENV{'TEST_EXEC_ENV'};"]);
@@ -336,32 +319,28 @@ class TestCase::Go::Cmd {
       my $len = $stdout->read(Go->bg, $buf);
       
       unless ($exit_code == 0 && $term_signal == 0) {
-        diag "\$exit_code=$exit_code, \$term_signal=$term_signal";
-        $success_ref->[0] = 0;
+        diag "env: \$exit_code=$exit_code, \$term_signal=$term_signal";
+        return 0;
       }
       
       unless ($len == 9 && Fn->substr($buf, 0, $len) eq "hello_env") {
-        diag "\$len=$len, \$buf=$buf";
-        $success_ref->[0] = 0;
+        diag "env: \$len=$len, \$buf=$buf";
+        return 0;
       }
+      
+      return 1;
     });
     
-    $wg->wait;
+    unless ($success) {
+      diag "env: Go->start failed";
+    }
     
-    return $success_ref->[0];
+    return $success;
   }
   
   static method stdin : int () {
     
-    my $success_ref = [1];
-    
-    my $wg = Go->new_wait_group(1);
-    Go->go([$wg : , $success_ref : ] method : void () {
-      
-      Fn->defer([$wg : ] method : void () {
-        $wg->done;
-      });
-      
+    my $success = Go->start(method : int () {
       my $stdin = Go::File->prepare_pipe_end;
       my $stdout = Go->prepare_pipe_end;
       
@@ -382,32 +361,28 @@ class TestCase::Go::Cmd {
       my $len = $stdout->read(Go->bg, $buf);
       
       unless ($exit_code == 0 && $term_signal == 0) {
-        diag "\$exit_code=$exit_code, \$term_signal=$term_signal";
-        $success_ref->[0] = 0;
+        diag "stdin: \$exit_code=$exit_code, \$term_signal=$term_signal";
+        return 0;
       }
       
       unless ($len == 8 && Fn->substr($buf, 0, $len) eq "in:hello") {
-        diag "\$len=$len, \$buf=$buf";
-        $success_ref->[0] = 0;
+        diag "stdin: \$len=$len, \$buf=$buf";
+        return 0;
       }
+      
+      return 1;
     });
     
-    $wg->wait;
+    unless ($success) {
+      diag "stdin: Go->start failed";
+    }
     
-    return $success_ref->[0];
+    return $success;
   }
   
   static method pipe_extra : int () {
     
-    my $success_ref = [1];
-    
-    my $wg = Go->new_wait_group(1);
-    Go->go([$wg : , $success_ref : ] method : void () {
-      
-      Fn->defer([$wg : ] method : void () {
-        $wg->done;
-      });
-      
+    my $success = Go->start(method : int () {
       # Build payload for chunked pipe transfer
       my $expected = "";
       for (my $i = 0; $i < 10000; $i++) {
@@ -458,19 +433,23 @@ class TestCase::Go::Cmd {
       }
       
       unless ($exit_code == 0 && $term_signal == 0) {
-        diag "\$exit_code=$exit_code, \$term_signal=$term_signal";
-        $success_ref->[0] = 0;
+        diag "pipe_extra: \$exit_code=$exit_code, \$term_signal=$term_signal";
+        return 0;
       }
       
       unless ($actual eq $expected) {
-        diag "length mismatch or content mismatch: actual_len=" . (string)(length $actual) . ", expected_len=" . (string)$expected_len;
-        $success_ref->[0] = 0;
+        diag "pipe_extra: length mismatch or content mismatch: actual_len=" . (string)(length $actual) . ", expected_len=" . (string)$expected_len;
+        return 0;
       }
+      
+      return 1;
     });
     
-    $wg->wait;
+    unless ($success) {
+      diag "pipe_extra: Go->start failed";
+    }
     
-    return $success_ref->[0];
+    return $success;
   }
   
   static method new_file : int () {
@@ -483,16 +462,8 @@ class TestCase::Go::Cmd {
       my $stderr = Go->new_file(2);
     }
     
-    my $success_ref = [1];
-    
     {
-      my $wg = Go->new_wait_group(1);
-      Go->go([$wg : , $success_ref : ] method : void () {
-        
-        Fn->defer([$wg : ] method : void () {
-          $wg->done;
-        });
-        
+      my $success = Go->start(method : int () {
         # Wrap stderr fd via new_file
         my $stderr = Go::File->new_file(2);
         
@@ -504,21 +475,21 @@ class TestCase::Go::Cmd {
         my $term_signal = $status & 0xff;
         
         unless ($exit_code == 0 && $term_signal == 0) {
-          diag "\$exit_code=$exit_code, \$term_signal=$term_signal";
-          $success_ref->[0] = 0;
+          diag "new_file (Go::File->new_file): \$exit_code=$exit_code, \$term_signal=$term_signal";
+          return 0;
         }
+        
+        return 1;
       });
-      $wg->wait;
+      
+      unless ($success) {
+        diag "new_file (Go::File->new_file): Go->start failed";
+        return 0;
+      }
     }
 
     {
-      my $wg = Go->new_wait_group(1);
-      Go->go([$wg : , $success_ref : ] method : void () {
-        
-        Fn->defer([$wg : ] method : void () {
-          $wg->done;
-        });
-        
+      my $success = Go->start(method : int () {
         # Test Go::File->STDERR
         my $stderr = Go::File->STDERR;
         
@@ -530,23 +501,23 @@ class TestCase::Go::Cmd {
         my $term_signal = $status & 0xff;
         
         unless ($exit_code == 0 && $term_signal == 0) {
-          diag "\$exit_code=$exit_code, \$term_signal=$term_signal";
-          $success_ref->[0] = 0;
+          diag "new_file (STDERR): \$exit_code=$exit_code, \$term_signal=$term_signal";
+          return 0;
         }
+        
+        return 1;
       });
-      $wg->wait;
+      
+      unless ($success) {
+        diag "new_file (STDERR): Go->start failed";
+        return 0;
+      }
     }
     
 =pod TODO: These tests do not pass reliably in GitHub Actions environments.
 
     {
-      my $wg = Go->new_wait_group(1);
-      Go->go([$wg : , $success_ref : ] method : void () {
-        
-        Fn->defer([$wg : ] method : void () {
-          $wg->done;
-        });
-        
+      my $success = Go->start(method : int () {
         # Set Go::File->STDIN and exit immediately
         my $stdin = Go::File->STDIN;
         
@@ -558,21 +529,21 @@ class TestCase::Go::Cmd {
         my $term_signal = $status & 0xff;
         
         unless ($exit_code == 0 && $term_signal == 0) {
-          diag "\$exit_code=$exit_code, \$term_signal=$term_signal";
-          $success_ref->[0] = 0;
+          diag "new_file (STDIN): \$exit_code=$exit_code, \$term_signal=$term_signal";
+          return 0;
         }
+        
+        return 1;
       });
-      $wg->wait;
+      
+      unless ($success) {
+        diag "new_file (STDIN): Go->start failed";
+        return 0;
+      }
     }
 
     {
-      my $wg = Go->new_wait_group(1);
-      Go->go([$wg : , $success_ref : ] method : void () {
-        
-        Fn->defer([$wg : ] method : void () {
-          $wg->done;
-        });
-        
+      my $success = Go->start(method : int () {
         # Test Go::File->STDOUT with TAP comment prefix
         my $stdout = Go::File->STDOUT;
         
@@ -584,15 +555,21 @@ class TestCase::Go::Cmd {
         my $term_signal = $status & 0xff;
         
         unless ($exit_code == 0 && $term_signal == 0) {
-          diag "\$exit_code=$exit_code, \$term_signal=$term_signal";
-          $success_ref->[0] = 0;
+          diag "new_file (STDOUT): \$exit_code=$exit_code, \$term_signal=$term_signal";
+          return 0;
         }
+        
+        return 1;
       });
-      $wg->wait;
+      
+      unless ($success) {
+        diag "new_file (STDOUT): Go->start failed";
+        return 0;
+      }
     }
     
 =cut
 
-    return $success_ref->[0];
+    return 1;
   }
 }
