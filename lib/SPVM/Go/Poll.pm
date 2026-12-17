@@ -16,7 +16,7 @@ L<Go::Poll|SPVM::Go::Poll> class in L<SPVM> polls a file descriptor for readabil
   
   Go->start(method : int () {
     my $fd = ...; # Non-negative file descriptor
-    my $poll = Go::Poll->new({fd => $fd});
+    my $poll = Go::Poll->new_poll($fd);
     $poll->read(Go->bg);
     $poll->close;
   });
@@ -55,35 +55,17 @@ Indicates whether the poll handle is currently open (C<1> if open, C<0> otherwis
 
 =head1 Class Methods
 
-=head2 new
-
-C<static method new : L<Go::Poll|SPVM::Go::Poll> ($options : object[] = undef);>
-
-Creates a new L<Go::Poll|SPVM::Go::Poll> object with options.
-
-Options:
-
-=over 2
-
-=item * C<fd> : int
-
-The file descriptor to poll. This option is required and must be a non-negative integer.
-
-=back
-
-Exceptions:
-
-The C<fd> option must be specified. Otherwise an exception is thrown.
-
-The file descriptor C<$fd> must be a non-negative value. Otherwise an exception is thrown.
-
-The C<libuv> event loop of L<Go|SPVM::Go> must be initialized. Otherwise an exception is thrown.
-
 =head2 new_poll
 
 C<static method new_poll : L<Go::Poll|SPVM::Go::Poll> ($fd : int);>
 
-Shorthand for L</new> with C<{fd => $fd}>.
+Creates a new L<Go::Poll|SPVM::Go::Poll> object for the given file descriptor C<$fd>.
+
+Exceptions:
+
+The file descriptor C<$fd> must be a non-negative value. Otherwise an exception is thrown.
+
+The C<libuv> event loop of L<Go|SPVM::Go> must be initialized. Otherwise an exception is thrown.
 
 =head1 Instance Methods
 

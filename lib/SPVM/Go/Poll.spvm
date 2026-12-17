@@ -28,20 +28,13 @@ class Go::Poll {
   has close_wg : Go::WaitGroup;
   
   # Class Methods
-  static method new : Go::Poll ($options : object[] = undef) {
+  static method new_poll : Go::Poll ($fd : int) {
     
     my $self = new Go::Poll;
     
     my $close_wg = Go->new_wait_group;
     $self->{close_wg} = $close_wg;
     
-    my $options_h = Fn->to_hash($options);
-    
-    unless ($options_h->exists("fd")) {
-      die "The fd option must be specified.";
-    }
-    
-    my $fd = $options_h->get("fd")->(int);
     unless ($fd >= 0) {
       die "The file descriptor \$fd must be a non-negative value.";
     }
@@ -60,11 +53,6 @@ class Go::Poll {
     $self->{opened} = 1;
     
     return $self;
-  }
-  
-  static method new_poll : Go::Poll ($fd : int) {
-    
-    return &new({fd => $fd});
   }
   
   # Instance Methods
