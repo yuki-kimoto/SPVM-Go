@@ -3,6 +3,11 @@ class TestCase::TestUtil::Server::Connect::Minimal {
   use Go;
   use TestUtil::Server::Connect::Minimal;
   
+  static method basic : int () {
+    
+    return 1;
+  }
+  
   static method new_only : int () {
     
     return Go->start(method : int () {
@@ -12,5 +17,14 @@ class TestCase::TestUtil::Server::Connect::Minimal {
     });
   }
   
-  
+  static method new_and_close_only : int () {
+    
+    return Go->start(method : int () {
+      my $server = TestUtil::Server::Connect::Minimal->new;
+      
+      $server->close;
+      
+      return 1;
+    });
+  }
 }
