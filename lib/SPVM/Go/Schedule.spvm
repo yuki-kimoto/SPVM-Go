@@ -111,6 +111,10 @@ class Go::Schedule {
       die "The schedule method in the Go::Schedule class must be called from the main thread.";
     }
     
+    if ($self->{started}) {
+      die "The scheduler is already started.";
+    }
+    
     my $process_next_goroutine_cb = [$self : ] method : void ($uv_idle : UV::Handle::Idle) {
       
       $self->process_next_goroutine;
