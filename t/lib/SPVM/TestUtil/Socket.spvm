@@ -11,7 +11,13 @@ class TestUtil::Socket {
   has go_poll : rw Go::Poll;
 
   has fd : rw int;
-
+  
+  has opened : ro int 
+    get {
+      return $self->{fd} >= 0;
+    }
+  ;
+  
   # Class Methods
   static method new : TestUtil::Socket ($options : object[] = undef) {
 

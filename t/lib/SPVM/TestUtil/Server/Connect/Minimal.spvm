@@ -19,7 +19,6 @@ class TestUtil::Server::Connect::Minimal {
   use Sys::Socket::Util;
   use Sys::Socket::Sockaddr::In;
 
-  # Fields
   has port : ro int;
 
   has server_socket : TestUtil::Socket;
@@ -34,11 +33,10 @@ class TestUtil::Server::Connect::Minimal {
       unless ($server_socket) {
         return 0;
       }
-      return $server_socket->fd >= 0;
+      return $server_socket->opened;
     }
   ;
 
-  # Class Methods
   static method new : TestUtil::Server::Connect::Minimal () {
 
     my $self = new TestUtil::Server::Connect::Minimal;
@@ -46,7 +44,6 @@ class TestUtil::Server::Connect::Minimal {
     $self->{close_wg} = Go->new_wait_group;
     $self->{accepted_sockets_h} = Hash->new;
 
-    # Create non-blocking listening socket
     my $server_fd = -1;
     Sys->socket(\$server_fd, SOCKET_C->AF_INET, SOCKET_C->SOCK_STREAM, 0);
     unless ($server_fd >= 0) {
@@ -62,7 +59,6 @@ class TestUtil::Server::Connect::Minimal {
     my $addr = Sys::Socket::Util->sockaddr_in(0, $in_addr);
     Sys->bind($server_fd, $addr);
 
-    # Convert network port as unsigned 16-bit int
     my $bound_addr = (Sys::Socket::Sockaddr::In)Sys->getsockname($server_fd);
     my $port_network_byte_order = $bound_addr->sin_port;
     my $port_short_unsigned = Sys::Socket->ntohs((short)$port_network_byte_order);
@@ -84,7 +80,6 @@ class TestUtil::Server::Connect::Minimal {
     return $self;
   }
 
-  # Instance Methods
   method close : void () {
 
     unless ($self->opened) {
@@ -95,28 +90,19 @@ class TestUtil::Server::Connect::Minimal {
     my $server_fd = $server_socket->fd;
     $server_socket->set_fd(-1);
 
-    # Close accepted sockets before server go_poll
     my $accepted_sockets_h = $self->{accepted_sockets_h};
     for my $key (@{$accepted_sockets_h->keys}) {
       my $socket = $accepted_sockets_h->delete($key)->(TestUtil::Socket);
       my $go_file = $socket->go_file;
       my $fd = $socket->fd;
-      if ($go_file) {
-        $go_file->close;
-      }
-      if ($fd >= 0) {
-        Sys::IO->close($fd);
-      }
+      $go_file->close;
+      Sys::IO->close($fd);
     }
 
     my $server_go_poll = $server_socket->go_poll;
-    if ($server_go_poll) {
-      $server_go_poll->close;
-    }
-
-    if ($server_fd >= 0) {
-      Sys::IO->close($server_fd);
-    }
+    $server_go_poll->close;
+    Sys::IO->close($server_fd);
+    $self->{server_socket} = undef;
   }
 
   method DESTROY : void () {
@@ -135,17 +121,9 @@ class TestUtil::Server::Connect::Minimal {
     my $server_go_poll = $server_socket->go_poll;
 
     while (1) {
-      unless ($self->opened) {
-        return -1;
-      }
-
       my $accepted_fd = -1;
       eval { Sys->accept(\$accepted_fd, $server_fd); };
       if ($@) {
-        unless ($self->opened) {
-          return -1;
-        }
-
         my $again = Sys::Socket::Errno->is_accept_again(Sys::Socket::Errno->errno);
         if ($again) {
           $server_go_poll->read(Go->bg);
@@ -164,9 +142,8 @@ class TestUtil::Server::Connect::Minimal {
     my $close_wg = $self->{close_wg};
     my $accepted_sockets_h = $self->{accepted_sockets_h};
 
-    # Track accept goroutine with close_wg
     $close_wg->add(1);
-    Go->go([$self : , $close_wg : , $accepted_sockets_h : ] method : void () {
+    Go->go(my $cb = [$self : , $close_wg : , $accepted_sockets_h : ] method : void () {
       Fn->defer([$close_wg : ] method : void () {
         $close_wg->done;
       });
@@ -181,31 +158,11 @@ class TestUtil::Server::Connect::Minimal {
           $accepted_fd = $self->accept;
         };
         if ($@) {
-          unless ($self->opened) {
-            last;
-          }
-          die $@;
-        }
-
-        unless ($self->opened) {
-          if ($accepted_fd >= 0) {
-            Sys::IO->close($accepted_fd);
-          }
-          last;
-        }
-
-        if ($accepted_fd >= 0) {
-          Sys::Socket::Util->set_blocking($accepted_fd, 0);
-
-          my $accepted_go_file = Go::File->new_tcp($accepted_fd);
-          my $go_file_address = Fn->to_address($accepted_go_file);
-
-          my $socket = TestUtil::Socket->new;
-          $socket->set_fd($accepted_fd);
-          $socket->set_go_file($accepted_go_file);
-          $accepted_sockets_h->set($go_file_address, $socket);
+          next;
         }
       }
     });
+    weaken $cb->{self};
+    
   }
 }
