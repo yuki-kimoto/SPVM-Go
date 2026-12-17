@@ -8,13 +8,8 @@ class TestCase::Go::Signal {
   
   static method minimal : int () {
     
-    my $result = IntList->new;
-    my $wg = Go->new_wait_group(1);
-    
-    Go->go([$result : , $wg : ] method : void () {
-      Fn->defer([$wg : ] method : void () {
-        $wg->done;
-      });
+    my $success = Go->start(method : int () {
+      my $result = IntList->new;
       
       my $sig = Go->new_signal;
       
@@ -30,26 +25,21 @@ class TestCase::Go::Signal {
       my $signal = $ch->read(\$ok);
       
       $result->push($signal);
+      
+      unless (Array->equals_int($result->to_array, [SIGNAL->SIGTERM])) {
+        return 0;
+      }
+      
+      return 1;
     });
     
-    $wg->wait;
-    
-    unless (Array->equals_int($result->to_array, [SIGNAL->SIGTERM])) {
-      return 0;
-    }
-    
-    return 1;
+    return $success;
   }
   
   static method multi_channles : int () {
     
-    my $result = IntList->new;
-    my $wg = Go->new_wait_group(1);
-    
-    Go->go([$result : , $wg : ] method : void () {
-      Fn->defer([$wg : ] method : void () {
-        $wg->done;
-      });
+    my $success = Go->start(method : int () {
+      my $result = IntList->new;
       
       my $sig = Go::Signal->new;
       
@@ -75,26 +65,21 @@ class TestCase::Go::Signal {
       my $signal1 = $ch1->read(\$ok);
       
       $result->push($signal1);
+      
+      unless (Array->equals_int($result->to_array, [SIGNAL->SIGTERM, SIGNAL->SIGTERM])) {
+        return 0;
+      }
+      
+      return 1;
     });
     
-    $wg->wait;
-    
-    unless (Array->equals_int($result->to_array, [SIGNAL->SIGTERM, SIGNAL->SIGTERM])) {
-      return 0;
-    }
-    
-    return 1;
+    return $success;
   }
   
   static method multi_signals : int () {
     
-    my $result = IntList->new;
-    my $wg = Go->new_wait_group(1);
-    
-    Go->go([$result : , $wg : ] method : void () {
-      Fn->defer([$wg : ] method : void () {
-        $wg->done;
-      });
+    my $success = Go->start(method : int () {
+      my $result = IntList->new;
       
       my $sig = Go::Signal->new;
       
@@ -119,26 +104,21 @@ class TestCase::Go::Signal {
       my $signal1 = $ch0->read(\$ok);
       
       $result->push($signal1);
+      
+      unless (Array->equals_int($result->to_array, [SIGNAL->SIGTERM, SIGNAL->SIGINT])) {
+        return 0;
+      }
+      
+      return 1;
     });
     
-    $wg->wait;
-    
-    unless (Array->equals_int($result->to_array, [SIGNAL->SIGTERM, SIGNAL->SIGINT])) {
-      return 0;
-    }
-    
-    return 1;
+    return $success;
   }
   
   static method duplicated_signals : int () {
     
-    my $result = IntList->new;
-    my $wg = Go->new_wait_group(1);
-    
-    Go->go([$result : , $wg : ] method : void () {
-      Fn->defer([$wg : ] method : void () {
-        $wg->done;
-      });
+    my $success = Go->start(method : int () {
+      my $result = IntList->new;
       
       my $sig = Go::Signal->new;
       
@@ -155,49 +135,37 @@ class TestCase::Go::Signal {
       my $signal = $ch->read(\$ok);
       
       $result->push($signal);
+      
+      unless (Array->equals_int($result->to_array, [SIGNAL->SIGTERM])) {
+        return 0;
+      }
+      
+      return 1;
     });
     
-    $wg->wait;
-    
-    unless (Array->equals_int($result->to_array, [SIGNAL->SIGTERM])) {
-      return 0;
-    }
-    
-    return 1;
+    return $success;
   }
   
   static method stop : int () {
     
-    my $result = IntList->new;
-    my $wg = Go->new_wait_group(1);
-    
-    Go->go([$result : , $wg : ] method : void () {
-      Fn->defer([$wg : ] method : void () {
-        $wg->done;
-      });
-      
+    my $success = Go->start(method : int () {
       my $sig = Go::Signal->new;
       
       my $ch = Go->make(1);
       
       $sig->notify($ch, SIGNAL->SIGTERM);
       $sig->stop($ch, SIGNAL->SIGTERM);
+      
+      return 1;
     });
     
-    $wg->wait;
-    
-    return 1;
+    return $success;
   }
   
   static method ignore : int () {
     
-    my $result = IntList->new;
-    my $wg = Go->new_wait_group(1);
-    
-    Go->go([$result : , $wg : ] method : void () {
-      Fn->defer([$wg : ] method : void () {
-        $wg->done;
-      });
+    my $success = Go->start(method : int () {
+      my $result = IntList->new;
       
       my $sig = Go::Signal->new;
       
@@ -216,28 +184,23 @@ class TestCase::Go::Signal {
       my $signal = $ch->read(\$ok);
       
       $result->push($signal);
+      
+      unless (Array->equals_int($result->to_array, [SIGNAL->SIGINT])) {
+        return 0;
+      }
+      
+      return 1;
     });
     
-    $wg->wait;
-    
-    unless (Array->equals_int($result->to_array, [SIGNAL->SIGINT])) {
-      return 0;
-    }
-    
-    return 1;
+    return $success;
   }
   
   static method extra : int () {
     
     # Verify stop removes only target channel while keeping others
     {
-      my $result = IntList->new;
-      my $wg = Go->new_wait_group(1);
-      
-      Go->go([$result : , $wg : ] method : void () {
-        Fn->defer([$wg : ] method : void () {
-          $wg->done;
-        });
+      my $success = Go->start(method : int () {
+        my $result = IntList->new;
         
         my $sig = Go::Signal->new;
         my $ch0 = Go->make(1);
@@ -265,24 +228,23 @@ class TestCase::Go::Signal {
         else {
           $result->push(0);
         }
+        
+        unless (Array->equals_int($result->to_array, [SIGNAL->SIGTERM, 1, 0])) {
+          return 0;
+        }
+        
+        return 1;
       });
       
-      $wg->wait;
-      
-      unless (Array->equals_int($result->to_array, [SIGNAL->SIGTERM, 1, 0])) {
+      unless ($success) {
         return 0;
       }
     }
     
     # Verify duplicate channel registration does not send duplicate values
     {
-      my $result = IntList->new;
-      my $wg = Go->new_wait_group(1);
-      
-      Go->go([$result : , $wg : ] method : void () {
-        Fn->defer([$wg : ] method : void () {
-          $wg->done;
-        });
+      my $success = Go->start(method : int () {
+        my $result = IntList->new;
         
         my $sig = Go::Signal->new;
         my $ch = Go->make(2);
@@ -307,24 +269,23 @@ class TestCase::Go::Signal {
         else {
           $result->push(0);
         }
+        
+        unless (Array->equals_int($result->to_array, [SIGNAL->SIGTERM, 0])) {
+          return 0;
+        }
+        
+        return 1;
       });
       
-      $wg->wait;
-      
-      unless (Array->equals_int($result->to_array, [SIGNAL->SIGTERM, 0])) {
+      unless ($success) {
         return 0;
       }
     }
     
     # Verify close idempotency and guards on closed signal
     {
-      my $result = IntList->new;
-      my $wg = Go->new_wait_group(1);
-      
-      Go->go([$result : , $wg : ] method : void () {
-        Fn->defer([$wg : ] method : void () {
-          $wg->done;
-        });
+      my $success = Go->start(method : int () {
+        my $result = IntList->new;
         
         my $sig = Go::Signal->new;
         my $ch = Go->make(1);
@@ -348,24 +309,23 @@ class TestCase::Go::Signal {
         else {
           $result->push(0);
         }
+        
+        unless (Array->equals_int($result->to_array, [1, 1])) {
+          return 0;
+        }
+        
+        return 1;
       });
       
-      $wg->wait;
-      
-      unless (Array->equals_int($result->to_array, [1, 1])) {
+      unless ($success) {
         return 0;
       }
     }
     
     # Verify notify dies when channel is undef
     {
-      my $result = IntList->new;
-      my $wg = Go->new_wait_group(1);
-      
-      Go->go([$result : , $wg : ] method : void () {
-        Fn->defer([$wg : ] method : void () {
-          $wg->done;
-        });
+      my $success = Go->start(method : int () {
+        my $result = IntList->new;
         
         my $sig = Go::Signal->new;
         
@@ -376,24 +336,23 @@ class TestCase::Go::Signal {
         else {
           $result->push(0);
         }
+        
+        unless (Array->equals_int($result->to_array, [1])) {
+          return 0;
+        }
+        
+        return 1;
       });
       
-      $wg->wait;
-      
-      unless (Array->equals_int($result->to_array, [1])) {
+      unless ($success) {
         return 0;
       }
     }
     
     # Verify reset clears notifications and allows re-registration
     {
-      my $result = IntList->new;
-      my $wg = Go->new_wait_group(1);
-      
-      Go->go([$result : , $wg : ] method : void () {
-        Fn->defer([$wg : ] method : void () {
-          $wg->done;
-        });
+      my $success = Go->start(method : int () {
+        my $result = IntList->new;
         
         my $sig = Go::Signal->new;
         my $ch = Go->make(1);
@@ -422,11 +381,15 @@ class TestCase::Go::Signal {
         my $ok1 = 0;
         my $val1 = (int)$ch->read(\$ok1);
         $result->push($val1);
+        
+        unless (Array->equals_int($result->to_array, [0, SIGNAL->SIGINT])) {
+          return 0;
+        }
+        
+        return 1;
       });
       
-      $wg->wait;
-      
-      unless (Array->equals_int($result->to_array, [0, SIGNAL->SIGINT])) {
+      unless ($success) {
         return 0;
       }
     }
