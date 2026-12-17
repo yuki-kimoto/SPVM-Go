@@ -12,35 +12,29 @@ class TestCase::Go::Fsnotify {
   
   static method new : int ($temp_dir : string) {
     
-    my $success_ref = [1];
-    
-    my $wg = Go->new_wait_group(1);
-    Go->go([$wg : , $success_ref : ] method : void () {
-      
-      Fn->defer([$wg : ] method : void () {
-        $wg->done;
-      });
-      
+    my $success = Go->start(method : int () {
       my $watcher = Go::Fsnotify->new;
       unless ($watcher) {
-        diag;
-        $success_ref->[0] = 0;
+        diag "new: expected watcher instance";
+        return 0;
       }
       
       unless ($watcher->events) {
-        diag;
-        $success_ref->[0] = 0;
+        diag "new: expected watcher events channel";
+        return 0;
       }
+      
+      return 1;
     });
     
-    $wg->wait;
+    unless ($success) {
+      diag "new: Go->start failed";
+    }
     
-    return $success_ref->[0];
+    return $success;
   }
   
   static method add : int ($temp_dir : string) {
-    
-    my $success_ref = [1];
     
     if (Sys::OS->is_windows) {
       $temp_dir = Sys::IO->realpath($temp_dir);
@@ -53,13 +47,7 @@ class TestCase::Go::Fsnotify {
     
     # Single directory
     {
-      my $wg = Go->new_wait_group(1);
-      Go->go([$wg : , $success_ref : , $temp_dir : ] method : void () {
-        
-        Fn->defer([$wg : ] method : void () {
-          $wg->done;
-        });
-        
+      my $success = Go->start([$temp_dir : ] method : int () {
         my $watcher = Go::Fsnotify->new;
         
         $watcher->add($temp_dir);
@@ -77,37 +65,36 @@ class TestCase::Go::Fsnotify {
         my $event = (Go::Fsnotify::Event)$events_ch->read;
         
         unless ($event) {
-          diag;
-          $success_ref->[0] = 0;
+          diag "add (single dir): expected event";
+          return 0;
         }
         
         my $event_name = $event->name;
         diag "[Test Output]\$event_name:$event_name.";
         unless ($event_name) {
-          diag;
-          $success_ref->[0] = 0;
+          diag "add (single dir): expected event name";
+          return 0;
         }
         
         my $event_op = $event->op;
         diag "[Test Output]\$event_op:$event_op.";
         if ($event_op == 0) {
-          diag;
-          $success_ref->[0] = 0;
+          diag "add (single dir): expected non-zero event op";
+          return 0;
         }
+        
+        return 1;
       });
       
-      $wg->wait;
+      unless ($success) {
+        diag "add (single dir): Go->start failed";
+        return 0;
+      }
     }
     
     # Multiple directories: event in dir1
     {
-      my $wg = Go->new_wait_group(1);
-      Go->go([$wg : , $success_ref : , $dir1 : , $dir2 : ] method : void () {
-        
-        Fn->defer([$wg : ] method : void () {
-          $wg->done;
-        });
-        
+      my $success = Go->start([$dir1 : , $dir2 : ] method : int () {
         my $watcher = Go::Fsnotify->new;
         
         $watcher->add($dir1);
@@ -124,33 +111,32 @@ class TestCase::Go::Fsnotify {
         my $event = (Go::Fsnotify::Event)$events_ch->read;
         
         unless ($event) {
-          diag;
-          $success_ref->[0] = 0;
+          diag "add (dir1): expected event";
+          return 0;
         }
         
         unless ($event->name) {
-          diag;
-          $success_ref->[0] = 0;
+          diag "add (dir1): expected event name";
+          return 0;
         }
         
         if ($event->op == 0) {
-          diag;
-          $success_ref->[0] = 0;
+          diag "add (dir1): expected non-zero event op";
+          return 0;
         }
+        
+        return 1;
       });
       
-      $wg->wait;
+      unless ($success) {
+        diag "add (dir1): Go->start failed";
+        return 0;
+      }
     }
     
     # Multiple directories: event in dir2
     {
-      my $wg = Go->new_wait_group(1);
-      Go->go([$wg : , $success_ref : , $dir1 : , $dir2 : ] method : void () {
-        
-        Fn->defer([$wg : ] method : void () {
-          $wg->done;
-        });
-        
+      my $success = Go->start([$dir1 : , $dir2 : ] method : int () {
         my $watcher = Go::Fsnotify->new;
         
         $watcher->add($dir1);
@@ -167,50 +153,52 @@ class TestCase::Go::Fsnotify {
         my $event = (Go::Fsnotify::Event)$events_ch->read;
         
         unless ($event) {
-          diag;
-          $success_ref->[0] = 0;
+          diag "add (dir2): expected event";
+          return 0;
         }
         
         unless ($event->name) {
-          diag;
-          $success_ref->[0] = 0;
+          diag "add (dir2): expected event name";
+          return 0;
         }
         
         if ($event->op == 0) {
-          diag;
-          $success_ref->[0] = 0;
+          diag "add (dir2): expected non-zero event op";
+          return 0;
         }
+        
+        return 1;
       });
       
-      $wg->wait;
+      unless ($success) {
+        diag "add (dir2): Go->start failed";
+        return 0;
+      }
     }
     
     # Exception: undef dir
     {
-      my $wg = Go->new_wait_group(1);
-      Go->go([$wg : , $success_ref : ] method : void () {
-        
-        Fn->defer([$wg : ] method : void () {
-          $wg->done;
-        });
-        
+      my $success = Go->start(method : int () {
         my $watcher = Go::Fsnotify->new;
         eval { $watcher->add(undef); };
         unless ($@) {
-          diag;
-          $success_ref->[0] = 0;
+          diag "add (undef dir): expected exception";
+          return 0;
         }
+        
+        return 1;
       });
       
-      $wg->wait;
+      unless ($success) {
+        diag "add (undef dir): Go->start failed";
+        return 0;
+      }
     }
     
-    return $success_ref->[0];
+    return 1;
   }
   
   static method remove : int ($temp_dir : string) {
-    
-    my $success_ref = [1];
     
     if (Sys::OS->is_windows) {
       $temp_dir = Sys::IO->realpath($temp_dir);
@@ -219,13 +207,7 @@ class TestCase::Go::Fsnotify {
     my $dir = "$temp_dir/remove_dir";
     Sys->mkdir($dir, 0777);
     
-    my $wg = Go->new_wait_group(1);
-    Go->go([$wg : , $success_ref : , $dir : ] method : void () {
-      
-      Fn->defer([$wg : ] method : void () {
-        $wg->done;
-      });
-      
+    my $success = Go->start([$dir : ] method : int () {
       my $watcher = Go::Fsnotify->new;
       
       # Ignore undef or unwatched dir
@@ -248,58 +230,50 @@ class TestCase::Go::Fsnotify {
       if ($info) {
         my $event = (Go::Fsnotify::Event)$info->value;
         if ($event) {
-          diag;
-          $success_ref->[0] = 0;
+          diag "remove: unexpected event after removal";
+          return 0;
         }
       }
+      
+      return 1;
     });
     
-    $wg->wait;
+    unless ($success) {
+      diag "remove: Go->start failed";
+    }
     
-    return $success_ref->[0];
+    return $success;
   }
   
   static method events : int ($temp_dir : string) {
     
-    my $success_ref = [1];
-    
-    my $wg = Go->new_wait_group(1);
-    Go->go([$wg : , $success_ref : ] method : void () {
-      
-      Fn->defer([$wg : ] method : void () {
-        $wg->done;
-      });
-      
+    my $success = Go->start(method : int () {
       my $watcher = Go::Fsnotify->new;
       my $ch1 = $watcher->events;
       my $ch2 = $watcher->events;
       
       unless ($ch1 && $ch1 == $ch2) {
-        diag;
-        $success_ref->[0] = 0;
+        diag "events: expected identical non-undef channels";
+        return 0;
       }
+      
+      return 1;
     });
     
-    $wg->wait;
+    unless ($success) {
+      diag "events: Go->start failed";
+    }
     
-    return $success_ref->[0];
+    return $success;
   }
   
   static method close : int ($temp_dir : string) {
-    
-    my $success_ref = [1];
     
     if (Sys::OS->is_windows) {
       $temp_dir = Sys::IO->realpath($temp_dir);
     }
     
-    my $wg = Go->new_wait_group(1);
-    Go->go([$wg : , $success_ref : , $temp_dir : ] method : void () {
-      
-      Fn->defer([$wg : ] method : void () {
-        $wg->done;
-      });
-      
+    my $success = Go->start([$temp_dir : ] method : int () {
       my $watcher = Go::Fsnotify->new;
       $watcher->add($temp_dir);
       my $events_ch = $watcher->events;
@@ -309,14 +283,18 @@ class TestCase::Go::Fsnotify {
       my $is_read_ok = 0;
       $events_ch->read(\$is_read_ok);
       if ($is_read_ok) {
-        diag;
-        $success_ref->[0] = 0;
+        diag "close: expected closed events channel read to fail";
+        return 0;
       }
+      
+      return 1;
     });
     
-    $wg->wait;
+    unless ($success) {
+      diag "close: Go->start failed";
+    }
     
-    return $success_ref->[0];
+    return $success;
   }
   
 }
