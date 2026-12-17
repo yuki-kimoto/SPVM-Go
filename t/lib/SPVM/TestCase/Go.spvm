@@ -10,89 +10,132 @@ class TestCase::Go {
   
   static method go_minimal : int () {
     
-    my $result = IntList->new;
-    
-    Go->go([$result : IntList] method : void () {
-      $result->push(2);
+    return Go->start(method : int () {
+      my $result = IntList->new;
+      my $wg = Go->new_wait_group(1);
+      
+      Go->go([$result : IntList, $wg : Go::WaitGroup] method : void () {
+        Fn->defer([$wg : Go::WaitGroup] method : void () {
+          $wg->done;
+        });
+        
+        $result->push(2);
+      });
+      
+      $result->push(1);
+      
+      $wg->wait;
+      
+      $result->push(3);
+      
+      unless (Array->equals_int($result->to_array, [1, 2, 3])) {
+        diag "go_minimal: unexpected result: " . dump $result->to_array;
+        return 0;
+      }
+      
+      return 1;
     });
-    
-    $result->push(1);
-    
-    Go->gosched;
-    
-    $result->push(3);
-    
-    unless (Array->equals_int($result->to_array, [1, 2, 3])) {
-      return 0;
-    }
-    
-    return 1;
   }
   
   static method go_basic : int () {
     
-    my $result = IntList->new;
-    
-    Go->go([$result : IntList] method : void () {
+    return Go->start(method : int () {
+      my $result = IntList->new;
+      my $wg = Go->new_wait_group(1);
       
-      $result->push(2);
-      
-      Go->go([$result : IntList] method : void () {
-        $result->push(4);
+      Go->go([$result : IntList, $wg : Go::WaitGroup] method : void () {
+        Fn->defer([$wg : Go::WaitGroup] method : void () {
+          $wg->done;
+        });
+        
+        $result->push(2);
+        
+        my $inner_wg = Go->new_wait_group(1);
+        Go->go([$result : IntList, $inner_wg : Go::WaitGroup] method : void () {
+          Fn->defer([$inner_wg : Go::WaitGroup] method : void () {
+            $inner_wg->done;
+          });
+          
+          $result->push(4);
+        });
+        
+        $inner_wg->wait;
+        
+        $result->push(3);
       });
       
-      $result->push(3);
+      $result->push(1);
+      
+      $wg->wait;
+      
+      $result->push(5);
+      
+      unless (Array->equals_int($result->to_array, [1, 2, 4, 3, 5])) {
+        diag "go_basic: unexpected result: " . dump $result->to_array;
+        return 0;
+      }
+      
+      return 1;
     });
-    
-    $result->push(1);
-    
-    Go->gosched;
-    
-    $result->push(5);
-    
-    unless (Array->equals_int($result->to_array, [1, 2, 3, 4, 5])) {
-      return 0;
-    }
-    
-    return 1;
   }
   
   static method go_die : int () {
     
-    my $result = IntList->new;
-    
-    Go->go([$result : IntList] method : void () {
-      Go->go([$result : IntList] method : void () {
-        die "Exception!.";
-        
-        $result->push(1);
-        
-      });
+    return Go->start(method : int () {
+      my $result = IntList->new;
+      my $wg = Go->new_wait_group(1);
       
-      Go->go([$result : IntList] method : void () {
-        eval {
+      Go->go([$result : IntList, $wg : Go::WaitGroup] method : void () {
+        Fn->defer([$wg : Go::WaitGroup] method : void () {
+          $wg->done;
+        });
+        
+        my $sub_wg = Go->new_wait_group(3);
+        
+        Go->go([$result : IntList, $sub_wg : Go::WaitGroup] method : void () {
+          Fn->defer([$sub_wg : Go::WaitGroup] method : void () {
+            $sub_wg->done;
+          });
+          
           die "Exception!.";
-        }
+          
+          $result->push(1);
+        });
         
-        $result->push(2);
+        Go->go([$result : IntList, $sub_wg : Go::WaitGroup] method : void () {
+          Fn->defer([$sub_wg : Go::WaitGroup] method : void () {
+            $sub_wg->done;
+          });
+          
+          eval {
+            die "Exception!.";
+          }
+          
+          $result->push(2);
+        });
         
+        Go->go([$result : IntList, $sub_wg : Go::WaitGroup] method : void () {
+          Fn->defer([$sub_wg : Go::WaitGroup] method : void () {
+            $sub_wg->done;
+          });
+          
+          &error();
+          
+          $result->push(3);
+        });
+        
+        $sub_wg->wait;
       });
       
-      Go->go([$result : IntList] method : void () {
-        &error();
-        
-        $result->push(3);
-        
-      });
+      $wg->wait;
+      
+      unless (Array->equals_int($result->to_array, [2])) {
+        diag "go_die: unexpected result: " . dump $result->to_array;
+        return 0;
+      }
+      
+      return 1;
     });
-    
-    Go->gosched;
-    
-    unless (Array->equals_int($result->to_array, [2])) {
-      return 0;
-    }
-    
-    return 1;
   }
   
   static method error : void () {
@@ -102,22 +145,30 @@ class TestCase::Go {
   
   static method go_extra : int () {
     
-    Go->go(method : void () {});
-    
-    Go->gosched;
-    
-    Go->gosched;
-    
-    return 1;
+    return Go->start(method : int () {
+      my $wg = Go->new_wait_group(1);
+      
+      Go->go([$wg : Go::WaitGroup] method : void () {
+        Fn->defer([$wg : Go::WaitGroup] method : void () {
+          $wg->done;
+        });
+      });
+      
+      $wg->wait;
+      
+      return 1;
+    });
   }
   
   static method sleep : int () {
     
-    my $seconds = 1.5;
-    
-    Go::Timer->sleep_sec($seconds);
-    
-    return 1;
+    return Go->start(method : int () {
+      my $seconds = 1.5;
+      
+      Go::Timer->sleep_sec($seconds);
+      
+      return 1;
+    });
   }
   
   static method thread_exception : int () {
@@ -133,6 +184,7 @@ class TestCase::Go {
     $thread->join;
     
     unless (Fn->contains($error_ref->[0], "The schedule method in the Go::Schedule class must be called from the main thread.")) {
+      diag "thread_exception: unexpected error: " . $error_ref->[0];
       return 0;
     }
     
@@ -141,15 +193,46 @@ class TestCase::Go {
   
   static method multi_top_goroutines : int () {
     
-    Go->go(method : void () {
+    return Go->start(method : int () {
+      my $wg = Go->new_wait_group(2);
+      
+      Go->go([$wg : Go::WaitGroup] method : void () {
+        Fn->defer([$wg : Go::WaitGroup] method : void () {
+          $wg->done;
+        });
+      });
+      
+      Go->go([$wg : Go::WaitGroup] method : void () {
+        Fn->defer([$wg : Go::WaitGroup] method : void () {
+          $wg->done;
+        });
+      });
+      
+      $wg->wait;
+      
+      return 1;
     });
+  }
+  
+  static method gosched : int () {
     
-    Go->go(method : void () {
+    return Go->start(method : int () {
+      my $called_ref = [0];
+      
+      # Yield control to the scheduler so another goroutine can run
+      Go->go([$called_ref : int[]] method : void () {
+        $called_ref->[0] = 1;
+      });
+      
+      Go->gosched;
+      
+      unless ($called_ref->[0]) {
+        diag "gosched: goroutine did not run";
+        return 0;
+      }
+      
+      return 1;
     });
-    
-    Go->gosched;
-    
-    return 1;
   }
   
   static method start : int () {
@@ -161,7 +244,7 @@ class TestCase::Go {
       });
       
       unless ($ret == 42) {
-        diag "start should return 42";
+        diag "start should return 42, got $ret";
         return 0;
       }
     }
@@ -187,7 +270,7 @@ class TestCase::Go {
       });
       
       unless ($ret == 10) {
-        diag "start with inner goroutine should return 10";
+        diag "start with inner goroutine should return 10, got $ret";
         return 0;
       }
     }
@@ -203,7 +286,7 @@ class TestCase::Go {
       });
       
       unless ($ret == 20) {
-        diag "nested start should return 20";
+        diag "nested start should return 20, got $ret";
         return 0;
       }
     }
@@ -214,10 +297,10 @@ class TestCase::Go {
         Go->start(method : int () {
           die "Start error";
         });
-      };
+      }
       
       unless ($@ && Fn->contains($@, "Start error")) {
-        diag "start should rethrow top-level exception";
+        diag "start should rethrow top-level exception, got: $@";
         return 0;
       }
     }
@@ -232,10 +315,10 @@ class TestCase::Go {
           
           return 0;
         });
-      };
+      }
       
       unless ($@ && Fn->contains($@, "Nested start error")) {
-        diag "start should rethrow nested exception";
+        diag "start should rethrow nested exception, got: $@";
         return 0;
       }
     }
@@ -244,10 +327,10 @@ class TestCase::Go {
     {
       eval {
         Go->start(undef);
-      };
+      }
       
       unless ($@ && Fn->contains($@, "The start callback \$start_cb must be defined.")) {
-        diag "start should die when callback is undef";
+        diag "start should die when callback is undef, got: $@";
         return 0;
       }
     }
