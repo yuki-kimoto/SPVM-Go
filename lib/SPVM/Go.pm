@@ -356,15 +356,45 @@ Examples:
 
 =item * L<Go::Channel|SPVM::Go::Channel>
 
+=item * L<Go::Channel::Info|SPVM::Go::Channel::Info>
+
 =item * L<Go::Channel::Wait|SPVM::Go::Channel::Wait>
 
 =item * L<Go::Select|SPVM::Go::Select>
 
-=item * L<Go::Channel::Info|SPVM::Go::Channel::Info>
-
 =item * L<Go::WaitGroup|SPVM::Go::WaitGroup>
 
-=item * L<Go::Signal|SPVM::Go::Signal>
+=item * L<Go::Goroutine|SPVM::Go::Goroutine>
+
+=item * L<Go::Schedule|SPVM::Go::Schedule>
+
+=item * L<Go::Schedule::Callback::Finish|SPVM::Go::Schedule::Callback::Finish>
+
+=item * L<Go::Context|SPVM::Go::Context>
+
+=item * L<Go::Context::CancelCallback|SPVM::Go::Context::CancelCallback>
+
+=item * L<Go::Context::Derived|SPVM::Go::Context::Derived>
+
+=item * L<Go::Context::Error|SPVM::Go::Context::Error>
+
+=item * L<Go::Context::Error::Canceled|SPVM::Go::Context::Error::Canceled>
+
+=item * L<Go::Context::Error::DeadlineExceeded|SPVM::Go::Context::Error::DeadlineExceeded>
+
+=item * L<Go::Context::Value|SPVM::Go::Context::Value>
+
+=item * L<Go::Cmd|SPVM::Go::Cmd>
+
+=item * L<Go::Timer|SPVM::Go::Timer>
+
+=item * L<Go::Ticker|SPVM::Go::Ticker>
+
+=item * L<Go::Time|SPVM::Go::Time>
+
+=item * L<Go::Duration_1l|SPVM::Go::Duration_1l>
+
+=item * L<Go::Poll|SPVM::Go::Poll>
 
 =item * L<Go::File|SPVM::Go::File>
 
@@ -376,41 +406,11 @@ Examples:
 
 =item * L<Go::File::Stream::TCP|SPVM::Go::File::Stream::TCP>
 
-=item * L<Go::Cmd|SPVM::Go::Cmd>
-
-=item * L<Go::Poll|SPVM::Go::Poll>
-
-=item * L<Go::Time|SPVM::Go::Time>
-
-=item * L<Go::Duration_1l|SPVM::Go::Duration_1l>
-
-=item * L<Go::Context|SPVM::Go::Context>
-
-=item * L<Go::Context::CancelCallback|SPVM::Go::Context::CancelCallback>
-
-=item * L<Go::Context::Value|SPVM::Go::Context::Value>
-
-=item * L<Go::Context::Derived|SPVM::Go::Context::Derived>
-
-=item * L<Go::Context::Error|SPVM::Go::Context::Error>
-
-=item * L<Go::Context::Error::Canceled|SPVM::Go::Context::Error::Canceled>
-
-=item * L<Go::Context::Error::DeadlineExceeded|SPVM::Go::Context::Error::DeadlineExceeded>
-
-=item * L<Go::Goroutine|SPVM::Go::Goroutine>
-
-=item * L<Go::Timer|SPVM::Go::Timer>
-
-=item * L<Go::Ticker|SPVM::Go::Ticker>
+=item * L<Go::Signal|SPVM::Go::Signal>
 
 =item * L<Go::Fsnotify|SPVM::Go::Fsnotify>
 
 =item * L<Go::Fsnotify::Event|SPVM::Go::Fsnotify::Event>
-
-=item * L<Go::Schedule|SPVM::Go::Schedule>
-
-=item * L<Go::Schedule::Callback::Finish|SPVM::Go::Schedule::Callback::Finish>
 
 =back
 
