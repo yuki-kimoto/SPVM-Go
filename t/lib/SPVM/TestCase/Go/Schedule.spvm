@@ -20,24 +20,24 @@ class TestCase::Go::Schedule {
     return 1;
   }
   
-  static method add_and_run : int () {
+  static method add_and_start : int () {
     
     my $schedule = Go::Schedule->new;
     my $result = IntList->new;
     
     $schedule->add_goroutine([$result : , $schedule : Go::Schedule = $schedule] method : void () {
       $result->push(1);
-      $schedule->run;
+      $schedule->schedule;
       $result->push(3);
     }, caller);
     
     $schedule->add_goroutine([$result : , $schedule : Go::Schedule = $schedule] method : void () {
       $result->push(2);
-      $schedule->run;
+      $schedule->schedule;
       $result->push(4);
     }, caller);
     
-    $schedule->run;
+    $schedule->start;
     
     unless (Array->equals_int($result->to_array, [1, 2, 3, 4])) {
       return 0;
@@ -57,7 +57,7 @@ class TestCase::Go::Schedule {
       $result->push(1);
       my $g = $schedule->disable_current_goroutine;
       $disabled_goroutines->[0] = $g;
-      $schedule->run;
+      $schedule->schedule;
       $result->push(4);
     }, caller);
     
@@ -67,7 +67,7 @@ class TestCase::Go::Schedule {
       $result->push(3);
     }, caller);
     
-    $schedule->run;
+    $schedule->start;
     
     $disabled_goroutines->[0] = undef;
     
@@ -91,7 +91,7 @@ class TestCase::Go::Schedule {
       $result->push(2);
     }, caller);
     
-    $schedule->run;
+    $schedule->start;
     
     unless (Array->equals_int($result->to_array, [1, 2])) {
       return 0;
@@ -100,7 +100,7 @@ class TestCase::Go::Schedule {
     return 1;
   }
   
-  static method rerun_after_finish : int () {
+  static method restart_after_finish : int () {
     
     my $schedule = Go::Schedule->new;
     my $result = IntList->new;
@@ -109,13 +109,13 @@ class TestCase::Go::Schedule {
       $result->push(1);
     }, caller);
     
-    $schedule->run;
+    $schedule->start;
     
     $schedule->add_goroutine([$result : ] method : void () {
       $result->push(2);
     }, caller);
     
-    $schedule->run;
+    $schedule->start;
     
     unless (Array->equals_int($result->to_array, [1, 2])) {
       return 0;
@@ -138,7 +138,7 @@ class TestCase::Go::Schedule {
       $result->push(2);
     }, caller);
     
-    $schedule->run;
+    $schedule->start;
     
     unless (Array->equals_int($result->to_array, [1, 2])) {
       return 0;
@@ -147,14 +147,14 @@ class TestCase::Go::Schedule {
     return 1;
   }
   
-  static method run_from_non_main_thread_exception : int () {
+  static method start_from_non_main_thread_exception : int () {
     
     my $schedule = Go::Schedule->new;
     my $exception_ref = new string[1];
     
     my $thread = Thread->new([$schedule : Go::Schedule = $schedule, $exception_ref : string[] = $exception_ref] method : void () {
       eval {
-        $schedule->run;
+        $schedule->start;
       };
       if ($@) {
         $exception_ref->[0] = $@;
