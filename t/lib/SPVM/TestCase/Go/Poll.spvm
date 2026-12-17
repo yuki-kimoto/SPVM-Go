@@ -21,13 +21,8 @@ class TestCase::Go::Poll {
   
   static method basic : int () {
     
-    my $result = StringList->new;
-    my $wg = Go->new_wait_group(1);
-    
-    Go->go([$result : , $wg : ] method : void () {
-      Fn->defer([$wg : ] method : void () {
-        $wg->done;
-      });
+    my $success = Go->start(method : int () {
+      my $result = StringList->new;
       
       my $fd1 = -1;
       my $fd2 = -1;
@@ -49,27 +44,27 @@ class TestCase::Go::Poll {
       });
       
       $sender_wg->wait;
+      
+      unless (Array->equals_string($result->to_array, ["4", "2", "0", "3", "abc", "3", "def", "0"])) {
+        diag "basic: unexpected result array";
+        return 0;
+      }
+      
+      return 1;
     });
     
-    $wg->wait;
-    
-    unless (Array->equals_string($result->to_array, ["4", "2", "0", "3", "abc", "3", "def", "0"])) {
-      return 0;
+    unless ($success) {
+      diag "basic: Go->start failed";
     }
     
-    return 1;
+    return $success;
   }
 
   static method parallel : int () {
     
-    my $result_a = StringList->new;
-    my $result_b = StringList->new;
-    my $wg = Go->new_wait_group(1);
-    
-    Go->go([$result_a : , $result_b : , $wg : ] method : void () {
-      Fn->defer([$wg : ] method : void () {
-        $wg->done;
-      });
+    my $success = Go->start(method : int () {
+      my $result_a = StringList->new;
+      my $result_b = StringList->new;
       
       my $fd1_a = -1;
       my $fd2_a = -1;
@@ -106,30 +101,31 @@ class TestCase::Go::Poll {
       });
       
       $workers_wg->wait;
+      
+      unless (Array->equals_string($result_a->to_array, ["4", "2", "0", "3", "abc", "3", "def", "0"])) {
+        diag "parallel: unexpected result_a array";
+        return 0;
+      }
+      
+      unless (Array->equals_string($result_b->to_array, ["4", "2", "0", "3", "abc", "3", "def", "0"])) {
+        diag "parallel: unexpected result_b array";
+        return 0;
+      }
+      
+      return 1;
     });
     
-    $wg->wait;
-    
-    unless (Array->equals_string($result_a->to_array, ["4", "2", "0", "3", "abc", "3", "def", "0"])) {
-      return 0;
+    unless ($success) {
+      diag "parallel: Go->start failed";
     }
     
-    unless (Array->equals_string($result_b->to_array, ["4", "2", "0", "3", "abc", "3", "def", "0"])) {
-      return 0;
-    }
-    
-    return 1;
+    return $success;
   }
 
   static method timeout : int () {
     
-    my $results = new int[2];
-    my $wg = Go->new_wait_group(1);
-    
-    Go->go([$results : , $wg : ] method : void () {
-      Fn->defer([$wg : ] method : void () {
-        $wg->done;
-      });
+    my $success = Go->start(method : int () {
+      my $results = new int[2];
       
       my $fd1 = -1;
       my $fd2 = -1;
@@ -150,16 +146,20 @@ class TestCase::Go::Poll {
         }
         $@ = undef;
       }
+      
+      unless ($results->[0]) {
+        diag "timeout: expected Go::Context::Error on read timeout";
+        return 0;
+      }
+      
+      return 1;
     });
     
-    $wg->wait;
-    
-    unless ($results->[0]) {
-      diag;
-      return 0;
+    unless ($success) {
+      diag "timeout: Go->start failed";
     }
     
-    return 1;
+    return $success;
   }
   
   static method spawn_echo : void ($fd : int, $delay_sec : double = 0) {
