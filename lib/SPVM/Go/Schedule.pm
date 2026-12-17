@@ -54,6 +54,8 @@ Disables the current goroutine and returns it. If C<current_goroutine> is not se
 
 C<method run : void ();>
 
+B<Deprecated.> This method will be removed in the future. Use L</start> (C<Go#start>) instead.
+
 Calls L</schedule> if the scheduler has already started, or calls L</start> otherwise.
 
 =head2 schedule
