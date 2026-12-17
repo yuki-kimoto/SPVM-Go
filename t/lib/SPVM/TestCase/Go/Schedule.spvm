@@ -131,7 +131,7 @@ class TestCase::Go::Schedule {
     
     $schedule->add_goroutine([$result : ] method : void () {
       $result->push(1);
-      die "Schedule goroutine error.";
+      die "[Test Output]Schedule goroutine error.";
     }, caller);
     
     $schedule->add_goroutine([$result : ] method : void () {

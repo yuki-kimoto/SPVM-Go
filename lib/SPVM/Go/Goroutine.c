@@ -62,16 +62,12 @@ static void SPVM__Go__Goroutine__coro_start_cb (void* data) {
     error_id = env->call_method(env, stack, method, 1, caller_func_name, caller_file, caller_line);
     
     if (error_id) {
-      // Reconstruct the full exception message including stack trace.
-      // The level 0 means the trace starts from the origin of the exception.
-      
       int32_t scope_id = env->enter_scope(env, stack);
       
       SPVM_OBJ* obj_full_exception_message = env->build_exception_message(env, stack, 0);
       
-      fprintf(env->api->runtime->get_spvm_stderr(env->runtime), "[An exception thrown in a goroutine is converted to a warning]\n");
+      fprintf(env->api->runtime->get_spvm_stderr(env->runtime), "[An exception thrown in a goroutine]\n");
       
-      // Print the full exception message with stack trace.
       env->print_stderr(env, stack, obj_full_exception_message);
       
       env->leave_scope(env, stack, scope_id);

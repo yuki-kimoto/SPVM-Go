@@ -97,7 +97,7 @@ class TestCase::Go {
             $sub_wg->done;
           });
           
-          die "Exception!.";
+          die "[Test Output]Exception!.";
           
           $result->push(1);
         });
@@ -108,7 +108,7 @@ class TestCase::Go {
           });
           
           eval {
-            die "Exception!.";
+            die "[Test Output]Exception!.";
           }
           
           $result->push(2);
@@ -140,7 +140,7 @@ class TestCase::Go {
   
   static method error : void () {
     
-    die "Error Method";
+    die "[Test Output]Error Method";
   }
   
   static method go_extra : int () {
