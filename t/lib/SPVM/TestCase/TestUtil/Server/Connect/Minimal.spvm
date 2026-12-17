@@ -28,4 +28,35 @@ class TestCase::TestUtil::Server::Connect::Minimal {
       return 1;
     });
   }
+  
+  static method one_connect_close_server_first_close_client_second : int () {
+    
+    return Go->start(method : int () {
+      my $server = TestUtil::Server::Connect::Minimal->new;
+      
+      my $client = TestUtil::EchoClient->new({port => $server->port});
+      
+      $server->close;
+      
+      $client->close;
+      
+      return 1;
+    });
+  }
+  
+  static method one_connect_close_client_first_close_server_second : int () {
+    
+    return Go->start(method : int () {
+      my $server = TestUtil::Server::Connect::Minimal->new;
+      
+      my $client = TestUtil::EchoClient->new({port => $server->port});
+      
+      $client->close;
+      
+      $server->close;
+      
+      return 1;
+    });
+  }
+
 }

@@ -140,25 +140,28 @@ class TestUtil::Server::Connect::Minimal {
   private method start_accept : void () {
 
     my $close_wg = $self->{close_wg};
-    my $accepted_sockets_h = $self->{accepted_sockets_h};
-
+    
     $close_wg->add(1);
-    Go->go(my $cb = [$self : , $close_wg : , $accepted_sockets_h : ] method : void () {
-      Fn->defer([$close_wg : ] method : void () {
-        $close_wg->done;
-      });
+    Go->go(my $cb = [$self : , $close_wg : , ] method : void () {
+      # TODO: need this scope for SPVM bug
+      # https://github.com/yuki-kimoto/SPVM/issues/951
+      {
+        Fn->defer([$close_wg : ] method : void () {
+          $close_wg->done;
+        });
 
-      while (1) {
-        unless ($self->opened) {
-          last;
-        }
+        while (1) {
+          unless ($self->opened) {
+            last;
+          }
 
-        my $accepted_fd = -1;
-        eval {
-          $accepted_fd = $self->accept;
-        };
-        if ($@) {
-          next;
+          my $accepted_fd = -1;
+          eval {
+            $accepted_fd = $self->accept;
+          };
+          if ($@) {
+            next;
+          }
         }
       }
     });

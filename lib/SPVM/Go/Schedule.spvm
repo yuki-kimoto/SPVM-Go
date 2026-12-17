@@ -162,6 +162,8 @@ class Go::Schedule {
   
   private method process_next_goroutine : void () {
     
+    # warn dump Go->schedule;
+    
     my $enabled_goroutines = $self->{enabled_goroutines};
     
     if (@$enabled_goroutines) {
