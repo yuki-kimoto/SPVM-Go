@@ -1,9 +1,16 @@
 class TestCase::TestUtil::Server::Connect::Minimal {
   
+  use Go;
   use TestUtil::Server::Connect::Minimal;
   
-  static method basic : int () {
+  static method new_only : int () {
     
-    return 1;
+    return Go->start(method : int () {
+      my $server = TestUtil::Server::Connect::Minimal->new;
+      
+      return 1;
+    });
   }
+  
+  
 }

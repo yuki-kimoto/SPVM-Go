@@ -12,7 +12,7 @@ my $start_memory_blocks_count = $api->get_memory_blocks_count;
 
 $api->enable_record_object;
 
-ok(SPVM::TestCase::TestUtil::Server::Connect::Minimal->basic);
+ok(SPVM::TestCase::TestUtil::Server::Connect::Minimal->new_only);
 
 $api->destroy_runtime_permanent_vars;
 
