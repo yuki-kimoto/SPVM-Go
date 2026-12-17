@@ -1,5 +1,25 @@
 Revision history for SPVM::Go
 
+0.080 2026-12-17
+  [New Features]
+    - Add Go::Callback::Start interface.
+    - Add Go#start method.
+  [Incompatible Changes]
+    - Deprecate Go::Schedule#run in favor of Go#start.
+    - Remove Go::Poll#new in favor of Go::Poll#new_poll.
+  [Changes]
+    - Change Go::Schedule#started field to ro.
+  [Internal Changes]
+    - Call prepare_start before starting the schedule and rename init_goroutines to prepare_start and cleanup_goroutines to cleanup in Go::Schedule.
+    - Use resize(0) instead of creating a new list in Go::Schedule#cleanup and separate preparation and cleanup logic.
+    - Update Go::Schedule#run to use start and schedule methods.
+    - Update Go#start to transfer to the scheduler when already started, wait for callback completion, return its int value, and rethrow exceptions with their original error ID.
+    - Restore Go->new_xxx calls in test suites.
+  [Test Improvement]
+    - Update wait group, channel, timer, ticker, signal, select, poll, pipe, fsnotify, context, and cmd tests to use Go#start and clean up timer tests.
+  [Document Improvement]
+    - Add POD documentation for Go::Callback::Start, Go#start, Go::Context::Value, Go::Context::CancelCallback, and Go::Poll, and update usage examples and module lists across POD documentation.
+
 0.079 2026-12-16
   [Changes]
     - Change Go::File#opened field to ro.
