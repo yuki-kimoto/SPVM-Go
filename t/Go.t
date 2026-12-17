@@ -44,6 +44,8 @@ ok(SPVM::TestCase::Go->multi_top_goroutines);
 
 ok(SPVM::TestCase::Go->start);
 
+ok(SPVM::TestCase::Go->exception);
+
 # Version
 {
   my $version_string = $api->get_version_string("Go");

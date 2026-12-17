@@ -338,4 +338,33 @@ class TestCase::Go {
     return 1;
   }
   
+  static method exception : int () {
+    
+    return Go->start(method : int () {
+      my $error_ref = [(string)undef];
+      my $wg = Go->new_wait_group(1);
+      
+      Go->go([$wg : , $error_ref : ,] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
+        eval {
+          die "Goroutine panic";
+        }
+        
+        $error_ref->[0] = $@;
+      });
+      
+      $wg->wait;
+      
+      unless ($error_ref->[0] && Fn->contains($error_ref->[0], "Goroutine panic")) {
+        diag "exception: unexpected error: " . $error_ref->[0];
+        return 0;
+      }
+      
+      return 1;
+    });
+  }
+  
 }
