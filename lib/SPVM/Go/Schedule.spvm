@@ -76,6 +76,9 @@ class Go::Schedule {
     if ($current_goroutine) {
       $current_goroutine->set_disabled(1);
     }
+    else {
+      diag "Current goroutine not found. Cannot disable it. Maybe Go#start was not called.";
+    }
     
     return $current_goroutine;
   }
@@ -104,6 +107,9 @@ class Go::Schedule {
     
     if ($current_goroutine) {
       Go::Goroutine->transfer($current_goroutine, $main_goroutine);
+    }
+    else {
+      diag "Current goroutine not found. Cannot transfer to the scheduler. Maybe Go#start was not called.";
     }
   }
   
