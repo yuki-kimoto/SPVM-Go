@@ -72,4 +72,23 @@ class TestCase::TestUtil::Server::Connect::Minimal {
     });
   }
   
+  static method one_connect_close_client : int () {
+    
+    return Go->start(method : int () {
+      
+      my $server = TestUtil::Server::Connect::Minimal->new;
+      
+      # Close explicitly because start_accept stays alive while suspended in accept
+      Fn->defer([$server : ] method : void () {
+        $server->close;
+      });
+      
+      my $client = TestUtil::EchoClient->new({port => $server->port});
+      
+      $client->close;
+      
+      return 1;
+    });
+  }
+  
 }
