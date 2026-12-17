@@ -1,0 +1,9 @@
+class TestCase::TestUtil::Server::Connect::Minimal {
+  
+  use TestUtil::Server::Connect::Minimal;
+  
+  static method basic : int () {
+    
+    return 1;
+  }
+}

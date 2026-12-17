@@ -1,0 +1,24 @@
+# Copyright (c) 2026 Yuki Kimoto
+# MIT License
+
+class TestUtil::Socket {
+  use Go::File;
+  use Go::Poll;
+
+  # Fields
+  has go_file : rw Go::File;
+
+  has go_poll : rw Go::Poll;
+
+  has fd : rw int;
+
+  # Class Methods
+  static method new : TestUtil::Socket ($options : object[] = undef) {
+
+    my $self = new TestUtil::Socket;
+
+    $self->{fd} = -1;
+
+    return $self;
+  }
+}
