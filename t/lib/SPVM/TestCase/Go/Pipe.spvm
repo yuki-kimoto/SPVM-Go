@@ -353,11 +353,16 @@ class TestCase::Go::Pipe {
     Sys::Socket::Util->set_blocking($fd1, 0);
     Sys::Socket::Util->set_blocking($fd2, 0);
     
-    # Wrap TCP sockets in Go::File
+    # Wrap TCP sockets in Go::File outside Go->start.
     my $file1 = Go::File->new_tcp($fd1);
     my $file2 = Go::File->new_tcp($fd2);
     
     my $success = Go->start([$file1 : , $file2 : ] method : int () {
+      Fn->defer([$file1 : , $file2 : ] method : void () {
+        $file1->close;
+        $file2->close;
+      });
+      
       my $write_length_ref = [-1];
       my $writer_wg = Go->new_wait_group(1);
       Go->go([$file1 : , $write_length_ref : , $writer_wg : ] method : void () {
@@ -393,8 +398,6 @@ class TestCase::Go::Pipe {
       return 1;
     });
     
-    $file1->close;
-    $file2->close;
     Sys::Socket->close($fd1);
     Sys::Socket->close($fd2);
     
@@ -415,11 +418,16 @@ class TestCase::Go::Pipe {
     Sys::Socket::Util->set_blocking($fd1, 0);
     Sys::Socket::Util->set_blocking($fd2, 0);
     
-    # Wrap TCP sockets in Go::File
+    # Wrap TCP sockets in Go::File outside Go->start.
     my $file1 = Go::File->new_tcp($fd1);
     my $file2 = Go::File->new_tcp($fd2);
     
     my $success = Go->start([$file1 : , $file2 : ] method : int () {
+      Fn->defer([$file1 : , $file2 : ] method : void () {
+        $file1->close;
+        $file2->close;
+      });
+      
       my $write_length_ref = [-1];
       my $writer_wg = Go->new_wait_group(1);
       Go->go([$file1 : , $write_length_ref : , $writer_wg : ] method : void () {
@@ -450,8 +458,6 @@ class TestCase::Go::Pipe {
       return 1;
     });
     
-    $file1->close;
-    $file2->close;
     Sys::Socket->close($fd1);
     Sys::Socket->close($fd2);
     
