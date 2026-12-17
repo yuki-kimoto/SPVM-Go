@@ -19,8 +19,10 @@ Go::Cmd class in L<SPVM> represents an external command to be executed, similar 
   use Go;
   use Go::Cmd;
   
-  my $cmd = Go::Cmd->new_command(Go->bg, ["perl", "-e", "print 'Hello';"]);
-  my $status = $cmd->run;
+  Go->start(method : int () {
+    my $cmd = Go::Cmd->new_command(Go->bg, ["perl", "-e", "print 'Hello';"]);
+    my $status = $cmd->run;
+  });
 
 =head1 Details
 

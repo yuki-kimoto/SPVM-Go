@@ -16,21 +16,24 @@ It is based on the implementation of C<context.Context> in the Go programming la
 
 =head1 Usage
 
+  use Go;
   use Go::Context;
   
-  # Create a background context
-  my $ctx = Go::Context->background;
-  
-  # Create a context with 5 seconds timeout
-  my $derived = $ctx->with_timeout_sec(5.0);
-  my $ctx_with_timeout = $derived->context;
-  my $cancel = $derived->cancel_cb;
-  
-  # Done channel
-  my $done = $ctx_with_timeout->done;
-  
-  # Manually cancel when finished
-  $cancel->();
+  Go->start(method : int () {
+    # Create a background context
+    my $ctx = Go::Context->background;
+    
+    # Create a context with 5 seconds timeout
+    my $derived = $ctx->with_timeout_sec(5.0);
+    my $ctx_with_timeout = $derived->context;
+    my $cancel = $derived->cancel_cb;
+    
+    # Done channel
+    my $done = $ctx_with_timeout->done;
+    
+    # Manually cancel when finished
+    $cancel->();
+  });
 
 =head1 Class Methods
 

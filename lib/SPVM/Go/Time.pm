@@ -18,13 +18,16 @@ It internally maintains both wall clock time (C<CLOCK_REALTIME>) and monotonic t
 
 =head1 Usage
 
+  use Go;
   use Go::Time;
   
-  # Get current time
-  my $now = Go::Time->now;
-  
-  # 1.5 seconds later
-  my $later = $now->add_sec(1.5);
+  Go->start(method : int () {
+    # Get current time
+    my $now = Go::Time->now;
+    
+    # 1.5 seconds later
+    my $later = $now->add_sec(1.5);
+  });
 
 =head1 Interfaces
 

@@ -17,14 +17,9 @@ while buffered channels store values up to a specified capacity before blocking.
 =head1 Usage
 
   use Go;
+  use Go::Channel;
   
-  my $wg = Go->new_wait_group(1);
-  
-  Go->go([$wg : ] method : void () {
-    Fn->defer([$wg : ] method : void () {
-      $wg->done;
-    });
-    
+  Go->start(method : int () {
     # A non-buffered channel
     my $ch = Go::Channel->make;
     
@@ -39,8 +34,6 @@ while buffered channels store values up to a specified capacity before blocking.
     my $ok = 0;
     my $value = $ch->read(\$ok);
   });
-  
-  $wg->wait;
 
 =head1 Details
 

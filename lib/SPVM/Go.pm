@@ -12,30 +12,104 @@ SPVM::Go - Goroutines of The Go Programming Language
 
 =head1 Description
 
-Go class in L<SPVM> provide goroutines and channels in Go language.
+The C<Go> class provides Go-style goroutines and channels in L<SPVM>.
+You can start concurrency with C<Go-E<gt>start> and launch goroutines with C<Go-E<gt>go>.
+It brings lightweight concurrent execution and channel communication to SPVM programs.
+
+Channels let goroutines pass values safely without shared-memory headaches.
+You can synchronize tasks using wait groups, select statements, contexts, and commands.
+Timers, tickers, signals, and I/O primitives are also available through C<Go>.
+
+All concurrency operations integrate with the scheduler and event loop under the hood.
+Write your top-level concurrent flow inside a C<Go-E<gt>start> block.
+It keeps asynchronous and goroutine-based code clean and straightforward in SPVM.
 
 =head1 Usage
 
   use Go;
-  
-  my $wg = Go->new_wait_group(1);
-  Go->go([$wg : ,] method : void () {
-    
-    Fn->defer([$wg : ,] method : void () {
-      $wg->done;
+
+Goroutine:
+
+  Go->start(method : int () {
+    Go->go(method : void () {
+      # Do something concurrently
     });
-    
+  });
+
+Channel:
+
+  Go->start(method : int () {
     my $ch = Go->make;
     
-    Go->go([$ch : ,] method : void () {
-      
+    Go->go([$ch : ] method : void () {
       $ch->write(1);
     });
     
     my $value = (int)$ch->read;
   });
-  
-  $wg->wait;
+
+Select:
+
+  Go->start(method : int () {
+    my $ch = Go->make(1);
+    $ch->write(1);
+    
+    my $select = Go->new_select;
+    $select->add_read($ch);
+    my $result = $select->select;
+  });
+
+WaitGroup:
+
+  Go->start(method : int () {
+    my $wg = Go->new_wait_group(1);
+    
+    Go->go([$wg : ] method : void () {
+      $wg->done;
+    });
+    
+    $wg->wait;
+  });
+
+Command:
+
+  Go->start(method : int () {
+    my $cmd = Go->new_command(Go->bg, ["perl", "-e", "print 'Hello';"]);
+    my $status = $cmd->run;
+  });
+
+Sleep:
+
+  Go->start(method : int () {
+    Go->sleep_sec(0.1);
+  });
+
+Timer:
+
+  Go->start(method : int () {
+    my $timer = Go->new_timer_sec(0.1);
+    $timer->c->read;
+    $timer->stop;
+  });
+
+Ticker:
+
+  Go->start(method : int () {
+    my $ticker = Go->new_ticker_sec(0.1);
+    $ticker->c->read;
+    $ticker->stop;
+    $ticker->close;
+  });
+
+Signal:
+
+  Go->start(method : int () {
+    my $sig = Go->new_signal;
+    my $ch = Go->make(1);
+    $sig->notify($ch, SIGNAL_C->SIGTERM);
+    Sys->kill(SIGNAL_C->SIGTERM, Sys->process_id);
+    my $signal = $ch->read;
+  });
 
 =head1 Details
 
@@ -264,6 +338,17 @@ Exceptions:
 The start callback C<$start_cb> must be defined. Otherwise an exception is thrown.
 
 Rethrows any exception caught during C<$start_cb> execution with its original error ID.
+
+Examples:
+
+  # Nested Go->start calls are supported
+  my $ret = Go->start(method : int () {
+    my $inner_ret = Go->start(method : int () {
+      return 1;
+    });
+    
+    return $inner_ret + 1;
+  });
 
 =head1 Modules
 

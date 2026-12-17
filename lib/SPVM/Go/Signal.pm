@@ -12,19 +12,22 @@ L<Go::Signal|SPVM::Go::Signal> class in L<SPVM> provides a way to handle OS sign
 
 =head1 Usage
 
+  use Go;
   use Go::Signal;
   use Sys::Signal::Constant as SIGNAL_C;
   use Sys;
   
-  my $sig = Go::Signal->new;
-  
-  my $ch = Go->make(1);
-  
-  $sig->notify($ch, SIGNAL_C->SIGTERM);
-  
-  Sys->kill(SIGNAL_C->SIGTERM, Sys->process_id);
-  
-  my $signal = $ch->read;
+  Go->start(method : int () {
+    my $sig = Go::Signal->new;
+    
+    my $ch = Go->make(1);
+    
+    $sig->notify($ch, SIGNAL_C->SIGTERM);
+    
+    Sys->kill(SIGNAL_C->SIGTERM, Sys->process_id);
+    
+    my $signal = $ch->read;
+  });
 
 =head1 Constructor Methods
 

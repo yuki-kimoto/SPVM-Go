@@ -13,11 +13,13 @@ When the ticker ticks, the current L<Go::Time|SPVM::Go::Time> is written to the 
   use Go;
   use Go::Ticker;
   
-  my $ticker = Go::Ticker->new_ticker_sec(1.0);
-  my $time = $ticker->c->read;
-  $ticker->stop;
-  $ticker->close;
-
+  Go->start(method : int () {
+    my $ticker = Go::Ticker->new_ticker_sec(1.0);
+    my $time = $ticker->c->read;
+    $ticker->stop;
+    $ticker->close;
+  });
+  
 =head1 Class Methods
 
 =head2 new_ticker

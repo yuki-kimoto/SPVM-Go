@@ -14,32 +14,33 @@ Go::WaitGroup class in L<SPVM> manipulates waiting count.
 
 =head1 Usage
 
+  use Go;
   use Go::WaitGroup;
   use Fn;
   
-  my $wg = Go::WaitGroup->new;
-  
-  $wg->add(2);
-  
-  Go->go([$wg : ,] method : void () {
+  Go->start(method : int () {
+    my $wg = Go::WaitGroup->new;
     
-    Fn->defer([$wg : ,] method : void () {
-      $wg->done;
+    $wg->add(2);
+    
+    Go->go([$wg : ] method : void () {
+      Fn->defer([$wg : ] method : void () {
+        $wg->done;
+      });
+      
+      # Do something
     });
     
-    # Do something
-  });
-  
-  Go->go([$wg : ,] method : void () {
-    
-    Fn->defer([$wg : ,] method : void () {
-      $wg->done;
+    Go->go([$wg : ] method : void () {
+      Fn->defer([$wg : ] method : void () {
+        $wg->done;
+      });
+      
+      # Do something
     });
     
-    # Do something
+    $wg->wait;
   });
-  
-  $wg->wait;
 
 =head1 Fields
 

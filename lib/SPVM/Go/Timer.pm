@@ -7,16 +7,17 @@ SPVM::Go::Timer - Timers in Go
 L<Go::Timer|SPVM::Go::Timer> class in L<SPVM> provides timers for waiting and channel-based expiration notifications.
 
 When the timer expires, the current L<Go::Time|SPVM::Go::Time> is written to the channel.
-
 =head1 Usage
 
   use Go;
   use Go::Timer;
   
-  my $timer = Go::Timer->new_timer_sec(1.0);
-  my $time = $timer->c->read;
-  
-  Go::Timer->sleep_sec(0.5);
+  Go->start(method : int () {
+    my $timer = Go::Timer->new_timer_sec(1.0);
+    my $time = $timer->c->read;
+    
+    Go::Timer->sleep_sec(0.5);
+  });
 
 =head1 Class Methods
 

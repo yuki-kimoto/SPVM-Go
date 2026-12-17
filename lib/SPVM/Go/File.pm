@@ -19,9 +19,11 @@ Go::File class in L<SPVM> represents an operating system file descriptor, TCP so
   use Go;
   use Go::File;
   
-  my $file = Go::File->new_pipe_end($fd);
-  $file->write(Go->bg, "hello");
-  $file->close;
+  Go->start(method : int () {
+    my $file = Go::File->new_pipe_end($fd);
+    $file->write(Go->bg, "hello");
+    $file->close;
+  });
 
 =head1 Details
 

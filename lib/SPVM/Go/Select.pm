@@ -15,51 +15,28 @@ Go::Select class in L<SPVM> provies the features of Go select statement.
 =head1 Usage
 
   use Go;
+  use Go::Select;
   
-  my $wg = Go->new_wait_group(1);
-  Go->go([$wg : ,] method : void () {
-    
-    Fn->defer([$wg : ,] method : void () {
-      $wg->done;
-    });
-    
+  Go->start(method : int () {
     my $ch0 = Go->make;
-    
     my $ch1 = Go->make;
-    
     my $ch2 = Go->make;
-    
     my $ch3 = Go->make;
     
-    Go->go([$ch0 : , $ch1 : , $ch2 : , $ch3 : ,] method : void () {
-      
-      my $ch0 = $self->{ch0};
-      
+    Go->go([$ch0 : , $ch1 : , $ch2 : , $ch3 : ] method : void () {
       $ch0->write(1);
-      
-      my $ch1 = $self->{ch1};
-      
       $ch1->write(2);
-      
-      my $ch2 = $self->{ch2};
-      
       $ch2->write(3);
       
-      my $ch3 = $self->{ch3};
-      
       my $ok = 0;
-      
       my $value = (int)$ch3->read(\$ok);
     });
     
     my $select = Go::Select->new;
     
     $select->add_read($ch2);
-    
     $select->add_read($ch1);
-    
     $select->add_read($ch0);
-    
     $select->add_write($ch3 => 4);
     
     while (1) {
@@ -69,7 +46,6 @@ Go::Select class in L<SPVM> provies the features of Go select statement.
       
       if ($ok) {
         my $ch = $result->channel;
-        
         my $is_write = $result->is_write;
         
         if ($is_write) {
@@ -77,7 +53,6 @@ Go::Select class in L<SPVM> provies the features of Go select statement.
         }
         else {
           my $value = (int)$result->value;
-          
           $select->remove_read($ch);
         }
       }
@@ -86,10 +61,7 @@ Go::Select class in L<SPVM> provies the features of Go select statement.
         last;
       }
     }
-    
   });
-  
-  $wg->wait;
 
 =head1 Fields
 

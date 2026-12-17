@@ -14,22 +14,25 @@ The L<Go::Fsnotify|SPVM::Go::Fsnotify> class in L<SPVM|SPVM> provides methods to
 
 =head1 Usage
 
+  use Go;
   use Go::Fsnotify;
   
-  # Create a new watcher
-  my $watcher = Go::Fsnotify->new;
-  
-  # Add a directory to watch
-  $watcher->add("/path/to/dir");
-  
-  # Get events channel
-  my $events_ch = $watcher->events;
-  
-  # Read events
-  my $event = (Go::Fsnotify::Event)$events_ch->read;
-  
-  # Close the watcher
-  $watcher->close;
+  Go->start(method : int () {
+    # Create a new watcher
+    my $watcher = Go::Fsnotify->new;
+    
+    # Add a directory to watch
+    $watcher->add("/path/to/dir");
+    
+    # Get events channel
+    my $events_ch = $watcher->events;
+    
+    # Read events
+    my $event = (Go::Fsnotify::Event)$events_ch->read;
+    
+    # Close the watcher
+    $watcher->close;
+  });
 
 =head1 Class Methods
 
