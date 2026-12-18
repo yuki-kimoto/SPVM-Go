@@ -1,0 +1,49 @@
+class TestCase::TestUtil::Server::Echo::Minimal {
+  
+  use Fn;
+  use Go;
+  use TestUtil::Server::Echo::Minimal;
+  use TestUtil::Client::Echo;
+  
+  static method echo_and_stop_on_nul : int () {
+    
+    return Go->start(method : int () {
+      my $server = TestUtil::Server::Echo::Minimal->new;
+      
+      Fn->defer([$server : ] method : void () {
+        $server->close;
+      });
+      
+      my $client = TestUtil::Client::Echo->new({port => $server->port});
+      
+      Fn->defer([$client : ] method : void () {
+        $client->close;
+      });
+      
+      my $msg = "hello";
+      $client->write($msg, length $msg, 0);
+      
+      my $buf = new_string_len 16;
+      my $n = $client->read($buf, 16, 0);
+      unless ($n == length $msg) {
+        return 0;
+      }
+      my $got = Fn->substr($buf, 0, $n);
+      unless ($got eq $msg) {
+        return 0;
+      }
+      
+      # Send NUL byte to terminate the echo loop
+      $client->write("\0", 1, 0);
+      
+      my $eof_buf = new_string_len 16;
+      my $eof_n = $client->read($eof_buf, 16, 0);
+      unless ($eof_n == 0) {
+        return 0;
+      }
+      
+      return 1;
+    });
+  }
+  
+}

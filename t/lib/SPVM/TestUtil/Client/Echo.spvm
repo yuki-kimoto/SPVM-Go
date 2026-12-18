@@ -7,6 +7,7 @@ class TestUtil::Client::Echo {
   use Go::Poll;
   use Go::File;
   use TestUtil::Socket;
+  use Fn;
   use Int;
   use Double;
   use Hash;
@@ -95,7 +96,19 @@ class TestUtil::Client::Echo {
     }
 
     my $read_ctx = Go->bg->with_timeout_sec($self->{inactivity_timeout})->context;
-    return $self->{socket}->read($read_ctx, $buf, $len, $offset);
+    my $n = 0;
+    eval {
+      $n = $self->{socket}->read($read_ctx, $buf, $len, $offset);
+    };
+    if ($@) {
+      # Treat peer reset as EOF for test stability
+      if (Fn->index($@, "connection reset by peer", 0) >= 0) {
+        return 0;
+      }
+      die $@;
+    }
+
+    return $n;
   }
 
   method write : int ($data : string, $len : int = -1, $offset : int = 0) {

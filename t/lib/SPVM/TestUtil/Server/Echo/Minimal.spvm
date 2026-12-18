@@ -1,0 +1,118 @@
+# Copyright (c) 2026 Yuki Kimoto
+# MIT License
+
+class TestUtil::Server::Echo::Minimal extends TestUtil::Server::Echo::ConnectOnly {
+  use Go;
+  use Go::Context;
+  use Go::File;
+  use Go::File::Stream::TCP;
+  use TestUtil::Socket;
+  use Fn;
+  use Sys::IO;
+
+  # Class Methods
+  static method new : TestUtil::Server::Echo::Minimal () {
+
+    my $self = new TestUtil::Server::Echo::Minimal;
+
+    $self->init;
+
+    return $self;
+  }
+
+  # Instance Methods
+  protected method start_accept : void () {
+
+    my $accepted_sockets_h = $self->{accepted_sockets_h};
+
+    Go->go(my $cb = [$self : , $accepted_sockets_h : ] method {
+      while (1) {
+        unless ($self) {
+          last;
+        }
+
+        unless ($self->opened) {
+          last;
+        }
+
+        my $accepted_fd = -1;
+        eval {
+          $accepted_fd = $self->{server_socket}->accept;
+        };
+        if ($@) {
+          next;
+        }
+        unless ($self) {
+          last;
+        }
+
+        my $key = "$accepted_fd";
+        my $accepted_socket = TestUtil::Socket->new;
+        $accepted_socket->set_fd($accepted_fd);
+
+        if ($accepted_sockets_h) {
+          $accepted_sockets_h->set($key, $accepted_socket);
+        }
+
+        Go->go([$accepted_sockets_h : , $accepted_socket : , $accepted_fd : , $key : ] method : void () {
+          my $stream = Go::File->new_tcp($accepted_fd);
+          my $ctx = Go->bg;
+
+          eval {
+            while (1) {
+              my $buf = new_string_len 4096;
+              my $n = 0;
+              eval { $n = $stream->read($ctx, $buf, 4096, 0); };
+              if ($@) {
+                # Allow peer reset during read
+                if (Fn->index($@, "connection reset by peer", 0) >= 0) {
+                  last;
+                }
+                die $@;
+              }
+              if ($n <= 0) {
+                last;
+              }
+
+              # Stop echo loop on NUL byte
+              my $nul_pos = Fn->index($buf, "\0", 0);
+              my $write_len = $n;
+              my $stop_after_write = 0;
+              if ($nul_pos >= 0) {
+                $write_len = $nul_pos;
+                $stop_after_write = 1;
+              }
+
+              my $offset = 0;
+              while ($offset < $write_len) {
+                my $written = $stream->write($ctx, $buf, $write_len - $offset, $offset);
+                if ($written <= 0) {
+                  last;
+                }
+                $offset += $written;
+              }
+
+              if ($stop_after_write) {
+                last;
+              }
+            }
+          };
+
+          # Detach before closing to avoid double close with ConnectOnly#close
+          if ($accepted_sockets_h) {
+            $accepted_sockets_h->delete($key);
+          }
+
+          eval { $stream->close; };
+
+          my $fd = $accepted_socket->fd;
+          if ($fd >= 0) {
+            $accepted_socket->set_fd(-1);
+            eval { Sys::IO->close($fd); };
+          }
+        });
+      }
+    });
+    weaken $cb->{self};
+  }
+}
