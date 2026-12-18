@@ -1,13 +1,13 @@
 class TestCase::TestUtil::Server::Echo {
   use TestUtil::Server::Echo;
-  use TestUtil::EchoClient;
+  use TestUtil::Client::Echo;
   use Go;
   use Go::WaitGroup;
   use Fn;
   use StringList;
 
-  # Write all bytes from $data using EchoClient
-  private static method write_all : void ($client : TestUtil::EchoClient, $data : string) {
+  # Write all bytes from $data using Client::Echo
+  private static method write_all : void ($client : TestUtil::Client::Echo, $data : string) {
     my $len = length $data;
     my $offset = 0;
     while ($offset < $len) {
@@ -19,8 +19,8 @@ class TestCase::TestUtil::Server::Echo {
     }
   }
 
-  # Read exact $expected_len bytes using EchoClient
-  private static method read_exact : string ($client : TestUtil::EchoClient, $expected_len : int) {
+  # Read exact $expected_len bytes using Client::Echo
+  private static method read_exact : string ($client : TestUtil::Client::Echo, $expected_len : int) {
     my $out = (mutable string)new_string_len $expected_len;
     my $offset = 0;
     while ($offset < $expected_len) {
@@ -37,8 +37,8 @@ class TestCase::TestUtil::Server::Echo {
     return (string)$out;
   }
 
-  # Read until EOF (0 bytes returned) using EchoClient
-  private static method read_until_eof : string ($client : TestUtil::EchoClient) {
+  # Read until EOF (0 bytes returned) using Client::Echo
+  private static method read_until_eof : string ($client : TestUtil::Client::Echo) {
     my $chunks = StringList->new_ref(new string[0]);
     while (1) {
       my $buf = new_string_len 4096;
@@ -73,7 +73,7 @@ class TestCase::TestUtil::Server::Echo {
           die "Server should be opened.";
         }
 
-        my $client = TestUtil::EchoClient->new({port => $port});
+        my $client = TestUtil::Client::Echo->new({port => $port});
         unless ($client->opened) {
           die "Client should be opened.";
         }
@@ -139,7 +139,7 @@ class TestCase::TestUtil::Server::Echo {
         }
         my $payload = (string)$chars;
 
-        my $client = TestUtil::EchoClient->new({port => $port});
+        my $client = TestUtil::Client::Echo->new({port => $port});
         &write_all($client, $payload);
         my $echoed = &read_exact($client, $total_len);
 
@@ -177,7 +177,7 @@ class TestCase::TestUtil::Server::Echo {
         my $port = $server->port;
 
         # Echo bytes before NUL, then close server side
-        my $client1 = TestUtil::EchoClient->new({port => $port});
+        my $client1 = TestUtil::Client::Echo->new({port => $port});
         my $msg1 = (mutable string)new_string_len 6;
         $msg1->[0] = (byte)'a';
         $msg1->[1] = (byte)'b';
@@ -196,7 +196,7 @@ class TestCase::TestUtil::Server::Echo {
         }
 
         # Immediate NUL at index 0 writes nothing and closes
-        my $client2 = TestUtil::EchoClient->new({port => $port});
+        my $client2 = TestUtil::Client::Echo->new({port => $port});
         my $msg2 = (mutable string)new_string_len 3;
         $msg2->[0] = (byte)0;
         $msg2->[1] = (byte)'x';
@@ -238,7 +238,7 @@ class TestCase::TestUtil::Server::Echo {
         my $server = TestUtil::Server::Echo->new;
         my $port = $server->port;
 
-        my $client = TestUtil::EchoClient->new({port => $port});
+        my $client = TestUtil::Client::Echo->new({port => $port});
         &write_all($client, "ping");
         my $echoed = &read_exact($client, 4);
         unless ($echoed eq "ping") {
@@ -279,8 +279,8 @@ class TestCase::TestUtil::Server::Echo {
         my $port = $server->port;
 
         # Connect 2 clients and hold them open to occupy both semaphore slots
-        my $client1 = TestUtil::EchoClient->new({port => $port, inactivity_timeout => 5.0});
-        my $client2 = TestUtil::EchoClient->new({port => $port, inactivity_timeout => 5.0});
+        my $client1 = TestUtil::Client::Echo->new({port => $port, inactivity_timeout => 5.0});
+        my $client2 = TestUtil::Client::Echo->new({port => $port, inactivity_timeout => 5.0});
 
         &write_all($client1, "c1");
         &write_all($client2, "c2");
@@ -299,12 +299,12 @@ class TestCase::TestUtil::Server::Echo {
         }
 
         # Third client connects over TCP backlog, but echo cannot run until a slot frees
-        my $client3 = TestUtil::EchoClient->new({port => $port, inactivity_timeout => 5.0});
+        my $client3 = TestUtil::Client::Echo->new({port => $port, inactivity_timeout => 5.0});
         &write_all($client3, "c3");
 
         my $c3_wg = Go->new_wait_group(1);
         my $c3_ok = [0];
-        Go->go([$client3 : TestUtil::EchoClient, $c3_wg : Go::WaitGroup, $c3_ok : int[]] method : void () {
+        Go->go([$client3 : TestUtil::Client::Echo, $c3_wg : Go::WaitGroup, $c3_ok : int[]] method : void () {
           Fn->defer([$c3_wg : Go::WaitGroup] method : void () {
             $c3_wg->done;
           });
@@ -352,7 +352,7 @@ class TestCase::TestUtil::Server::Echo {
         my $server = TestUtil::Server::Echo->new({inactivity_timeout => 0.2});
         my $port = $server->port;
 
-        my $client = TestUtil::EchoClient->new({port => $port, inactivity_timeout => 2.0});
+        my $client = TestUtil::Client::Echo->new({port => $port, inactivity_timeout => 2.0});
 
         # Send nothing and wait past server inactivity_timeout; server should close connection
         my $eof_data = &read_until_eof($client);
@@ -438,7 +438,7 @@ class TestCase::TestUtil::Server::Echo {
       eval {
         for (my $i = 0; $i < 3; $i++) {
           my $server = TestUtil::Server::Echo->new({inactivity_timeout => 2.0});
-          my $client = TestUtil::EchoClient->new({port => $server->port, inactivity_timeout => 2.0});
+          my $client = TestUtil::Client::Echo->new({port => $server->port, inactivity_timeout => 2.0});
           &write_all($client, "bye");
           my $r = &read_exact($client, 3);
           unless ($r eq "bye") {

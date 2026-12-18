@@ -117,7 +117,7 @@ t/lib/SPVM/TestCase/Go/Timer.spvm
 t/lib/SPVM/TestCase/Go/WaitGroup.spvm
 t/lib/SPVM/TestCase/TestUtil/Server/Echo.spvm
 t/lib/SPVM/TestCase/TestUtil/Server/Echo/ConnectOnly.spvm
-t/lib/SPVM/TestUtil/EchoClient.spvm
+t/lib/SPVM/TestUtil/Client/Echo.spvm
 t/lib/SPVM/TestUtil/Server/Echo.spvm
 t/lib/SPVM/TestUtil/Server/Echo/ConnectOnly.spvm
 t/lib/SPVM/TestUtil/Socket.spvm

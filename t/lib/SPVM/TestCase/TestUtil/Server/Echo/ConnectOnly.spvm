@@ -2,7 +2,7 @@ class TestCase::TestUtil::Server::Echo::ConnectOnly {
   
   use Go;
   use TestUtil::Server::Echo::ConnectOnly;
-  use TestUtil::EchoClient;
+  use TestUtil::Client::Echo;
   
   static method basic : int () {
     
@@ -35,7 +35,7 @@ class TestCase::TestUtil::Server::Echo::ConnectOnly {
       
       my $server = TestUtil::Server::Echo::ConnectOnly->new;
       
-      my $client = TestUtil::EchoClient->new({port => $server->port});
+      my $client = TestUtil::Client::Echo->new({port => $server->port});
       
       $server->close;
       
@@ -51,7 +51,7 @@ class TestCase::TestUtil::Server::Echo::ConnectOnly {
       
       my $server = TestUtil::Server::Echo::ConnectOnly->new;
       
-      my $client = TestUtil::EchoClient->new({port => $server->port});
+      my $client = TestUtil::Client::Echo->new({port => $server->port});
       
       $client->close;
       
@@ -66,7 +66,7 @@ class TestCase::TestUtil::Server::Echo::ConnectOnly {
     return Go->start(method : int () {
       my $server = TestUtil::Server::Echo::ConnectOnly->new;
       
-      my $client = TestUtil::EchoClient->new({port => $server->port});
+      my $client = TestUtil::Client::Echo->new({port => $server->port});
       
       $server->close;
       
@@ -85,7 +85,7 @@ class TestCase::TestUtil::Server::Echo::ConnectOnly {
         $server->close;
       });
       
-      my $client = TestUtil::EchoClient->new({port => $server->port});
+      my $client = TestUtil::Client::Echo->new({port => $server->port});
       
       $client->close;
       
