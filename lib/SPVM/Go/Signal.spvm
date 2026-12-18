@@ -6,7 +6,6 @@ class Go::Signal {
   
   use Go;
   use Go::Channel;
-  use Go::WaitGroup;
   use Hash;
   use List;
   use Fn;
@@ -16,15 +15,9 @@ class Go::Signal {
   
   has uv_signal_infos_h : Hash of Go::Signal::Info;
   
-  has close_wg : Go::WaitGroup;
-  
   static method new : Go::Signal () {
     
     my $self = new Go::Signal;
-    
-    # Init close_wg before validation
-    my $close_wg = Go->new_wait_group;
-    $self->{close_wg} = $close_wg;
     
     my $uv_loop = Go->uv_loop;
     unless ($uv_loop) {
@@ -117,7 +110,6 @@ class Go::Signal {
   
   method DESTROY : void () {
     $self->reset;
-    $self->{close_wg}->wait;
   }
   
   private method find_signal_info : Go::Signal::Info ($signal : int) {
@@ -160,7 +152,6 @@ class Go::Signal {
       
       my $address = Fn->to_address($uv_signal);
       $uv_signal_infos_h->{$address} = $signal_info;
-      $self->{close_wg}->add(1);
     }
     
     return $signal_info;
@@ -181,10 +172,10 @@ class Go::Signal {
       return;
     }
     
-    my $close_wg = $self->{close_wg};
-    my $close_cb = [$signal_info : Go::Signal::Info, $close_wg : Go::WaitGroup] method : void ($uv_handle : UV::Handle::Signal) {
-      $signal_info->{uv_signal} = undef;
-      $close_wg->done;
+    my $close_cb = [$signal_info : Go::Signal::Info] method : void ($uv_handle : UV::Handle::Signal) {
+      if ($signal_info) {
+        $signal_info->{uv_signal} = undef;
+      }
     };
     $uv_signal->close($close_cb);
     
