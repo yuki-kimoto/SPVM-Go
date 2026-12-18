@@ -34,7 +34,11 @@ class Go::File {
   # Fields
   has fd : ro int;
   
-  has opened : ro byte;
+  has opened : virtual ro byte
+    get {
+      die "Go::File#opened is not implemented.";
+    }
+  ;
   
   # Class Methods
   static method new_file : Go::File::Raw ($fd : int) {
@@ -70,7 +74,6 @@ class Go::File {
     
     $self->{fd} = $dup_fd;
     $self->{uv_stream} = $uv_tcp;
-    $self->{opened} = 1;
     
     return $self;
   }
@@ -94,7 +97,6 @@ class Go::File {
     
     $self->{fd} = $dup_fd;
     $self->{uv_stream} = $uv_pipe;
-    $self->{opened} = 1;
     
     return $self;
   }

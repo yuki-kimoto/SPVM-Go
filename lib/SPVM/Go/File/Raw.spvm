@@ -8,6 +8,14 @@ class Go::File::Raw extends Go::File {
   use Go::Context;
   use Sys;
   
+  has opened : virtual ro byte
+    get {
+      my $opened = $self->{fd} >= 0;
+      
+      return $opened;
+    }
+  ;
+  
   method read : int ($context : Go::Context, $string : mutable string, $length : int = -1, $offset : int = 0) {
     
     my $fd = $self->{fd};
