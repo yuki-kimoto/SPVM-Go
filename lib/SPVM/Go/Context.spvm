@@ -5,7 +5,6 @@ class Go::Context {
   version_from Go;
   
   use Go::Channel;
-  use Go::WaitGroup;
   use Go::Time;
   use Go::Context::Derived;
   use Go::Context::Value;
@@ -37,8 +36,6 @@ class Go::Context {
   has uv_timer : UV::Handle::Timer;
   
   has opened : byte;
-  
-  has close_wg : Go::WaitGroup;
   
   our $BACKGROUND_CONTEXT : Go::Context;
 
@@ -153,7 +150,6 @@ class Go::Context {
     weaken $self->{parent};
     
     $self->{done} = Go->make;
-    $self->{close_wg} = Go->new_wait_group;
     $self->{opened} = 1;
     
     my $default_err = $err;
@@ -161,6 +157,10 @@ class Go::Context {
     
     # Cancel child context, close timer, and propagate to descendants
     my $cancel_with_err = [$self : ] method : void ($cancel_err : int, $cancel_cause : string) {
+      
+      unless ($self) {
+        return;
+      }
       
       $self->close;
       
@@ -228,8 +228,10 @@ class Go::Context {
       $self->{uv_timer} = $uv_timer;
       
       my $timer_cb = [$self : , $cancel_with_err : , $default_cause : string] method : void ($timer : UV::Handle::Timer) {
-        if (my $t = $self->{uv_timer}) {
-          $t->stop;
+        if ($self) {
+          if (my $t = $self->{uv_timer}) {
+            $t->stop;
+          }
         }
         $cancel_with_err->(basic_type_id Go::Context::Error::DeadlineExceeded, $default_cause);
       };
@@ -277,14 +279,10 @@ class Go::Context {
     $self->{opened} = 0;
     
     if (my $uv_timer = $self->{uv_timer}) {
-      my $close_wg = $self->{close_wg};
-      $close_wg->add(1);
-      
-      my $close_cb = [$self : , $close_wg : ] method : void ($uv_handle : UV::Handle) {
+      my $close_cb = [$self : ] method : void ($uv_handle : UV::Handle) {
         if ($self) {
           $self->{uv_timer} = undef;
         }
-        $close_wg->done;
       };
       weaken $close_cb->{self};
       
@@ -295,8 +293,5 @@ class Go::Context {
   
   method DESTROY : void () {
     $self->close;
-    if (my $close_wg = $self->{close_wg}) {
-      $close_wg->wait;
-    }
   }
 }
