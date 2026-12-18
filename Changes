@@ -1,5 +1,21 @@
 Revision history for SPVM::Go
 
+0.082 2026-12-18
+  [Incompatible Changes]
+    - Forbid Go::File::Stream#fd.
+  [Changes]
+    - Require SPVM 0.990210.
+  [Internal Changes]
+    - Make opened a virtual method in Go::Poll, Go::Timer, Go::Ticker, Go::Fsnotify, Go::Signal, Go::Cmd, Go::File, and Go::Context.
+    - Remove close_wg field from Go::Poll, Go::Timer, Go::Ticker, Go::File, Go::Fsnotify, Go::Signal, Go::Cmd, and Go::Context.
+    - Remove unneeded close_wg and weak container/ref wrapper logic in async components.
+    - Move connect, accept, and read/write operations into TestUtil::Socket.
+    - Rename Connect::Minimal to Echo::ConnectOnly, rename EchoClient to Client::Echo, and separate initialization into protected init in TestUtil::Server::Echo::ConnectOnly.
+  [Test Improvement]
+    - Add TestUtil::Server::Echo::Minimal and its tests.
+    - Add TODO notes for echo server tests.
+    - Fix TestUtil::EchoClient connect bug.
+
 0.081 2026-12-17
   [Incompatible Changes]
     - Remove Go::Schedule#run method.
