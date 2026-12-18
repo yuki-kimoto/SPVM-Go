@@ -28,6 +28,12 @@ class Go::File::Stream extends Go::File {
   
   has write_stop_ch : Go::Channel;
   
+  has fd : virtual ro int
+    get {
+      die "Cannot get the file descriptor of Go::File::Stream object.";
+    }
+  ;
+  
   has opened : virtual ro byte
     get {
       my $uv_stream = $self->{uv_stream};
