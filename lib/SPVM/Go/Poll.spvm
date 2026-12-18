@@ -10,7 +10,6 @@ class Go::Poll {
   use Go::Channel;
   use Go::Context;
   use Go::Select;
-  use Go::WaitGroup;
   use UV;
   use UV::Constant as UV_C;
   use UV::Handle;
@@ -25,15 +24,10 @@ class Go::Poll {
   
   has opened : ro byte;
   
-  has close_wg : Go::WaitGroup;
-  
   # Class Methods
   static method new_poll : Go::Poll ($fd : int) {
     
     my $self = new Go::Poll;
-    
-    my $close_wg = Go->new_wait_group;
-    $self->{close_wg} = $close_wg;
     
     unless ($fd >= 0) {
       die "The file descriptor \$fd must be a non-negative value.";
@@ -46,7 +40,6 @@ class Go::Poll {
     
     my $uv_poll = UV::Handle::Poll->new;
     $uv_loop->poll_init($uv_poll, $fd);
-    $close_wg->add(1);
     
     $self->{fd} = $fd;
     $self->{uv_poll} = $uv_poll;
@@ -120,11 +113,8 @@ class Go::Poll {
       return;
     }
     
-    my $close_wg = $self->{close_wg};
-    
-    my $close_cb = [$self : , $close_wg : ] method : void ($uv_handle : UV::Handle) {
+    my $close_cb = [$self : ] method : void ($uv_handle : UV::Handle) {
       $self->{uv_poll} = undef;
-      $close_wg->done;
     };
     weaken $close_cb->{self};
     
@@ -142,7 +132,6 @@ class Go::Poll {
   method DESTROY : void () {
     
     $self->close;
-    $self->{close_wg}->wait;
   }
   
 }
