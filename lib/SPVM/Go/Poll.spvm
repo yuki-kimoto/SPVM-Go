@@ -114,7 +114,9 @@ class Go::Poll {
     }
     
     my $close_cb = [$self : ] method : void ($uv_handle : UV::Handle) {
-      $self->{uv_poll} = undef;
+      if ($self) {
+        $self->{uv_poll} = undef;
+      }
     };
     weaken $close_cb->{self};
     
