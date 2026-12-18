@@ -14,7 +14,15 @@ class Go::Signal::Info {
   
   has signum : int;
   
-  has opened : byte;
+  has opened : virtual ro byte
+    get {
+      my $uv_signal = $self->{uv_signal};
+      
+      my $opened = $uv_signal && !$uv_signal->is_closing;
+      
+      return $opened;
+    }
+  ;
   
   has channels : Go::Channel[];
   

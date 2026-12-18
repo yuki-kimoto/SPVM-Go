@@ -137,7 +137,6 @@ class Go::Signal {
     if ($signal_info) {
       my $uv_signal = $signal_info->{uv_signal};
       $uv_signal->start($signal_cb, $signal);
-      $signal_info->{opened} = 1;
     }
     else {
       my $uv_signal = UV::Handle::Signal->new;
@@ -147,7 +146,6 @@ class Go::Signal {
       $signal_info = new Go::Signal::Info;
       $signal_info->{uv_signal} = $uv_signal;
       $signal_info->{signum} = $signal;
-      $signal_info->{opened} = 1;
       $signal_info->{channels} = new Go::Channel[0];
       
       my $address = Fn->to_address($uv_signal);
@@ -163,7 +161,7 @@ class Go::Signal {
       return;
     }
     
-    unless ($signal_info->{opened}) {
+    unless ($signal_info->opened) {
       return;
     }
     
@@ -178,8 +176,6 @@ class Go::Signal {
       }
     };
     $uv_signal->close($close_cb);
-    
-    $signal_info->{opened} = 0;
   }
   
 }
