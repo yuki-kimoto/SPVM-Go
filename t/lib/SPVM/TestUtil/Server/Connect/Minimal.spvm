@@ -140,32 +140,28 @@ class TestUtil::Server::Connect::Minimal {
     my $close_wg = $self->{close_wg};
     
     $close_wg->add(1);
-    Go->go(my $cb = [$self : , $close_wg : , ] method : void () {
-      # TODO: need this scope for SPVM bug
-      # https://github.com/yuki-kimoto/SPVM/issues/951
-      {
-        Fn->defer([$close_wg : ] method : void () {
-          $close_wg->done;
-        });
+    Go->go(my $cb = [$self : , $close_wg : , ] method {
+      Fn->defer([$close_wg : ] method {
+        $close_wg->done;
+      });
 
-        while (1) {
-          unless ($self->opened) {
-            last;
-          }
-
-          my $accepted_fd = -1;
-          eval {
-            $accepted_fd = $self->accept;
-          };
-          if ($@) {
-            next;
-          }
-
-          # Store accepted socket for cleanup on close
-          my $accepted_socket = TestUtil::Socket->new;
-          $accepted_socket->set_fd($accepted_fd);
-          $self->{accepted_sockets_h}->set("$accepted_fd", $accepted_socket);
+      while (1) {
+        unless ($self->opened) {
+          last;
         }
+
+        my $accepted_fd = -1;
+        eval {
+          $accepted_fd = $self->accept;
+        };
+        if ($@) {
+          next;
+        }
+
+        # Store accepted socket for cleanup on close
+        my $accepted_socket = TestUtil::Socket->new;
+        $accepted_socket->set_fd($accepted_fd);
+        $self->{accepted_sockets_h}->set("$accepted_fd", $accepted_socket);
       }
     });
     weaken $cb->{self};
