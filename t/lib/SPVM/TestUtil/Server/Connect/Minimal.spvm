@@ -129,35 +129,34 @@ class TestUtil::Server::Connect::Minimal {
 
   private method start_accept : void () {
 
-    my $ref = [$self : TestUtil::Server::Connect::Minimal] method {};
-    Go->go(my $cb = [$ref : , ] method {
+    Go->go(my $cb = [$self : , ] method {
       while (1) {
-        unless ($ref->{self}) {
+        unless ($self) {
           last;
         }
         
-        unless ($ref->{self}->opened) {
+        unless ($self->opened) {
           last;
         }
         
         my $accepted_fd = -1;
         eval {
-          $accepted_fd = $ref->{self}->accept;
+          $accepted_fd = $self->accept;
         };
         if ($@) {
           next;
         }
-        unless ($ref->{self}) {
+        unless ($self) {
           last;
         }
         
         # Store accepted socket for cleanup on close
         my $accepted_socket = TestUtil::Socket->new;
         $accepted_socket->set_fd($accepted_fd);
-        $ref->{self}->{accepted_sockets_h}->set("$accepted_fd", $accepted_socket);
+        $self->{accepted_sockets_h}->set("$accepted_fd", $accepted_socket);
       }
     });
-    weaken $ref->{self};
+    weaken $cb->{self};
     
   }
 }
