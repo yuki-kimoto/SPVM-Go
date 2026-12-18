@@ -88,4 +88,38 @@ class TestUtil::Socket {
       return $accepted_fd;
     }
   }
+
+  method read : int ($context : Go::Context, $buf : mutable string, $len : int = -1, $offset : int = 0) {
+
+    unless ($self->opened) {
+      die "The socket is already closed.";
+    }
+
+    unless ($buf) {
+      die "The buffer must be defined.";
+    }
+
+    if ($len < 0) {
+      $len = (length $buf) - $offset;
+    }
+
+    return $self->{go_file}->read($context, $buf, $len, $offset);
+  }
+
+  method write : int ($context : Go::Context, $data : string, $len : int = -1, $offset : int = 0) {
+
+    unless ($self->opened) {
+      die "The socket is already closed.";
+    }
+
+    unless ($data) {
+      die "The data must be defined.";
+    }
+
+    if ($len < 0) {
+      $len = (length $data) - $offset;
+    }
+
+    return $self->{go_file}->write($context, $data, $len, $offset);
+  }
 }

@@ -94,16 +94,8 @@ class TestUtil::EchoClient {
       die "The client is already closed.";
     }
 
-    unless ($buf) {
-      die "The buffer must be defined.";
-    }
-
-    if ($len < 0) {
-      $len = (length $buf) - $offset;
-    }
-
     my $read_ctx = Go->bg->with_timeout_sec($self->{inactivity_timeout})->context;
-    return $self->{socket}->go_file->read($read_ctx, $buf, $len, $offset);
+    return $self->{socket}->read($read_ctx, $buf, $len, $offset);
   }
 
   method write : int ($data : string, $len : int = -1, $offset : int = 0) {
@@ -112,16 +104,8 @@ class TestUtil::EchoClient {
       die "The client is already closed.";
     }
 
-    unless ($data) {
-      die "The data must be defined.";
-    }
-
-    if ($len < 0) {
-      $len = (length $data) - $offset;
-    }
-
     my $write_ctx = Go->bg->with_timeout_sec($self->{inactivity_timeout})->context;
-    return $self->{socket}->go_file->write($write_ctx, $data, $len, $offset);
+    return $self->{socket}->write($write_ctx, $data, $len, $offset);
   }
 
   method close : void () {
