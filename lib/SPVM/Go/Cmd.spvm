@@ -6,7 +6,6 @@ class Go::Cmd {
   use Go::File;
   use Go::File::Raw;
   use Go::File::Stream::Pipe;
-  use Go::WaitGroup;
   use UV::Constant as UV_C;
   use UV::ProcessOptions;
   use UV::StdioContainer;
@@ -39,8 +38,6 @@ class Go::Cmd {
   
   has exit_ch : Go::Channel;
   
-  has close_wg : Go::WaitGroup;
-  
   has exit_status : long;
   
   has term_signal : int;
@@ -56,12 +53,7 @@ class Go::Cmd {
     
     my $self = new Go::Cmd;
     
-    # Init close_wg early for safe cleanup
-    my $close_wg = Go->new_wait_group;
-    $self->{close_wg} = $close_wg;
-    
     my $uv_process = UV::Handle::Process->new;
-    $close_wg->add(1);
     $self->{uv_process} = $uv_process;
     $self->{opened} = 1;
     
@@ -98,19 +90,23 @@ class Go::Cmd {
     $self->{term_signal} = 0;
     
     my $exit_cb = [$self : ] method : void ($uv_process : UV::Handle::Process, $exit_status : long, $term_signal : int) {
-      $self->{exit_status} = $exit_status;
-      $self->{term_signal} = $term_signal;
-      
-      my $exit_ch = $self->{exit_ch};
-      
-      $exit_ch->close;
+      if ($self) {
+        $self->{exit_status} = $exit_status;
+        $self->{term_signal} = $term_signal;
+        
+        my $exit_ch = $self->{exit_ch};
+        
+        $exit_ch->close;
+      }
     };
     weaken $exit_cb->{self};
     $options->set_exit_cb($exit_cb);
     
     my $kill_cb = [$self : , ] method : void () {
-      my $uv_process = $self->{uv_process};
-      $uv_process->kill(SIGNAL_C->SIGKILL);
+      if ($self) {
+        my $uv_process = $self->{uv_process};
+        $uv_process->kill(SIGNAL_C->SIGKILL);
+      }
     };
     weaken $kill_cb->{self};
     
@@ -177,11 +173,11 @@ class Go::Cmd {
     }
     
     my $uv_process = $self->{uv_process};
-    my $close_wg = $self->{close_wg};
     
-    my $close_cb = [$self : , $close_wg : ] method : void ($handle : UV::Handle) {
-      $self->{uv_process} = undef;
-      $close_wg->done;
+    my $close_cb = [$self : ] method : void ($handle : UV::Handle) {
+      if ($self) {
+        $self->{uv_process} = undef;
+      }
     };
     weaken $close_cb->{self};
     $uv_process->close($close_cb);
@@ -192,9 +188,6 @@ class Go::Cmd {
   method DESTROY : void () {
     
     $self->close;
-    
-    my $close_wg = $self->{close_wg};
-    $close_wg->wait;
   }
   
   private method to_uv_process_options : UV::ProcessOptions () {
