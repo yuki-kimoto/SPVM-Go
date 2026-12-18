@@ -22,7 +22,15 @@ class Go::Poll {
   
   has stop_ch : Go::Channel;
   
-  has opened : ro byte;
+  has opened : virtual ro byte
+    get {
+      my $uv_poll = $self->{uv_poll};
+      
+      my $opened = $uv_poll && !$uv_poll->is_closing;
+      
+      return $opened;
+    }
+  ;
   
   # Class Methods
   static method new_poll : Go::Poll ($fd : int) {
@@ -43,7 +51,6 @@ class Go::Poll {
     
     $self->{fd} = $fd;
     $self->{uv_poll} = $uv_poll;
-    $self->{opened} = 1;
     
     return $self;
   }
@@ -65,7 +72,7 @@ class Go::Poll {
       die "Go::Context \$context must be defined.";
     }
     
-    unless ($self->{opened}) {
+    unless ($self->opened) {
       die "The poll is already closed.";
     }
     
@@ -96,7 +103,7 @@ class Go::Poll {
     
     my $status = $status_ref->[0];
     
-    unless ($self->{opened}) {
+    unless ($self->opened) {
       die "The poll is closed.";
     }
     elsif ($context->err > 0) {
@@ -109,7 +116,7 @@ class Go::Poll {
   
   method close : void () {
     
-    unless ($self->{opened}) {
+    unless ($self->opened) {
       return;
     }
     
@@ -122,7 +129,6 @@ class Go::Poll {
     
     my $uv_poll = $self->{uv_poll};
     $uv_poll->close($close_cb);
-    $self->{opened} = 0;
     $self->{fd} = -1;
     
     if (my $stop_ch = $self->{stop_ch}) {
