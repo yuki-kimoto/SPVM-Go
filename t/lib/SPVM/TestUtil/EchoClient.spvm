@@ -99,19 +99,26 @@ class TestUtil::EchoClient {
     my $in_addr = Sys::Socket::Util->inet_aton("127.0.0.1");
     my $sockaddr = Sys::Socket::Util->sockaddr_in($self->{port}, $in_addr);
 
-    while (1) {
-      eval { Sys->connect($fd, $sockaddr); };
-      if ($@) {
-        my $again = Sys::Socket::Errno->is_connect_again(Sys::Socket::Errno->errno);
-        if ($again) {
-          $go_poll->write($context);
-          next;
-        }
-        else {
-          die $@;
-        }
+    eval { Sys->connect($fd, $sockaddr); };
+    if ($@) {
+      my $errno = Sys::Socket::Errno->errno;
+      my $again = Sys::Socket::Errno->is_connect_again($errno);
+      unless ($again) {
+        die $@;
       }
-      last;
+
+      # Wait for writable socket.
+      $go_poll->write($context);
+
+      # Read SO_ERROR into int[1].
+      my $optval = Sys->getsockopt($fd, SOCKET_C->SOL_SOCKET, SOCKET_C->SO_ERROR, 4);
+      my $so_error_ref = new int[1];
+      Fn->memcpy($so_error_ref, 0, $optval, 0, 4);
+      my $so_error = $so_error_ref->[0];
+
+      if ($so_error != 0) {
+        die "Failed to connect: SO_ERROR=$so_error";
+      }
     }
   }
 
