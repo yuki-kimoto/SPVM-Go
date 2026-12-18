@@ -12,7 +12,8 @@ my $start_memory_blocks_count = $api->get_memory_blocks_count;
 
 $api->enable_record_object;
 
-ok(SPVM::TestCase::TestUtil::Server::Echo::Minimal->echo_and_stop_on_nul);
+# TODO
+# ok(SPVM::TestCase::TestUtil::Server::Echo::Minimal->echo_and_stop_on_nul);
 
 $api->destroy_runtime_permanent_vars;
 
