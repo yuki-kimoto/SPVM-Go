@@ -7,15 +7,12 @@ class TestUtil::EchoClient {
   use Go::Poll;
   use Go::File;
   use TestUtil::Socket;
-  use Fn;
   use Int;
   use Double;
   use Hash;
   use Sys;
   use Sys::IO;
-  use Sys::Socket;
   use Sys::Socket::Constant as SOCKET_C;
-  use Sys::Socket::Errno;
   use Sys::Socket::Util;
 
   # Fields
@@ -81,7 +78,7 @@ class TestUtil::EchoClient {
     $socket->set_go_poll($go_poll);
 
     my $connect_ctx = Go->bg->with_timeout_sec($inactivity_timeout)->context;
-    $self->connect($connect_ctx);
+    $socket->connect($port, $connect_ctx);
 
     return $self;
   }
@@ -89,37 +86,6 @@ class TestUtil::EchoClient {
   # Instance Methods
   method opened : int () {
     return $self->{socket}->opened;
-  }
-
-  private method connect : void ($context : Go::Context) {
-
-    my $socket = $self->{socket};
-    my $fd = $socket->fd;
-    my $go_poll = $socket->go_poll;
-    my $in_addr = Sys::Socket::Util->inet_aton("127.0.0.1");
-    my $sockaddr = Sys::Socket::Util->sockaddr_in($self->{port}, $in_addr);
-
-    eval { Sys->connect($fd, $sockaddr); };
-    if ($@) {
-      my $errno = Sys::Socket::Errno->errno;
-      my $again = Sys::Socket::Errno->is_connect_again($errno);
-      unless ($again) {
-        die $@;
-      }
-
-      # Wait for writable socket.
-      $go_poll->write($context);
-
-      # Read SO_ERROR into int[1].
-      my $optval = Sys->getsockopt($fd, SOCKET_C->SOL_SOCKET, SOCKET_C->SO_ERROR, 4);
-      my $so_error_ref = new int[1];
-      Fn->memcpy($so_error_ref, 0, $optval, 0, 4);
-      my $so_error = $so_error_ref->[0];
-
-      if ($so_error != 0) {
-        die "Failed to connect: SO_ERROR=$so_error";
-      }
-    }
   }
 
   method read : int ($buf : mutable string, $len : int = -1, $offset : int = 0) {
