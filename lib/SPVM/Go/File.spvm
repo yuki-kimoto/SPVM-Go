@@ -6,7 +6,6 @@ class Go::File {
   version_from Go;
   
   use Go::Context;
-  use Go::WaitGroup;
   use Go::File::Raw;
   use Go::File::Stream::Pipe;
   use Go::File::Stream::TCP;
@@ -36,8 +35,6 @@ class Go::File {
   has fd : ro int;
   
   has opened : ro byte;
-  
-  has close_wg : Go::WaitGroup;
   
   # Class Methods
   static method new_file : Go::File::Raw ($fd : int) {
@@ -69,8 +66,6 @@ class Go::File {
     my $uv_loop = Go->uv_loop;
     my $uv_tcp = UV::Handle::TCP->new;
     $uv_loop->tcp_init($uv_tcp);
-    my $close_wg = $self->{close_wg};
-    $close_wg->add(1);
     $uv_tcp->open($dup_fd);
     
     $self->{fd} = $dup_fd;
@@ -95,8 +90,6 @@ class Go::File {
     my $uv_loop = Go->uv_loop;
     my $uv_pipe = UV::Handle::Pipe->new;
     $uv_loop->pipe_init($uv_pipe, 0);
-    my $close_wg = $self->{close_wg};
-    $close_wg->add(1);
     $uv_pipe->open($dup_fd);
     
     $self->{fd} = $dup_fd;
@@ -117,8 +110,6 @@ class Go::File {
   protected method init : void () {
     
     $self->{fd} = -1;
-    
-    $self->{close_wg} = Go->new_wait_group;
   }
   
   method read : int ($context : Go::Context, $string : mutable string, $length : int = -1, $offset : int = 0) {

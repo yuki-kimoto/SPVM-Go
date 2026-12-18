@@ -182,10 +182,10 @@ class Go::File::Stream extends Go::File {
     
     if (my $uv_stream = $self->{uv_stream}) {
       
-      my $close_wg = $self->{close_wg};
-      my $close_cb = [$self : , $close_wg : ] method : void ($uv_handle : UV::Handle) {
-        $self->{uv_stream} = undef;
-        $close_wg->done;
+      my $close_cb = [$self : ] method : void ($uv_handle : UV::Handle) {
+        if ($self) {
+          $self->{uv_stream} = undef;
+        }
       };
       weaken $close_cb->{self};
       
@@ -216,15 +216,12 @@ class Go::File::Stream extends Go::File {
     }
     
     $self->{uv_stream} = $uv_stream;
-    my $close_wg = $self->{close_wg};
-    $close_wg->add(1);
     $self->{opened} = 1;
   }
   
   method DESTROY : void () {
     
     $self->close;
-    $self->{close_wg}->wait;
   }
   
 }
