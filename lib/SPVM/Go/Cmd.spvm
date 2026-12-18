@@ -46,7 +46,15 @@ class Go::Cmd {
   
   has waited : byte;
   
-  has opened : byte;
+  has opened : virtual ro byte
+    get {
+      my $uv_process = $self->{uv_process};
+      
+      my $opened = $uv_process && !$uv_process->is_closing;
+      
+      return $opened;
+    }
+  ;
   
   # Class Methods
   static method new_command : Go::Cmd ($context : Go::Context, $command : string[]) {
@@ -55,7 +63,6 @@ class Go::Cmd {
     
     my $uv_process = UV::Handle::Process->new;
     $self->{uv_process} = $uv_process;
-    $self->{opened} = 1;
     
     my $exit_ch = Go->make;
     $self->{exit_ch} = $exit_ch;
@@ -70,7 +77,7 @@ class Go::Cmd {
   # Instance Methods
   method start : void () {
     
-    unless ($self->{opened}) {
+    unless ($self->opened) {
       die "This command is already closed.";
     }
     
@@ -134,7 +141,7 @@ class Go::Cmd {
   
   method wait : long () {
     
-    unless ($self->{opened}) {
+    unless ($self->opened) {
       die "This command is already closed.";
     }
     
@@ -168,7 +175,7 @@ class Go::Cmd {
   
   method close : void () {
     
-    unless ($self->{opened}) {
+    unless ($self->opened) {
       return;
     }
     
@@ -181,8 +188,6 @@ class Go::Cmd {
     };
     weaken $close_cb->{self};
     $uv_process->close($close_cb);
-    
-    $self->{opened} = 0;
   }
   
   method DESTROY : void () {
