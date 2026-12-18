@@ -6,7 +6,6 @@ class Go::Fsnotify {
   
   use Go;
   use Go::Channel;
-  use Go::WaitGroup;
   use Go::Fsnotify::Info;
   use Go::Fsnotify::Event;
   use UV;
@@ -23,15 +22,9 @@ class Go::Fsnotify {
   
   has events_ch : Go::Channel;
   
-  has close_wg : Go::WaitGroup;
-  
   # Class Methods
   static method new : Go::Fsnotify () {
     my $self = new Go::Fsnotify;
-    
-    # Init close_wg before validation
-    my $close_wg = Go->new_wait_group;
-    $self->{close_wg} = $close_wg;
     
     my $uv_loop = Go->uv_loop;
     unless ($uv_loop) {
@@ -110,7 +103,6 @@ class Go::Fsnotify {
   
   method DESTROY : void () {
     $self->close;
-    $self->{close_wg}->wait;
   }
   
   private method find_fs_event_info : Go::Fsnotify::Info ($dir : string) {
@@ -146,7 +138,6 @@ class Go::Fsnotify {
       
       my $address = Fn->to_address($fs_event);
       $uv_fs_event_infos_h->{$address} = $info;
-      $self->{close_wg}->add(1);
     }
     
     return $info;
@@ -169,10 +160,10 @@ class Go::Fsnotify {
     
     $fs_event->stop;
     
-    my $close_wg = $self->{close_wg};
-    my $close_cb = [$info : Go::Fsnotify::Info, $close_wg : Go::WaitGroup] method : void ($uv_handle : UV::Handle) {
-      $info->{uv_fs_event} = undef;
-      $close_wg->done;
+    my $close_cb = [$info : Go::Fsnotify::Info] method : void ($uv_handle : UV::Handle) {
+      if ($info) {
+        $info->{uv_fs_event} = undef;
+      }
     };
     $fs_event->close($close_cb);
     
