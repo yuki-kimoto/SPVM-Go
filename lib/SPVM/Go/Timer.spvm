@@ -22,8 +22,6 @@ class Go::Timer {
   
   has opened : byte;
   
-  has close_wg : Go::WaitGroup;
-  
   # Class Methods
   static method sleep : void ($duration : Go::Duration_1l) {
     
@@ -59,10 +57,6 @@ class Go::Timer {
   # Instance Methods
   protected method init : void ($options : object[] = undef) {
     
-    # Init close_wg before validation
-    my $close_wg = Go->new_wait_group;
-    $self->{close_wg} = $close_wg;
-    
     my $options_h = Fn->to_hash($options);
     
     unless ($options_h->exists("duration_nsec")) {
@@ -78,7 +72,6 @@ class Go::Timer {
     my $uv_loop = Go->uv_loop;
     my $uv_timer = UV::Handle::Timer->new;
     $uv_loop->timer_init($uv_timer);
-    $close_wg->add(1);
     $self->{uv_timer} = $uv_timer;
     $self->{opened} = 1;
     
@@ -161,11 +154,10 @@ class Go::Timer {
     
     my $uv_timer = $self->{uv_timer};
     
-    my $close_wg = $self->{close_wg};
-    
-    my $close_cb = [$self : , $close_wg : ] method : void ($uv_handle : UV::Handle) {
-      $close_wg->done;
-      $self->{uv_timer} = undef;
+    my $close_cb = [$self : ] method : void ($uv_handle : UV::Handle) {
+      if ($self) {
+        $self->{uv_timer} = undef;
+      }
     };
     weaken $close_cb->{self};
     
@@ -178,9 +170,6 @@ class Go::Timer {
   method DESTROY : void () {
     
     $self->close;
-    my $close_wg = $self->{close_wg};
-    
-    $close_wg->wait;
   }
   
 }
