@@ -71,7 +71,7 @@ unless ($meta) {
 $jobs //= 1;
 
 my %configure_requires_and_prereq_pm = (
-  'SPVM' => '0.990207',
+  'SPVM' => '0.990210',
 );
 WriteMakefile(
   NAME => 'SPVM::Go',
