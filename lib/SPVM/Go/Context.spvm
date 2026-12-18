@@ -35,7 +35,15 @@ class Go::Context {
   
   has uv_timer : UV::Handle::Timer;
   
-  has opened : byte;
+  has opened : virtual ro byte
+    get {
+      my $uv_timer = $self->{uv_timer};
+      
+      my $opened = $uv_timer && !$uv_timer->is_closing;
+      
+      return $opened;
+    }
+  ;
   
   our $BACKGROUND_CONTEXT : Go::Context;
 
@@ -150,7 +158,6 @@ class Go::Context {
     weaken $self->{parent};
     
     $self->{done} = Go->make;
-    $self->{opened} = 1;
     
     my $default_err = $err;
     my $default_cause = $cause;
@@ -273,10 +280,9 @@ class Go::Context {
   
   method close : void () {
     
-    unless ($self->{opened}) {
+    unless ($self->opened) {
       return;
     }
-    $self->{opened} = 0;
     
     if (my $uv_timer = $self->{uv_timer}) {
       my $close_cb = [$self : ] method : void ($uv_handle : UV::Handle) {
