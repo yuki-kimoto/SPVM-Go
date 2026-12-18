@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Yuki Kimoto
 # MIT License
 
-class TestUtil::Server::Connect::Minimal {
+class TestUtil::Server::Echo::ConnectOnly {
   use Go;
   use Go::Context;
   use Go::Poll;
@@ -34,9 +34,9 @@ class TestUtil::Server::Connect::Minimal {
     }
   ;
 
-  static method new : TestUtil::Server::Connect::Minimal () {
+  static method new : TestUtil::Server::Echo::ConnectOnly () {
 
-    my $self = new TestUtil::Server::Connect::Minimal;
+    my $self = new TestUtil::Server::Echo::ConnectOnly;
 
     $self->{accepted_sockets_h} = Hash->new;
 

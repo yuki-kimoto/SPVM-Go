@@ -1,7 +1,7 @@
-class TestCase::TestUtil::Server::Connect::Minimal {
+class TestCase::TestUtil::Server::Echo::ConnectOnly {
   
   use Go;
-  use TestUtil::Server::Connect::Minimal;
+  use TestUtil::Server::Echo::ConnectOnly;
   use TestUtil::EchoClient;
   
   static method basic : int () {
@@ -12,7 +12,7 @@ class TestCase::TestUtil::Server::Connect::Minimal {
   static method new_only : int () {
     
     return Go->start(method : int () {
-      my $server = TestUtil::Server::Connect::Minimal->new;
+      my $server = TestUtil::Server::Echo::ConnectOnly->new;
       
       return 1;
     });
@@ -21,7 +21,7 @@ class TestCase::TestUtil::Server::Connect::Minimal {
   static method new_and_close_only : int () {
     
     return Go->start(method : int () {
-      my $server = TestUtil::Server::Connect::Minimal->new;
+      my $server = TestUtil::Server::Echo::ConnectOnly->new;
       
       $server->close;
       
@@ -33,7 +33,7 @@ class TestCase::TestUtil::Server::Connect::Minimal {
     
     return Go->start(method : int () {
       
-      my $server = TestUtil::Server::Connect::Minimal->new;
+      my $server = TestUtil::Server::Echo::ConnectOnly->new;
       
       my $client = TestUtil::EchoClient->new({port => $server->port});
       
@@ -49,7 +49,7 @@ class TestCase::TestUtil::Server::Connect::Minimal {
     
     return Go->start(method : int () {
       
-      my $server = TestUtil::Server::Connect::Minimal->new;
+      my $server = TestUtil::Server::Echo::ConnectOnly->new;
       
       my $client = TestUtil::EchoClient->new({port => $server->port});
       
@@ -64,7 +64,7 @@ class TestCase::TestUtil::Server::Connect::Minimal {
   static method one_connect_close_server : int () {
     
     return Go->start(method : int () {
-      my $server = TestUtil::Server::Connect::Minimal->new;
+      my $server = TestUtil::Server::Echo::ConnectOnly->new;
       
       my $client = TestUtil::EchoClient->new({port => $server->port});
       
@@ -78,7 +78,7 @@ class TestCase::TestUtil::Server::Connect::Minimal {
     
     return Go->start(method : int () {
       
-      my $server = TestUtil::Server::Connect::Minimal->new;
+      my $server = TestUtil::Server::Echo::ConnectOnly->new;
       
       # Close explicitly because start_accept stays alive while suspended in accept
       Fn->defer([$server : ] method : void () {
