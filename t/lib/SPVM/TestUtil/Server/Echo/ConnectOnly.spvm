@@ -38,6 +38,13 @@ class TestUtil::Server::Echo::ConnectOnly {
 
     my $self = new TestUtil::Server::Echo::ConnectOnly;
 
+    $self->init;
+
+    return $self;
+  }
+
+  protected method init : void ($options : object[] = undef) {
+
     $self->{accepted_sockets_h} = Hash->new;
 
     my $server_fd = -1;
@@ -72,8 +79,6 @@ class TestUtil::Server::Echo::ConnectOnly {
     $self->{server_socket} = $server_socket;
 
     $self->start_accept;
-
-    return $self;
   }
 
   method close : void () {
