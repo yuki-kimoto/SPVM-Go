@@ -24,7 +24,7 @@ class Go::Timer {
     get {
       my $uv_timer = $self->{uv_timer};
       
-      my $opened = (byte)($uv_timer && !$uv_timer->is_closing);
+      my $opened = $uv_timer && !$uv_timer->is_closing;
       
       return $opened;
     }

@@ -16,7 +16,15 @@ class Go::Fsnotify::Info {
   has path : string;
   
   # Open state flag
-  has opened : byte;
+  has opened : virtual ro byte
+    get {
+      my $uv_fs_event = $self->{uv_fs_event};
+      
+      my $opened = $uv_fs_event && !$uv_fs_event->is_closing;
+      
+      return $opened;
+    }
+  ;
   
   # Subscribed channels
   has channels : Go::Channel[];

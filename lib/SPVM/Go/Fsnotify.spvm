@@ -45,7 +45,7 @@ class Go::Fsnotify {
     }
     
     if (my $info = $self->find_fs_event_info($dir)) {
-      if ($info->{opened}) {
+      if ($info->opened) {
         return;
       }
     }
@@ -124,7 +124,6 @@ class Go::Fsnotify {
     if ($info) {
       my $fs_event = $info->{uv_fs_event};
       $fs_event->start($cb, $dir, 0);
-      $info->{opened} = 1;
     }
     else {
       my $fs_event = UV::Handle::FsEvent->new;
@@ -134,7 +133,6 @@ class Go::Fsnotify {
       $info = new Go::Fsnotify::Info;
       $info->{uv_fs_event} = $fs_event;
       $info->{path} = $dir;
-      $info->{opened} = 1;
       
       my $address = Fn->to_address($fs_event);
       $uv_fs_event_infos_h->{$address} = $info;
@@ -149,7 +147,7 @@ class Go::Fsnotify {
       return;
     }
     
-    unless ($info->{opened}) {
+    unless ($info->opened) {
       return;
     }
     
@@ -166,7 +164,5 @@ class Go::Fsnotify {
       }
     };
     $fs_event->close($close_cb);
-    
-    $info->{opened} = 0;
   }
 }
