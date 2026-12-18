@@ -15,7 +15,6 @@ class TestUtil::Server::Connect::Minimal {
   use Sys::IO;
   use Sys::Socket;
   use Sys::Socket::Constant as SOCKET_C;
-  use Sys::Socket::Errno;
   use Sys::Socket::Util;
   use Sys::Socket::Sockaddr::In;
 
@@ -104,29 +103,6 @@ class TestUtil::Server::Connect::Minimal {
     $self->close;
   }
 
-  private method accept : int () {
-
-    my $server_socket = $self->{server_socket};
-    my $server_fd = $server_socket->fd;
-    my $server_go_poll = $server_socket->go_poll;
-
-    while (1) {
-      my $accepted_fd = -1;
-      eval { Sys->accept(\$accepted_fd, $server_fd); };
-      if ($@) {
-        my $again = Sys::Socket::Errno->is_accept_again(Sys::Socket::Errno->errno);
-        if ($again) {
-          $server_go_poll->read(Go->bg);
-          next;
-        }
-        else {
-          die $@;
-        }
-      }
-      return $accepted_fd;
-    }
-  }
-
   private method start_accept : void () {
 
     Go->go(my $cb = [$self : , ] method {
@@ -141,7 +117,7 @@ class TestUtil::Server::Connect::Minimal {
         
         my $accepted_fd = -1;
         eval {
-          $accepted_fd = $self->accept;
+          $accepted_fd = $self->{server_socket}->accept;
         };
         if ($@) {
           next;

@@ -2,6 +2,7 @@
 # MIT License
 
 class TestUtil::Socket {
+  use Go;
   use Go::Context;
   use Go::File;
   use Go::Poll;
@@ -63,6 +64,28 @@ class TestUtil::Socket {
       if ($so_error != 0) {
         die "Failed to connect: SO_ERROR=$so_error";
       }
+    }
+  }
+
+  method accept : int () {
+
+    my $fd = $self->{fd};
+    my $go_poll = $self->{go_poll};
+
+    while (1) {
+      my $accepted_fd = -1;
+      eval { Sys->accept(\$accepted_fd, $fd); };
+      if ($@) {
+        my $again = Sys::Socket::Errno->is_accept_again(Sys::Socket::Errno->errno);
+        if ($again) {
+          $go_poll->read(Go->bg);
+          next;
+        }
+        else {
+          die $@;
+        }
+      }
+      return $accepted_fd;
     }
   }
 }
