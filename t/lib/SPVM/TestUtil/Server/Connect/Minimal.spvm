@@ -23,8 +23,6 @@ class TestUtil::Server::Connect::Minimal {
 
   has server_socket : TestUtil::Socket;
 
-  has close_wg : Go::WaitGroup;
-
   has accepted_sockets_h : Hash of TestUtil::Socket;
 
   has opened : virtual ro int
@@ -41,7 +39,6 @@ class TestUtil::Server::Connect::Minimal {
 
     my $self = new TestUtil::Server::Connect::Minimal;
 
-    $self->{close_wg} = Go->new_wait_group;
     $self->{accepted_sockets_h} = Hash->new;
 
     my $server_fd = -1;
@@ -104,12 +101,7 @@ class TestUtil::Server::Connect::Minimal {
   }
   
   method DESTROY : void () {
-    
     $self->close;
-
-    my $wg = $self->{close_wg};
-
-    $wg->wait;
   }
 
   private method accept : int () {
@@ -137,34 +129,35 @@ class TestUtil::Server::Connect::Minimal {
 
   private method start_accept : void () {
 
-    my $close_wg = $self->{close_wg};
-    
-    $close_wg->add(1);
-    Go->go(my $cb = [$self : , $close_wg : , ] method {
-      Fn->defer([$close_wg : ] method {
-        $close_wg->done;
-      });
-
+    my $ref = [$self : TestUtil::Server::Connect::Minimal] method {};
+    Go->go(my $cb = [$ref : , ] method {
       while (1) {
-        unless ($self->opened) {
+        unless ($ref->{self}) {
           last;
         }
-
+        
+        unless ($ref->{self}->opened) {
+          last;
+        }
+        
         my $accepted_fd = -1;
         eval {
-          $accepted_fd = $self->accept;
+          $accepted_fd = $ref->{self}->accept;
         };
         if ($@) {
           next;
         }
-
+        unless ($ref->{self}) {
+          last;
+        }
+        
         # Store accepted socket for cleanup on close
         my $accepted_socket = TestUtil::Socket->new;
         $accepted_socket->set_fd($accepted_fd);
-        $self->{accepted_sockets_h}->set("$accepted_fd", $accepted_socket);
+        $ref->{self}->{accepted_sockets_h}->set("$accepted_fd", $accepted_socket);
       }
     });
-    weaken $cb->{self};
+    weaken $ref->{self};
     
   }
 }

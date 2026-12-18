@@ -32,6 +32,7 @@ class TestCase::TestUtil::Server::Connect::Minimal {
   static method one_connect_close_server_first_close_client_second : int () {
     
     return Go->start(method : int () {
+      
       my $server = TestUtil::Server::Connect::Minimal->new;
       
       my $client = TestUtil::EchoClient->new({port => $server->port});
@@ -47,6 +48,7 @@ class TestCase::TestUtil::Server::Connect::Minimal {
   static method one_connect_close_client_first_close_server_second : int () {
     
     return Go->start(method : int () {
+      
       my $server = TestUtil::Server::Connect::Minimal->new;
       
       my $client = TestUtil::EchoClient->new({port => $server->port});
