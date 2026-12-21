@@ -122,7 +122,6 @@ t/lib/SPVM/TestUtil/Client/Echo.spvm
 t/lib/SPVM/TestUtil/Server/Echo.spvm
 t/lib/SPVM/TestUtil/Server/Echo/ConnectOnly.spvm
 t/lib/SPVM/TestUtil/Server/Echo/Minimal.spvm
-t/lib/SPVM/TestUtil/Socket.spvm
 t/TestUtil-Server-Echo-ConnectOnly.t
 t/TestUtil-Server-Echo-Minimal.t
 t/TestUtil-Server-Echo.t
