@@ -13,10 +13,12 @@ class Go {
   use Go::Timer;
   use Go::Ticker;
   use Go::Poll;
-  use Go::Handle;
   use Go::Signal;
   use Go::Callback::Start;
-  
+  use Go::File;
+  use Go::Pipe::End;
+  use Go::Socket;
+    
   use UV::Constant as UV_C;
   
   use Callback;
