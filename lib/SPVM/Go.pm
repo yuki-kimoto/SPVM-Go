@@ -398,11 +398,9 @@ Examples:
 
 =item * L<Go::File::Raw|SPVM::Go::File::Raw>
 
-=item * L<Go::File::Stream|SPVM::Go::File::Stream>
+=item * L<Go::File::Socket|SPVM::Go::File::Socket>
 
 =item * L<Go::File::Pipe|SPVM::Go::File::Pipe>
-
-=item * L<Go::File::TCP|SPVM::Go::File::TCP>
 
 =item * L<Go::Signal|SPVM::Go::Signal>
 
