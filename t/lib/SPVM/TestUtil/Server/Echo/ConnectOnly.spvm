@@ -4,10 +4,8 @@
 class TestUtil::Server::Echo::ConnectOnly {
   use Go;
   use Go::Context;
-  use Go::Poll;
   use Go::WaitGroup;
-  use Go::File;
-  use TestUtil::Socket;
+  use Go::File::Socket;
   use Fn;
   use Hash;
   use Int;
@@ -20,9 +18,9 @@ class TestUtil::Server::Echo::ConnectOnly {
 
   has port : ro int;
 
-  has server_socket : TestUtil::Socket;
+  has server_socket : Go::File::Socket;
 
-  has accepted_sockets_h : Hash of TestUtil::Socket;
+  has accepted_sockets_h : Hash of Go::File::Socket;
 
   has opened : virtual ro int
     get {
@@ -69,11 +67,7 @@ class TestUtil::Server::Echo::ConnectOnly {
 
     Sys->listen($server_fd, 128);
 
-    my $server_go_poll = Go::Poll->new_poll($server_fd);
-
-    my $server_socket = TestUtil::Socket->new;
-    $server_socket->set_fd($server_fd);
-    $server_socket->set_go_poll($server_go_poll);
+    my $server_socket = Go->new_socket($server_fd);
 
     $self->{port} = $port;
     $self->{server_socket} = $server_socket;
@@ -88,20 +82,27 @@ class TestUtil::Server::Echo::ConnectOnly {
     }
     
     my $server_socket = $self->{server_socket};
-    my $server_fd = $server_socket->fd;
-    $server_socket->set_fd(-1);
+    $self->{server_socket} = undef;
     
     my $accepted_sockets_h = $self->{accepted_sockets_h};
     for my $key (@{$accepted_sockets_h->keys}) {
-      my $socket = $accepted_sockets_h->delete($key)->(TestUtil::Socket);
-      my $fd = $socket->fd;
-      Sys::IO->close($fd);
+      my $socket = $accepted_sockets_h->delete($key)->(Go::File::Socket);
+      if ($socket) {
+        my $fd = $socket->fd;
+        eval { $socket->close; };
+        if ($fd >= 0) {
+          eval { Sys::IO->close($fd); };
+        }
+      }
     }
     
-    my $server_go_poll = $server_socket->go_poll;
-    $server_go_poll->close;
-    Sys::IO->close($server_fd);
-    $self->{server_socket} = undef;
+    if ($server_socket) {
+      my $server_fd = $server_socket->fd;
+      eval { $server_socket->close; };
+      if ($server_fd >= 0) {
+        eval { Sys::IO->close($server_fd); };
+      }
+    }
   }
   
   method DESTROY : void () {
@@ -132,8 +133,7 @@ class TestUtil::Server::Echo::ConnectOnly {
         }
         
         # Store accepted socket for cleanup on close
-        my $accepted_socket = TestUtil::Socket->new;
-        $accepted_socket->set_fd($accepted_fd);
+        my $accepted_socket = Go->new_socket($accepted_fd);
         $self->{accepted_sockets_h}->set("$accepted_fd", $accepted_socket);
       }
     });
