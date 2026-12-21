@@ -1,0 +1,188 @@
+# Copyright (c) 2026 Yuki Kimoto
+# MIT License
+
+class Go::File::UDP extends Go::File {
+  
+  version_from Go;
+  
+  allow Go::File;
+  
+  use Go;
+  use Go::Context;
+  use Go::Poll;
+  use Sys;
+  use Sys::Socket::Errno;
+  use Sys::Socket::Sockaddr;
+  
+  # UDP Fields
+  has go_poll : Go::Poll;
+  
+  has fd : ro int;
+  
+  has opened : virtual ro byte
+    get {
+      my $opened = $self->{fd} >= 0;
+      
+      return $opened;
+    }
+  ;
+  
+  static method new_udp : Go::File::UDP ($fd : int) {
+    
+    unless ($fd >= 0) {
+      die "The file descriptor \$fd must be a non-negative number.";
+    }
+    
+    my $self = new Go::File::UDP;
+    $self->init;
+    
+    # Attach poll handle without closing or duplicating caller fd
+    my $go_poll = Go::Poll->new_poll($fd);
+    
+    $self->{fd} = $fd;
+    $self->{go_poll} = $go_poll;
+    
+    return $self;
+  }
+  
+  method read : int ($context : Go::Context, $string : mutable string, $length : int = -1, $offset : int = 0) {
+    
+    my $recv_length = $self->read_to($context, $string, undef, $length, $offset);
+    
+    return $recv_length;
+  }
+  
+  method write : int ($context : Go::Context, $string : string, $length : int = -1, $offset : int = 0) {
+    
+    my $send_length = $self->write_to($context, $string, undef, $length, $offset);
+    
+    return $send_length;
+  }
+  
+  method read_to : int ($context : Go::Context, $string : mutable string, $from_ref : Sys::Socket::Sockaddr[] = undef, $length : int = -1, $offset : int = 0) {
+    
+    unless ($context) {
+      die "Go::Context \$context must be defined.";
+    }
+    
+    unless ($self->opened) {
+      die "The file is already closed.";
+    }
+    
+    unless ($string) {
+      die "The \$string must be defined.";
+    }
+    
+    my $string_len = length $string;
+    if ($offset < 0 || $offset > $string_len) {
+      die "The offset is out of range.";
+    }
+    
+    if ($length < 0) {
+      $length = $string_len - $offset;
+    }
+    if ($offset + $length > $string_len) {
+      die "The length is out of range.";
+    }
+    if ($length == 0) {
+      return 0;
+    }
+    
+    my $fd = $self->{fd};
+    my $go_poll = $self->{go_poll};
+    my $recv_length = -1;
+    
+    while (1) {
+      eval {
+        $recv_length = Sys->recvfrom($fd, $string, $length, 0, $from_ref, $offset);
+      };
+      if ($@) {
+        # Save errno before polling can overwrite it
+        my $errno = Sys::Socket::Errno->errno;
+        
+        if (Sys::Socket::Errno->is_read_again($errno)) {
+          $go_poll->read($context);
+          next;
+        }
+        else {
+          die $@;
+        }
+      }
+      last;
+    }
+    
+    return $recv_length;
+  }
+  
+  method write_to : int ($context : Go::Context, $string : string, $to : Sys::Socket::Sockaddr = undef, $length : int = -1, $offset : int = 0) {
+    
+    unless ($context) {
+      die "Go::Context \$context must be defined.";
+    }
+    
+    unless ($self->opened) {
+      die "The file is already closed.";
+    }
+    
+    unless ($string) {
+      die "The \$string must be defined.";
+    }
+    
+    my $string_len = length $string;
+    if ($offset < 0 || $offset > $string_len) {
+      die "The offset is out of range.";
+    }
+    
+    if ($length < 0) {
+      $length = $string_len - $offset;
+    }
+    if ($offset + $length > $string_len) {
+      die "The length is out of range.";
+    }
+    if ($length == 0) {
+      return 0;
+    }
+    
+    my $fd = $self->{fd};
+    my $go_poll = $self->{go_poll};
+    my $send_length = -1;
+    
+    while (1) {
+      eval {
+        # Match Sys->sendto signature: (fd, buf, flags, addr, len, offset)
+        $send_length = Sys->sendto($fd, $string, 0, $to, $length, $offset);
+      };
+      if ($@) {
+        # Save errno before polling can overwrite it
+        my $errno = Sys::Socket::Errno->errno;
+        
+        if (Sys::Socket::Errno->is_write_again($errno)) {
+          $go_poll->write($context);
+          next;
+        }
+        else {
+          die $@;
+        }
+      }
+      last;
+    }
+    
+    return $send_length;
+  }
+  
+  method close : void () {
+    
+    unless ($self->opened) {
+      return;
+    }
+    
+    # Detach from poll handle only; keep caller fd open
+    $self->{go_poll}->close;
+  }
+  
+  method DESTROY : void () {
+    
+    $self->close;
+  }
+  
+}
