@@ -1,15 +1,81 @@
 # Copyright (c) 2026 Yuki Kimoto
 # MIT License
 
-class Go::File::Pipe extends Go::File::Stream {
+class Go::File::Pipe extends Go::File {
   
   version_from Go;
   
   allow Go::File;
   
+  use Callback;
+  use Fn;
   use Go;
+  use Go::Context;
+  use Go::Select;
+  use Go::Channel::Info;
+  use Go::Channel;
   use Sys::IO;
+  use UV;
+  use UV::Constant as UV_C;
+  use UV::Handle;
   use UV::Handle::Pipe;
+  use UV::Request::Write;
+  
+  # Pipe Fields
+  has uv_pipe : rw UV::Handle::Pipe
+    
+    get {
+      
+      unless ($self->{prepared}) {
+        die "Cannot get uv_pipe from non-prepared pipe.";
+      }
+      
+      return $self->{uv_pipe};
+    }
+    
+    set {
+      
+      unless ($self->{prepared}) {
+        die "Cannot set uv_pipe to non-prepared pipe.";
+      }
+      
+      if ($self->opened) {
+        die "The pipe is already opened.";
+      }
+      
+      unless ($_) {
+        die "The \$_ must be defined.";
+      }
+      
+      $self->{uv_pipe} = $_;
+    }
+  ;
+  
+  has read_stop_ch : Go::Channel;
+  
+  has write_stop_ch : Go::Channel;
+  
+  has prepared : byte;
+  
+  has fd : ro int
+    get {
+      if ($self->{prepared}) {
+        die "Cannot get the file descriptor from prepared pipe.";
+      }
+      
+      return $self->{fd};
+    }
+  ;
+  
+  has opened : virtual ro byte
+    get {
+      my $uv_pipe = $self->{uv_pipe};
+      
+      my $opened = $uv_pipe && !$uv_pipe->is_closing;
+      
+      return $opened;
+    }
+  ;
   
   static method new_pipe_end : Go::File::Pipe ($fd : int) {
     
@@ -45,7 +111,188 @@ class Go::File::Pipe extends Go::File::Stream {
     $uv_pipe->open($dup_fd);
     
     $self->{fd} = $dup_fd;
-    $self->{uv_stream} = $uv_pipe;
+    $self->{uv_pipe} = $uv_pipe;
+  }
+  
+  method read : int ($context : Go::Context, $string : mutable string, $length : int = -1, $offset : int = 0) {
+    
+    unless ($context) {
+      die "Go::Context \$context must be defined.";
+    }
+    
+    if ($self->{read_stop_ch}) {
+      die "The file is already being read.";
+    }
+    
+    my $uv_pipe = $self->{uv_pipe};
+    
+    unless ($uv_pipe) {
+      die "The uv_pipe must be defined.";
+    }
+    
+    my $string_len = length $string;
+    if ($offset < 0 || $offset > $string_len) {
+      die "The offset is out of range.";
+    }
+    
+    if ($length < 0) {
+      $length = $string_len - $offset;
+    }
+    if ($offset + $length > $string_len) {
+      die "The length is out of range.";
+    }
+    if ($length == 0) {
+      return 0;
+    }
+    
+    my $read_stop_ch = $self->{read_stop_ch} = Go->make(1);
+    my $nread_ref = [0];
+    my $read_buf = new_string_len $length;
+    
+    my $read_cb = [$read_stop_ch : , $nread_ref : , $string : , $offset : ] method : void ($uv_pipe : UV::Handle::Pipe, $nread : int, $buf : mutable string) {
+      $uv_pipe->read_stop;
+      
+      if ($nread > 0) {
+        Fn->memcpy($string, $offset, $buf, 0, $nread);
+        $nread_ref->[0] = $nread;
+      }
+      elsif ($nread == 0) {
+        # Wait for more data
+      }
+      elsif ($nread == UV_C->UV_EOF) {
+        $nread_ref->[0] = 0;
+      }
+      else {
+        $nread_ref->[0] = $nread;
+      }
+      
+      $read_stop_ch->close;
+    };
+    
+    $uv_pipe->read_start($read_buf, $length, $read_cb);
+    
+    my $select = Go->new_select({read => $context->done ? [$read_stop_ch, $context->done] : [$read_stop_ch]})->select;
+    $uv_pipe->read_stop;
+    $self->{read_stop_ch} = undef;
+    
+    my $nread = $nread_ref->[0];
+    
+    unless ($self->opened) {
+      die "The file is closed.";
+    }
+    elsif ($context->err > 0) {
+      die $context->err, $context->cause;
+    }
+    elsif ($nread < 0) {
+      die "libuv read error:" . UV->strerror($nread);
+    }
+    
+    return $nread;
+  }
+  
+  method write : int ($context : Go::Context, $string : string, $length : int = -1, $offset : int = 0) {
+    
+    unless ($context) {
+      die "Go::Context \$context must be defined.";
+    }
+    
+    unless ($self->opened) {
+      die "The file is already closed.";
+    }
+    
+    if ($self->{write_stop_ch}) {
+      die "The file is already being written.";
+    }
+    
+    my $uv_pipe = $self->{uv_pipe};
+    
+    unless ($uv_pipe) {
+      die "The uv_pipe must be defined.";
+    }
+    
+    unless ($string) {
+      die "The string must be defined.";
+    }
+    
+    my $string_len = length $string;
+    if ($offset < 0 || $offset > $string_len) {
+      die "The offset is out of range.";
+    }
+    
+    if ($length < 0) {
+      $length = $string_len - $offset;
+    }
+    if ($offset + $length > $string_len) {
+      die "The length is out of range.";
+    }
+    if ($length == 0) {
+      return 0;
+    }
+    
+    my $write_stop_ch = $self->{write_stop_ch} = Go->make(1);
+    my $status_ref = [0];
+    
+    my $write_req = UV::Request::Write->new;
+    my $write_cb = [$write_stop_ch : , $status_ref : ,] method : void ($req : UV::Request::Write, $status : int) {
+      $status_ref->[0] = $status;
+      $write_stop_ch->close;
+    };
+    
+    my $write_buf = new_string_len $length;
+    Fn->memcpy($write_buf, 0, $string, $offset, $length);
+    $write_req->write($uv_pipe, $write_buf, $length, $write_cb);
+    
+    my $select = Go->new_select({read => $context->done ? [$write_stop_ch, $context->done] : [$write_stop_ch]})->select;
+    $self->{write_stop_ch} = undef;
+    
+    my $status = $status_ref->[0];
+    
+    unless ($self->opened) {
+      die "The file is closed.";
+    }
+    elsif ($context->err > 0) {
+      die $context->err, $context->cause;
+    }
+    elsif ($status < 0) {
+      die "libuv write error:" . UV->strerror($status);
+    }
+    
+    return $length;
+  }
+  
+  method close : void () {
+    
+    unless ($self->opened) {
+      return;
+    }
+    
+    if (my $uv_pipe = $self->{uv_pipe}) {
+      
+      my $close_cb = [$self : ] method : void ($uv_handle : UV::Handle) {
+        if ($self) {
+          $self->{uv_pipe} = undef;
+        }
+      };
+      weaken $close_cb->{self};
+      
+      $uv_pipe->close($close_cb);
+      $self->{fd} = -1;
+      
+      if (my $read_stop_ch = $self->{read_stop_ch}) {
+        $read_stop_ch->close;
+        $self->{read_stop_ch} = undef;
+      }
+      
+      if (my $write_stop_ch = $self->{write_stop_ch}) {
+        $write_stop_ch->close;
+        $self->{write_stop_ch} = undef;
+      }
+    }
+  }
+  
+  method DESTROY : void () {
+    
+    $self->close;
   }
   
 }

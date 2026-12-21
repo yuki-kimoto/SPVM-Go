@@ -45,8 +45,6 @@ lib/SPVM/Go/File/Pipe.spvm
 lib/SPVM/Go/File/Raw.pm
 lib/SPVM/Go/File/Raw.spvm
 lib/SPVM/Go/File/Socket.spvm
-lib/SPVM/Go/File/Stream.pm
-lib/SPVM/Go/File/Stream.spvm
 lib/SPVM/Go/Fsnotify.pm
 lib/SPVM/Go/Fsnotify.spvm
 lib/SPVM/Go/Fsnotify/Event.pm
