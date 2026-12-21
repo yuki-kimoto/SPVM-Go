@@ -30,7 +30,7 @@ L<Go::File|SPVM::Go::File>
 
 =head1 Details
 
-L<Go::File::Pipe|SPVM::Go::File::Pipe> manages pipe stream handles for non-blocking I/O and L<Go::Cmd|SPVM::Go::Cmd> standard or extra pipes, providing cooperative C<read>, C<write>, and C<close> operations integrated with the goroutine scheduler and L<Go::Context|SPVM::Go::Context>.
+L<Go::File::Pipe|SPVM::Go::File::Pipe> manages pipe stream handles for non-blocking I/O and L<Go::Command|SPVM::Go::Command> standard or extra pipes, providing cooperative C<read>, C<write>, and C<close> operations integrated with the goroutine scheduler and L<Go::Context|SPVM::Go::Context>.
 
 =head1 Fields
 
@@ -102,7 +102,7 @@ Calls L</"close"> when the object is destroyed.
 
 =item * L<Go::Context|SPVM::Go::Context>
 
-=item * L<Go::Cmd|SPVM::Go::Cmd>
+=item * L<Go::Command|SPVM::Go::Command>
 
 =item * L<UV::Handle::Pipe|SPVM::UV::Handle::Pipe>
 

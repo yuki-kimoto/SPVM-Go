@@ -60,7 +60,7 @@ Dies with C<"Cannot close Go::File::Raw object."> because raw file descriptors c
 
 =item * L<Go::File|SPVM::Go::File>
 
-=item * L<Go::Cmd|SPVM::Go::Cmd>
+=item * L<Go::Command|SPVM::Go::Command>
 
 =back
 

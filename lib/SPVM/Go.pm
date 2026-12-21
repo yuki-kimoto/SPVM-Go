@@ -215,9 +215,9 @@ Creates a new L<Go::WaitGroup|SPVM::Go::WaitGroup> object given the initial coun
 
 =head2 new_command
 
-C<static method new_command : L<Go::Cmd|SPVM::Go::Cmd> ($context : L<Go::Context|SPVM::Go::Context>, $command : string[]);>
+C<static method new_command : L<Go::Command|SPVM::Go::Command> ($context : L<Go::Context|SPVM::Go::Context>, $command : string[]);>
 
-Creates a new L<Go::Cmd|SPVM::Go::Cmd> object given the context $context and the command arguments $command.
+Creates a new L<Go::Command|SPVM::Go::Command> object given the context $context and the command arguments $command.
 
 =head2 sleep
 
@@ -382,7 +382,7 @@ Examples:
 
 =item * L<Go::Context::Value|SPVM::Go::Context::Value>
 
-=item * L<Go::Cmd|SPVM::Go::Cmd>
+=item * L<Go::Command|SPVM::Go::Command>
 
 =item * L<Go::Timer|SPVM::Go::Timer>
 

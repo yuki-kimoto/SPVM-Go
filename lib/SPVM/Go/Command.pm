@@ -1,4 +1,4 @@
-package SPVM::Go::Cmd;
+package SPVM::Go::Command;
 
 
 
@@ -8,25 +8,25 @@ package SPVM::Go::Cmd;
 
 =head1 Name
 
-SPVM::Go::Cmd - Command Configuration and Execution
+SPVM::Go::Command - Command Configuration and Execution
 
 =head1 Description
 
-Go::Cmd class in L<SPVM> represents an external command to be executed, similar to C<exec.Cmd> in the Go programming language.
+Go::Command class in L<SPVM> represents an external command to be executed, similar to C<exec.Cmd> in the Go programming language.
 
 =head1 Usage
 
   use Go;
-  use Go::Cmd;
+  use Go::Command;
   
   Go->start(method : int () {
-    my $cmd = Go::Cmd->new_command(Go->bg, ["perl", "-e", "print 'Hello';"]);
+    my $cmd = Go::Command->new_command(Go->bg, ["perl", "-e", "print 'Hello';"]);
     my $status = $cmd->run;
   });
 
 =head1 Details
 
-L<Go::Cmd|SPVM::Go::Cmd> holds the command path, arguments, environment variables, working directory, standard I/O and extra file descriptors, and context, then executes the command via L<Go::Schedule|SPVM::Go::Schedule>.
+L<Go::Command|SPVM::Go::Command> holds the command path, arguments, environment variables, working directory, standard I/O and extra file descriptors, and context, then executes the command via L<Go::Schedule|SPVM::Go::Schedule>.
 
 =head1 Fields
 
@@ -82,9 +82,9 @@ Additional files or pipe ends inherited by the child process starting at file de
 
 =head2 new_command
 
-C<static method new_command : L<Go::Cmd|SPVM::Go::Cmd> ($context : L<Go::Context|SPVM::Go::Context>, $command : string[]);>
+C<static method new_command : L<Go::Command|SPVM::Go::Command> ($context : L<Go::Context|SPVM::Go::Context>, $command : string[]);>
 
-Creates a new L<Go::Cmd|SPVM::Go::Cmd> object given the context C<$context> and the command arguments C<$command>.
+Creates a new L<Go::Command|SPVM::Go::Command> object given the context C<$context> and the command arguments C<$command>.
 
 =head1 Instance Methods
 

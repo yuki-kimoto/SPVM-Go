@@ -20,8 +20,8 @@ lib/SPVM/Go/Channel/Info.pm
 lib/SPVM/Go/Channel/Info.spvm
 lib/SPVM/Go/Channel/Wait.pm
 lib/SPVM/Go/Channel/Wait.spvm
-lib/SPVM/Go/Cmd.pm
-lib/SPVM/Go/Cmd.spvm
+lib/SPVM/Go/Command.pm
+lib/SPVM/Go/Command.spvm
 lib/SPVM/Go/Context.pm
 lib/SPVM/Go/Context.spvm
 lib/SPVM/Go/Context/CancelCallback.pm
@@ -80,7 +80,7 @@ MANIFEST			This list of files
 MANIFEST.SKIP
 README.md
 t/Go-Channel.t
-t/Go-Cmd.t
+t/Go-Command.t
 t/Go-Context.t
 t/Go-Duration_1l.t
 t/Go-File.t
@@ -99,7 +99,7 @@ t/Go-WaitGroup.t
 t/Go.t
 t/lib/SPVM/TestCase/Go.spvm
 t/lib/SPVM/TestCase/Go/Channel.spvm
-t/lib/SPVM/TestCase/Go/Cmd.spvm
+t/lib/SPVM/TestCase/Go/Command.spvm
 t/lib/SPVM/TestCase/Go/Context.spvm
 t/lib/SPVM/TestCase/Go/Duration_1l.spvm
 t/lib/SPVM/TestCase/Go/File.spvm

@@ -1,7 +1,7 @@
-class TestCase::Go::Cmd {
+class TestCase::Go::Command {
   
   use Go;
-  use Go::Cmd;
+  use Go::Command;
   use Go::WaitGroup;
   use Go::Timer;
   
@@ -52,7 +52,7 @@ class TestCase::Go::Cmd {
         $cancel_cb->();
       });
       
-      my $cmd = Go::Cmd->new_command($context, ["perl", "-e", "while(1){}"]);
+      my $cmd = Go::Command->new_command($context, ["perl", "-e", "while(1){}"]);
       
       my $status = $cmd->run;
       
@@ -82,7 +82,7 @@ class TestCase::Go::Cmd {
       my $_ = Go::Context->background->with_timeout_sec(0.5);
       my $context = $_->context;
       
-      my $cmd = Go::Cmd->new_command($context, ["perl", "-e", "while(1){}"]);
+      my $cmd = Go::Command->new_command($context, ["perl", "-e", "while(1){}"]);
       
       my $status = $cmd->run;
       
@@ -111,7 +111,7 @@ class TestCase::Go::Cmd {
         my $_ = Go::Context->background->with_timeout_sec(10.0);
         my $context = $_->context;
         
-        my $cmd = Go::Cmd->new_command($context, ["perl", "-v"]);
+        my $cmd = Go::Command->new_command($context, ["perl", "-v"]);
         my $status = $cmd->run;
         
         my $exit_code = $status >> 8;
@@ -136,7 +136,7 @@ class TestCase::Go::Cmd {
         my $_ = Go::Context->background->with_timeout_sec(0.2);
         my $context = $_->context;
         
-        my $cmd = Go::Cmd->new_command($context, ["perl", "-e", "while(1){}"]);
+        my $cmd = Go::Command->new_command($context, ["perl", "-e", "while(1){}"]);
         my $status = $cmd->run;
         
         my $term_signal = $status & 0xff;
@@ -161,7 +161,7 @@ class TestCase::Go::Cmd {
         my $context = $_->context;
         my $cancel_cb = $_->cancel_cb;
         
-        my $cmd = Go::Cmd->new_command($context, ["perl", "-e", "while(1){}"]);
+        my $cmd = Go::Command->new_command($context, ["perl", "-e", "while(1){}"]);
         
         my $wg = Go->new_wait_group(1);
         Go->go([$cancel_cb : , $wg : ] method : void () {
@@ -201,7 +201,7 @@ class TestCase::Go::Cmd {
     my $success = Go->start(method : int () {
       my $stdout = Go->prepare_pipe_end;
       
-      my $cmd = Go::Cmd->new_command(Go->bg, ["perl", "-e", "print 'out:hello';"]);
+      my $cmd = Go::Command->new_command(Go->bg, ["perl", "-e", "print 'out:hello';"]);
       $cmd->set_stdout($stdout);
       
       my $status = $cmd->run;
@@ -236,7 +236,7 @@ class TestCase::Go::Cmd {
     my $success = Go->start(method : int () {
       my $stderr = Go->prepare_pipe_end;
       
-      my $cmd = Go::Cmd->new_command(Go->bg, ["perl", "-e", "print STDERR 'err:hello';"]);
+      my $cmd = Go::Command->new_command(Go->bg, ["perl", "-e", "print STDERR 'err:hello';"]);
       $cmd->set_stderr($stderr);
       
       my $status = $cmd->run;
@@ -272,7 +272,7 @@ class TestCase::Go::Cmd {
       # Extra FDs start at stdio index 3 (fd 3)
       my $extra_file = Go->prepare_pipe_end;
       
-      my $cmd = Go::Cmd->new_command(Go->bg, ["perl", "-e", "open(my \$fh, '>&=', 3) or die \$!; print \$fh 'extra:hello'; close(\$fh);"]);
+      my $cmd = Go::Command->new_command(Go->bg, ["perl", "-e", "open(my \$fh, '>&=', 3) or die \$!; print \$fh 'extra:hello'; close(\$fh);"]);
       $cmd->set_extra_files([$extra_file]);
       
       my $status = $cmd->run;
@@ -307,7 +307,7 @@ class TestCase::Go::Cmd {
     my $success = Go->start(method : int () {
       my $stdout = Go->prepare_pipe_end;
       
-      my $cmd = Go::Cmd->new_command(Go->bg, ["perl", "-e", "print \$ENV{'TEST_EXEC_ENV'};"]);
+      my $cmd = Go::Command->new_command(Go->bg, ["perl", "-e", "print \$ENV{'TEST_EXEC_ENV'};"]);
       $cmd->set_stdout($stdout);
       $cmd->set_env(["TEST_EXEC_ENV=hello_env"]);
       
@@ -344,7 +344,7 @@ class TestCase::Go::Cmd {
       my $stdin = Go->prepare_pipe_end;
       my $stdout = Go->prepare_pipe_end;
       
-      my $cmd = Go::Cmd->new_command(Go->bg, ["perl", "-e", "local \$/; my \$in = <STDIN>; print \$in;"]);
+      my $cmd = Go::Command->new_command(Go->bg, ["perl", "-e", "local \$/; my \$in = <STDIN>; print \$in;"]);
       $cmd->set_stdin($stdin);
       $cmd->set_stdout($stdout);
       
@@ -394,7 +394,7 @@ class TestCase::Go::Cmd {
       my $stdin = Go->prepare_pipe_end;
       my $stdout = Go->prepare_pipe_end;
       
-      my $cmd = Go::Cmd->new_command(Go->bg, ["perl", "-e", "binmode STDIN; binmode STDOUT; local \$/; my \$in = <STDIN>; print \$in;"]);
+      my $cmd = Go::Command->new_command(Go->bg, ["perl", "-e", "binmode STDIN; binmode STDOUT; local \$/; my \$in = <STDIN>; print \$in;"]);
       $cmd->set_stdin($stdin);
       $cmd->set_stdout($stdout);
       
@@ -467,7 +467,7 @@ class TestCase::Go::Cmd {
         # Wrap stderr fd via new_file
         my $stderr = Go->new_file(2);
         
-        my $cmd = Go::Cmd->new_command(Go->bg, ["perl", "-e", "print STDERR \"[Test Output]new_file\\n\";"]);
+        my $cmd = Go::Command->new_command(Go->bg, ["perl", "-e", "print STDERR \"[Test Output]new_file\\n\";"]);
         $cmd->set_stderr($stderr);
         
         my $status = $cmd->run;
@@ -493,7 +493,7 @@ class TestCase::Go::Cmd {
         # Test Go::File->STDERR
         my $stderr = Go::File->STDERR;
         
-        my $cmd = Go::Cmd->new_command(Go->bg, ["perl", "-e", "print STDERR \"[Test Output]STDERR\\n\";"]);
+        my $cmd = Go::Command->new_command(Go->bg, ["perl", "-e", "print STDERR \"[Test Output]STDERR\\n\";"]);
         $cmd->set_stderr($stderr);
         
         my $status = $cmd->run;
@@ -521,7 +521,7 @@ class TestCase::Go::Cmd {
         # Set Go::File->STDIN and exit immediately
         my $stdin = Go::File->STDIN;
         
-        my $cmd = Go::Cmd->new_command(Go->bg, ["perl", "-E", q'say STDOUT "# [Test Output]STDOUT";']);
+        my $cmd = Go::Command->new_command(Go->bg, ["perl", "-E", q'say STDOUT "# [Test Output]STDOUT";']);
         $cmd->set_stdin($stdin);
         
         my $status = $cmd->run;
@@ -547,7 +547,7 @@ class TestCase::Go::Cmd {
         # Test Go::File->STDOUT with TAP comment prefix
         my $stdout = Go::File->STDOUT;
         
-        my $cmd = Go::Cmd->new_command(Go->bg, ["perl", "-E", q'say STDOUT "# [Test Output]STDOUT";']);
+        my $cmd = Go::Command->new_command(Go->bg, ["perl", "-E", q'say STDOUT "# [Test Output]STDOUT";']);
         $cmd->set_stdout($stdout);
         
         my $status = $cmd->run;

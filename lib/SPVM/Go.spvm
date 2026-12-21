@@ -9,7 +9,7 @@ class Go {
   use Go::Channel;
   use Go::Select;
   use Go::WaitGroup;
-  use Go::Cmd;
+  use Go::Command;
   use Go::Timer;
   use Go::Ticker;
   use Go::Poll;
@@ -80,9 +80,9 @@ class Go {
     return $wg;
   }
   
-  static method new_command : Go::Cmd ($context : Go::Context, $command : string[]) {
+  static method new_command : Go::Command ($context : Go::Context, $command : string[]) {
     
-    my $cmd = Go::Cmd->new_command($context, $command);
+    my $cmd = Go::Command->new_command($context, $command);
     
     return $cmd;
   }

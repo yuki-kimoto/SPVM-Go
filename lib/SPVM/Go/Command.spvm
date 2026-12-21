@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Yuki Kimoto
 # MIT License
 
-class Go::Cmd {
+class Go::Command {
   
   use Go::File;
   use Go::File::Raw;
@@ -57,9 +57,9 @@ class Go::Cmd {
   ;
   
   # Class Methods
-  static method new_command : Go::Cmd ($context : Go::Context, $command : string[]) {
+  static method new_command : Go::Command ($context : Go::Context, $command : string[]) {
     
-    my $self = new Go::Cmd;
+    my $self = new Go::Command;
     
     my $uv_process = UV::Handle::Process->new;
     $self->{uv_process} = $uv_process;
