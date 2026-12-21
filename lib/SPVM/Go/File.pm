@@ -21,9 +21,9 @@ L<Go::Handle|SPVM::Go::Handle>
 =head1 Usage
 
   use Go;
-  use Go::Handle;
+  use Go::File;
   
-  my $file = Go::Handle->new_file($fd);
+  my $file = Go::File->new_file($fd);
   $file->write(Go->bg, "hello");
 
 =head1 Details
@@ -36,19 +36,39 @@ L<Go::File|SPVM::Go::File> wraps existing file descriptors such as standard inpu
 
 C<our $STDIN : ro L<Go::File|SPVM::Go::File>;>
 
-Standard input file wrapping file descriptor 0 with C<no_close> enabled.
+Standard input file wrapping the file descriptor from C<Sys-E<gt>fileno(Sys-E<gt>STDIN)>.
 
 =head2 STDOUT
 
 C<our $STDOUT : ro L<Go::File|SPVM::Go::File>;>
 
-Standard output file wrapping file descriptor 1 with C<no_close> enabled.
+Standard output file wrapping the file descriptor from C<Sys-E<gt>fileno(Sys-E<gt>STDOUT)>.
 
 =head2 STDERR
 
 C<our $STDERR : ro L<Go::File|SPVM::Go::File>;>
 
-Standard error file wrapping file descriptor 2 with C<no_close> enabled.
+Standard error file wrapping the file descriptor from C<Sys-E<gt>fileno(Sys-E<gt>STDERR)>.
+
+=head1 Fields
+
+=head2 opened
+
+C<has opened : virtual ro byte;>
+
+Returns a true value if C<fd> is greater than or equal to C<0>.
+
+=head1 Class Methods
+
+=head2 new_file
+
+C<static method new_file : L<Go::File|SPVM::Go::File> ($fd : int);>
+
+Creates a new L<Go::File|SPVM::Go::File> object wrapping C<$fd>.
+
+Exceptions:
+
+The file descriptor C<$fd> must be a non-negative number.
 
 =head1 Instance Methods
 
@@ -72,15 +92,19 @@ This can be a blocking operation at any time. If necessary, you need to set an a
 
 C<method close : void ();>
 
-Dies with C<"Cannot close Go::File object."> because raw file descriptors cannot be closed through this method.
+Exceptions:
+
+Cannot close L<Go::File|SPVM::Go::File> object.
 
 =head1 See Also
 
 =over 2
 
-=item * L<Go::Handle|SPVM::Go::Handle>
+=item * L<Go|SPVM::Go>
 
 =item * L<Go::Command|SPVM::Go::Command>
+
+=item * L<Sys|SPVM::Sys>
 
 =back
 
