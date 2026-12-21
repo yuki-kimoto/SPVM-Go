@@ -309,15 +309,6 @@ class Go::File::Socket extends Go::File {
     }
     
     $self->{fd} = -1;
-    
-    if (my $poll_read_stop_ch = $self->{poll_read_stop_ch}) {
-      $poll_read_stop_ch->close;
-      $self->{poll_read_stop_ch} = undef;
-    }
-    if (my $poll_write_stop_ch = $self->{poll_write_stop_ch}) {
-      $poll_write_stop_ch->close;
-      $self->{poll_write_stop_ch} = undef;
-    }
   }
   
   method connect : void ($context : Go::Context, $address : Sys::Socket::Sockaddr) {
