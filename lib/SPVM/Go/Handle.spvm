@@ -6,10 +6,6 @@ class Go::Handle {
   version_from Go;
   
   use Go::Context;
-  use Go::File;
-  use Go::Pipe::End;
-  use Go::Socket;
-  use Sys;
   
   # Fields
   has fd : ro int;
@@ -26,16 +22,15 @@ class Go::Handle {
   }
   
   method read : int ($context : Go::Context, $string : mutable string, $length : int = -1, $offset : int = 0) {
-    die "Go::Handle#read not implemented";
+    die "Go::Handle#read is not implemented.";
   }
   
   method write : int ($context : Go::Context, $string : string, $length : int = -1, $offset : int = 0) {
-    die "Go::Handle#write not implemented";
+    die "Go::Handle#write is not implemented.";
   }
   
   method close : void () {
     
-    die "Go::Handle#close not implemented.";
   }
   
   method DESTROY : void () {
