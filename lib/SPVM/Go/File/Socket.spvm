@@ -19,7 +19,10 @@ class Go::File::Socket extends Go::File {
   use UV::Constant as UV_C;
   use UV::Handle;
   use UV::Handle::Poll;
-  
+  use Fn;
+  use Sys::Socket;
+  use Sys::Socket::Constant as SOCKET_C;
+    
   # Socket Fields
   has uv_poll : UV::Handle::Poll;
   
@@ -270,6 +273,75 @@ class Go::File::Socket extends Go::File {
     if (my $stop_ch = $self->{stop_ch}) {
       $stop_ch->close;
       $self->{stop_ch} = undef;
+    }
+  }
+  
+  method connect : void ($context : Go::Context, $address : Sys::Socket::Sockaddr) {
+    
+    unless ($context) {
+      die "Go::Context \$context must be defined.";
+    }
+    
+    unless ($self->opened) {
+      die "The file is already closed.";
+    }
+    
+    unless ($address) {
+      die "The \$address must be defined.";
+    }
+    
+    my $fd = $self->{fd};
+    
+    eval { Sys->connect($fd, $address); };
+    if ($@) {
+      # Save errno before polling can overwrite it
+      my $errno = Sys::Socket::Errno->errno;
+      unless (Sys::Socket::Errno->is_connect_again($errno)) {
+        die $@;
+      }
+      
+      # Wait for writable socket
+      $self->poll_write($context);
+      
+      # Read SO_ERROR into int[1]
+      my $optval = Sys->getsockopt($fd, SOCKET_C->SOL_SOCKET, SOCKET_C->SO_ERROR, 4);
+      my $so_error_ref = new int[1];
+      Fn->memcpy($so_error_ref, 0, $optval, 0, 4);
+      my $so_error = $so_error_ref->[0];
+      
+      if ($so_error != 0) {
+        die "Failed to connect: SO_ERROR=$so_error";
+      }
+    }
+  }
+  
+  method accept : int ($context : Go::Context = undef) {
+    
+    unless ($self->opened) {
+      die "The file is already closed.";
+    }
+    
+    unless ($context) {
+      $context = Go->bg;
+    }
+    
+    my $fd = $self->{fd};
+    
+    while (1) {
+      my $accepted_fd = -1;
+      eval { Sys->accept(\$accepted_fd, $fd); };
+      if ($@) {
+        # Save errno before polling can overwrite it
+        my $errno = Sys::Socket::Errno->errno;
+        if (Sys::Socket::Errno->is_accept_again($errno)) {
+          $self->poll_read($context);
+          next;
+        }
+        else {
+          die $@;
+        }
+      }
+      return $accepted_fd;
     }
   }
   
