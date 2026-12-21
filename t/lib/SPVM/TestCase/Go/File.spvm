@@ -9,9 +9,9 @@ class TestCase::Go::File {
     
     # Standard I/O class variables
     {
-      my $stdin = Go::Handle->STDIN;
-      my $stdout = Go::Handle->STDOUT;
-      my $stderr = Go::Handle->STDERR;
+      my $stdin = Go::File->STDIN;
+      my $stdout = Go::File->STDOUT;
+      my $stderr = Go::File->STDERR;
       
       unless ($stdin isa Go::File && $stdin->fd == Sys->fileno(Sys->STDIN)) {
         return 0;

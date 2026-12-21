@@ -30,6 +30,26 @@ L<Go::Handle|SPVM::Go::Handle>
 
 L<Go::File|SPVM::Go::File> wraps existing file descriptors such as standard input, output, and error without libuv stream handles.
 
+=head1 Class Variables
+
+=head2 STDIN
+
+C<our $STDIN : ro L<Go::File|SPVM::Go::File>;>
+
+Standard input file wrapping file descriptor 0 with C<no_close> enabled.
+
+=head2 STDOUT
+
+C<our $STDOUT : ro L<Go::File|SPVM::Go::File>;>
+
+Standard output file wrapping file descriptor 1 with C<no_close> enabled.
+
+=head2 STDERR
+
+C<our $STDERR : ro L<Go::File|SPVM::Go::File>;>
+
+Standard error file wrapping file descriptor 2 with C<no_close> enabled.
+
 =head1 Instance Methods
 
 =head2 read

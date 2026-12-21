@@ -490,8 +490,8 @@ class TestCase::Go::Command {
 
     {
       my $success = Go->start(method : int () {
-        # Test Go::Handle->STDERR
-        my $stderr = Go::Handle->STDERR;
+        # Test Go::File->STDERR
+        my $stderr = Go::File->STDERR;
         
         my $cmd = Go::Command->new_command(Go->bg, ["perl", "-e", "print STDERR \"[Test Output]STDERR\\n\";"]);
         $cmd->set_stderr($stderr);
@@ -518,8 +518,8 @@ class TestCase::Go::Command {
 
     {
       my $success = Go->start(method : int () {
-        # Set Go::Handle->STDIN and exit immediately
-        my $stdin = Go::Handle->STDIN;
+        # Set Go::File->STDIN and exit immediately
+        my $stdin = Go::File->STDIN;
         
         my $cmd = Go::Command->new_command(Go->bg, ["perl", "-E", q'say STDOUT "# [Test Output]STDOUT";']);
         $cmd->set_stdin($stdin);
@@ -544,8 +544,8 @@ class TestCase::Go::Command {
 
     {
       my $success = Go->start(method : int () {
-        # Test Go::Handle->STDOUT with TAP comment prefix
-        my $stdout = Go::Handle->STDOUT;
+        # Test Go::File->STDOUT with TAP comment prefix
+        my $stdout = Go::File->STDOUT;
         
         my $cmd = Go::Command->new_command(Go->bg, ["perl", "-E", q'say STDOUT "# [Test Output]STDOUT";']);
         $cmd->set_stdout($stdout);

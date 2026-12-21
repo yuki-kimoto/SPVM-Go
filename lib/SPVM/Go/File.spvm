@@ -8,6 +8,22 @@ class Go::File extends Go::Handle {
   use Go::Context;
   use Sys;
   
+  # Class Variables
+  our $STDIN : ro Go::File;
+  INIT {
+    $STDIN = Go::File->new_file(Sys->fileno(Sys->STDIN));
+  }
+  
+  our $STDOUT : ro Go::File;
+  INIT {
+    $STDOUT = Go::File->new_file(Sys->fileno(Sys->STDOUT));
+  }
+  
+  our $STDERR : ro Go::File;
+  INIT {
+    $STDERR = Go::File->new_file(Sys->fileno(Sys->STDERR));
+  }
+  
   has opened : virtual ro byte
     get {
       my $opened = $self->{fd} >= 0;

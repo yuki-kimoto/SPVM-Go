@@ -25,27 +25,7 @@ Go::Handle class in L<SPVM> represents an operating system file descriptor, sock
 
 =head1 Details
 
-L<Go::Handle|SPVM::Go::Handle> wraps file descriptors and libuv stream handles for standard I/O streams (C<$STDIN>, C<$STDOUT>, C<$STDERR>), existing file descriptors, sockets, and pipe endpoints used with L<Go::Command|SPVM::Go::Command> and non-blocking I/O.
-
-=head1 Class Variables
-
-=head2 STDIN
-
-C<our $STDIN : ro L<Go::File|SPVM::Go::File>;>
-
-Standard input file wrapping file descriptor 0 with C<no_close> enabled.
-
-=head2 STDOUT
-
-C<our $STDOUT : ro L<Go::File|SPVM::Go::File>;>
-
-Standard output file wrapping file descriptor 1 with C<no_close> enabled.
-
-=head2 STDERR
-
-C<our $STDERR : ro L<Go::File|SPVM::Go::File>;>
-
-Standard error file wrapping file descriptor 2 with C<no_close> enabled.
+L<Go::Handle|SPVM::Go::Handle> wraps file descriptors and libuv stream handles for standard I/O, existing file descriptors, sockets, and pipe endpoints used with L<Go::Command|SPVM::Go::Command> and non-blocking I/O.
 
 =head1 Fields
 
