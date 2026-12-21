@@ -1,4 +1,4 @@
-package SPVM::Go::File::Stream::TCP;
+package SPVM::Go::File::TCP;
 
 
 
@@ -8,11 +8,11 @@ package SPVM::Go::File::Stream::TCP;
 
 =head1 Name
 
-SPVM::Go::File::Stream::TCP - TCP Stream File Descriptor Wrapper
+SPVM::Go::File::TCP - TCP File Descriptor Wrapper
 
 =head1 Description
 
-L<Go::File::Stream::TCP|SPVM::Go::File::Stream::TCP> class in L<SPVM> represents a TCP socket stream backed by a libuv TCP handle.
+L<Go::File::TCP|SPVM::Go::File::TCP> class in L<SPVM> represents a TCP socket stream backed by a libuv TCP handle.
 
 =head1 Super Class
 
@@ -29,7 +29,7 @@ L<Go::File::Stream|SPVM::Go::File::Stream>
 
 =head1 Details
 
-L<Go::File::Stream::TCP|SPVM::Go::File::Stream::TCP> wraps duplicated TCP socket descriptors and libuv TCP handles for non-blocking stream I/O.
+L<Go::File::TCP|SPVM::Go::File::TCP> wraps duplicated TCP socket descriptors and libuv TCP handles for non-blocking stream I/O.
 
 =head1 See Also
 

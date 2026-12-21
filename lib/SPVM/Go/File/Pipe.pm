@@ -1,4 +1,4 @@
-package SPVM::Go::File::Stream::Pipe;
+package SPVM::Go::File::Pipe;
 
 
 
@@ -8,11 +8,11 @@ package SPVM::Go::File::Stream::Pipe;
 
 =head1 Name
 
-SPVM::Go::File::Stream::Pipe - Pipe Stream File Descriptor Wrapper
+SPVM::Go::File::Pipe - Pipe Stream File Descriptor Wrapper
 
 =head1 Description
 
-L<Go::File::Stream::Pipe|SPVM::Go::File::Stream::Pipe> class in L<SPVM> represents a pipe endpoint stream backed by a libuv pipe handle.
+L<Go::File::Pipe|SPVM::Go::File::Pipe> class in L<SPVM> represents a pipe endpoint stream backed by a libuv pipe handle.
 
 =head1 Super Class
 
@@ -29,7 +29,7 @@ L<Go::File::Stream|SPVM::Go::File::Stream>
 
 =head1 Details
 
-L<Go::File::Stream::Pipe|SPVM::Go::File::Stream::Pipe> manages pipe stream handles for non-blocking I/O and L<Go::Cmd|SPVM::Go::Cmd> standard or extra pipes.
+L<Go::File::Pipe|SPVM::Go::File::Pipe> manages pipe stream handles for non-blocking I/O and L<Go::Cmd|SPVM::Go::Cmd> standard or extra pipes.
 
 =head1 See Also
 
