@@ -287,18 +287,15 @@ class Go::Socket extends Go::Handle {
       $self->{poll_write_stop_ch} = $stop_ch;
     }
     
-    my $status_ref = [(int)0];
-    
-    # Stop polling on readiness
-    my $poll_cb = [$stop_ch : , $status_ref : ] method : void ($uv_poll : UV::Handle::Poll, $status : int, $cb_events : int) {
+    my $poll_cb = [$stop_ch : , ] method : void ($uv_poll : UV::Handle::Poll, $status : int, $cb_events : int) {
       $uv_poll->stop;
-      $status_ref->[0] = $status;
+      $stop_ch->write($status);
       $stop_ch->close;
     };
     
     $uv_poll->start($poll_cb, $events);
     
-    my $select = Go->new_select({read => $context->done ? [$stop_ch, $context->done] : [$stop_ch]})->select;
+    my $result = Go->new_select({read => $context->done ? [$stop_ch, $context->done] : [$stop_ch]})->select;
     $uv_poll->stop;
     
     if ($is_read) {
@@ -308,17 +305,17 @@ class Go::Socket extends Go::Handle {
       $self->{poll_write_stop_ch} = undef;
     }
     
-    my $status = $status_ref->[0];
-    
     unless ($self->opened) {
       die "The poll is closed.";
     }
     elsif ($context->err > 0) {
       die $context->err, $context->cause;
     }
-    elsif ($status < 0) {
-      # Throw typed UV exception for poll error
-      $self->thrown_uv_exception($status);
+    else {
+      my $status = $result->value->(int);
+      if ($status < 0) {
+        $self->thrown_uv_exception($status);
+      }
     }
   }
   
