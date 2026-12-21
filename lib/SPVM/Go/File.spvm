@@ -57,25 +57,7 @@ class Go::File {
   
   static method new_tcp : Go::File::TCP ($fd : int) {
     
-    unless ($fd >= 0) {
-      die "The file descriptor \$fd must be a non-negative number.";
-    }
-    
-    # Duplicate fd for libuv TCP ownership
-    my $dup_fd = Sys::IO->dup($fd);
-    
-    my $self = new Go::File::TCP;
-    $self->init;
-    
-    my $uv_loop = Go->uv_loop;
-    my $uv_tcp = UV::Handle::TCP->new;
-    $uv_loop->tcp_init($uv_tcp);
-    $uv_tcp->open($dup_fd);
-    
-    $self->{fd} = $dup_fd;
-    $self->{uv_stream} = $uv_tcp;
-    
-    return $self;
+    return Go::File::TCP->new_tcp($fd);
   }
   
   static method new_pipe_end : Go::File::Pipe ($fd : int) {
