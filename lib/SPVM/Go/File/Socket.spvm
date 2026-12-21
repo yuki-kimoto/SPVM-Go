@@ -17,11 +17,17 @@ class Go::File::Socket extends Go::File {
   use Sys::Socket::Sockaddr;
   use UV;
   use UV::Constant as UV_C;
+  use UV::Error::ECONNABORTED;
+  use UV::Error::ECANCELED;
+  use UV::Error::ECONNRESET;
+  use UV::Error::EPIPE;
+  use UV::Error::ESHUTDOWN;
   use UV::Handle;
   use UV::Handle::Poll;
   use Fn;
   use Sys::Socket;
   use Sys::Socket::Constant as SOCKET_C;
+  use Sys::Socket::Errno;
     
   # Socket Fields
   has uv_poll : UV::Handle::Poll;
@@ -51,7 +57,7 @@ class Go::File::Socket extends Go::File {
   
   protected method init_socket : void ($fd : int) {
     
-    # Initialize Go::File base state
+    # Init base Go::File state
     $self->SUPER::init;
     
     unless ($fd >= 0) {
@@ -63,12 +69,36 @@ class Go::File::Socket extends Go::File {
       die "UV loop is not initialized.";
     }
     
-    # Attach poll handle without closing or duplicating caller fd
+    # Attach poll handle without closing fd
     my $uv_poll = UV::Handle::Poll->new;
     $uv_loop->poll_init($uv_poll, $fd);
     
     $self->{fd} = $fd;
     $self->{uv_poll} = $uv_poll;
+  }
+  
+  private method to_uv_exception : void ($error : string, $eval_error_id : int) {
+    
+    my $errno = Sys::Socket::Errno->errno;
+    my $uv_error = UV->translate_sys_error($errno);
+    
+    if ($uv_error == UV_C->UV_ECONNABORTED) {
+      die UV::Error::ECONNABORTED UV->strerror($uv_error);
+    }
+    elsif ($uv_error == UV_C->UV_ECANCELED) {
+      die UV::Error::ECANCELED UV->strerror($uv_error);
+    }
+    elsif ($uv_error == UV_C->UV_ECONNRESET) {
+      die UV::Error::ECONNRESET UV->strerror($uv_error);
+    }
+    elsif ($uv_error == UV_C->UV_EPIPE) {
+      die UV::Error::EPIPE UV->strerror($uv_error);
+    }
+    elsif ($uv_error == UV_C->UV_ESHUTDOWN) {
+      die UV::Error::ESHUTDOWN UV->strerror($uv_error);
+    }
+    
+    die $eval_error_id, $error;
   }
   
   method read : int ($context : Go::Context, $string : mutable string, $length : int = -1, $offset : int = 0) {
@@ -122,7 +152,7 @@ class Go::File::Socket extends Go::File {
         $recv_length = Sys->recvfrom($fd, $string, $length, 0, $from_ref, $offset);
       };
       if ($@) {
-        # Save errno before polling can overwrite it
+        # Save errno before polling overwrites it
         my $errno = Sys::Socket::Errno->errno;
         
         if (Sys::Socket::Errno->is_read_again($errno)) {
@@ -130,7 +160,7 @@ class Go::File::Socket extends Go::File {
           next;
         }
         else {
-          die $@;
+          $self->to_uv_exception($@, eval_error_id);
         }
       }
       last;
@@ -173,11 +203,11 @@ class Go::File::Socket extends Go::File {
     
     while (1) {
       eval {
-        # Match Sys->sendto signature: (fd, buf, flags, addr, len, offset)
+        # Match Sys->sendto signature
         $send_length = Sys->sendto($fd, $string, 0, $to, $length, $offset);
       };
       if ($@) {
-        # Save errno before polling can overwrite it
+        # Save errno before polling overwrites it
         my $errno = Sys::Socket::Errno->errno;
         
         if (Sys::Socket::Errno->is_write_again($errno)) {
@@ -185,7 +215,7 @@ class Go::File::Socket extends Go::File {
           next;
         }
         else {
-          die $@;
+          $self->to_uv_exception($@, eval_error_id);
         }
       }
       last;
@@ -216,7 +246,7 @@ class Go::File::Socket extends Go::File {
     my $stop_ch = $self->{poll_read_stop_ch} = Go->make(1);
     my $status_ref = [(int)0];
     
-    # Stop polling on readiness and wake the waiter
+    # Stop polling on readiness
     my $poll_cb = [$stop_ch : , $status_ref : ] method : void ($uv_poll : UV::Handle::Poll, $status : int, $events : int) {
       $uv_poll->stop;
       $status_ref->[0] = $status;
@@ -264,7 +294,7 @@ class Go::File::Socket extends Go::File {
     my $stop_ch = $self->{poll_write_stop_ch} = Go->make(1);
     my $status_ref = [(int)0];
     
-    # Stop polling on readiness and wake the waiter
+    # Stop polling on readiness
     my $poll_cb = [$stop_ch : , $status_ref : ] method : void ($uv_poll : UV::Handle::Poll, $status : int, $events : int) {
       $uv_poll->stop;
       $status_ref->[0] = $status;
@@ -327,10 +357,10 @@ class Go::File::Socket extends Go::File {
     
     eval { Sys->connect($fd, $address); };
     if ($@) {
-      # Save errno before polling can overwrite it
+      # Save errno before polling overwrites it
       my $errno = Sys::Socket::Errno->errno;
       unless (Sys::Socket::Errno->is_connect_again($errno)) {
-        die $@;
+        $self->to_uv_exception($@, eval_error_id);
       }
       
       # Wait for writable socket
@@ -364,14 +394,14 @@ class Go::File::Socket extends Go::File {
       my $accepted_fd = -1;
       eval { Sys->accept(\$accepted_fd, $fd); };
       if ($@) {
-        # Save errno before polling can overwrite it
+        # Save errno before polling overwrites it
         my $errno = Sys::Socket::Errno->errno;
         if (Sys::Socket::Errno->is_accept_again($errno)) {
           $self->poll_read($context);
           next;
         }
         else {
-          die $@;
+          $self->to_uv_exception($@, eval_error_id);
         }
       }
       return $accepted_fd;
