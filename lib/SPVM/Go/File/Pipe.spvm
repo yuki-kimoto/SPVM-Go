@@ -7,4 +7,45 @@ class Go::File::Pipe extends Go::File::Stream {
   
   allow Go::File;
   
+  use Go;
+  use Sys::IO;
+  use UV::Handle::Pipe;
+  
+  static method new_pipe_end : Go::File::Pipe ($fd : int) {
+    
+    my $self = new Go::File::Pipe;
+    $self->init_pipe($fd);
+    
+    return $self;
+  }
+  
+  static method prepare_pipe_end : Go::File::Pipe () {
+    
+    my $self = new Go::File::Pipe;
+    $self->init;
+    $self->{prepared} = 1;
+    
+    return $self;
+  }
+  
+  private method init_pipe : void ($fd : int) {
+    
+    $self->SUPER::init;
+    
+    unless ($fd >= 0) {
+      die "The file descriptor \$fd must be a non-negative number.";
+    }
+    
+    # Duplicate fd for libuv pipe ownership
+    my $dup_fd = Sys::IO->dup($fd);
+    
+    my $uv_loop = Go->uv_loop;
+    my $uv_pipe = UV::Handle::Pipe->new;
+    $uv_loop->pipe_init($uv_pipe, 0);
+    $uv_pipe->open($dup_fd);
+    
+    $self->{fd} = $dup_fd;
+    $self->{uv_stream} = $uv_pipe;
+  }
+  
 }

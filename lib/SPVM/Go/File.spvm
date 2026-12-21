@@ -10,25 +10,21 @@ class Go::File {
   use Go::File::Pipe;
   use Go::File::Socket;
   use Sys;
-  use Sys::IO;
-  use UV;
-  use UV::Handle::TCP;
-  use UV::Handle::Pipe;
   
   # Class Variables
   our $STDIN : ro Go::File::Raw;
   INIT {
-    $STDIN = &new_file(Sys->fileno(Sys->STDIN));
+    $STDIN = Go::File::Raw->new_file(Sys->fileno(Sys->STDIN));
   }
   
   our $STDOUT : ro Go::File::Raw;
   INIT {
-    $STDOUT = &new_file(Sys->fileno(Sys->STDOUT));
+    $STDOUT = Go::File::Raw->new_file(Sys->fileno(Sys->STDOUT));
   }
   
   our $STDERR : ro Go::File::Raw;
   INIT {
-    $STDERR = &new_file(Sys->fileno(Sys->STDERR));
+    $STDERR = Go::File::Raw->new_file(Sys->fileno(Sys->STDERR));
   }
   
   # Fields
@@ -39,58 +35,6 @@ class Go::File {
       die "Go::File#opened is not implemented.";
     }
   ;
-  
-  # Class Methods
-  static method new_file : Go::File::Raw ($fd : int) {
-    
-    unless ($fd >= 0) {
-      die "The file descriptor \$fd must be a non-negative number.";
-    }
-    
-    my $self = new Go::File::Raw;
-    $self->init;
-    
-    $self->{fd} = $fd;
-    
-    return $self;
-  }
-  
-  static method new_socket : Go::File::Socket ($fd : int) {
-    
-    return Go::File::Socket->new_socket($fd);
-  }
-  
-  static method new_pipe_end : Go::File::Pipe ($fd : int) {
-    
-    unless ($fd >= 0) {
-      die "The file descriptor \$fd must be a non-negative number.";
-    }
-    
-    # Duplicate fd for libuv pipe ownership
-    my $dup_fd = Sys::IO->dup($fd);
-    
-    my $self = new Go::File::Pipe;
-    $self->init;
-    
-    my $uv_loop = Go->uv_loop;
-    my $uv_pipe = UV::Handle::Pipe->new;
-    $uv_loop->pipe_init($uv_pipe, 0);
-    $uv_pipe->open($dup_fd);
-    
-    $self->{fd} = $dup_fd;
-    $self->{uv_stream} = $uv_pipe;
-    
-    return $self;
-  }
-  
-  static method prepare_pipe_end : Go::File::Pipe () {
-    
-    my $self = new Go::File::Pipe;
-    $self->init;
-    $self->{prepared} = 1;
-    
-    return $self;
-  }
   
   protected method init : void () {
     

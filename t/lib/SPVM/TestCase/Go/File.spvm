@@ -27,7 +27,7 @@ class TestCase::Go::File {
     # Create raw file from descriptor
     {
       my $fd = Sys->fileno(Sys->STDOUT);
-      my $file = Go::File->new_file($fd);
+      my $file = Go->new_file($fd);
       
       unless ($file isa Go::File::Raw) {
         return 0;
@@ -39,7 +39,7 @@ class TestCase::Go::File {
     
     # Negative fd should throw
     {
-      eval { Go::File->new_file(-1); }
+      eval { Go->new_file(-1); }
       unless ($@) {
         return 0;
       }
@@ -63,7 +63,7 @@ class TestCase::Go::File {
       my $stream = $stream_ref->[0];
       
       my $fd = Sys->fileno($stream);
-      my $file = Go::File->new_file($fd);
+      my $file = Go->new_file($fd);
       
       my $write_buf = "abcdef";
       my $wlen = $file->write(Go->bg, $write_buf, 3, 1);
@@ -80,7 +80,7 @@ class TestCase::Go::File {
       my $stream = $stream_ref->[0];
       
       my $fd = Sys->fileno($stream);
-      my $file = Go::File->new_file($fd);
+      my $file = Go->new_file($fd);
       
       my $read_buf = new_string_len 4;
       my $rlen = $file->read(Go->bg, $read_buf, 2, 1);
@@ -98,7 +98,7 @@ class TestCase::Go::File {
     # close throws when no_close is set
     {
       my $fd = Sys->fileno(Sys->STDOUT);
-      my $file = Go::File->new_file($fd);
+      my $file = Go->new_file($fd);
       
       eval { $file->close; }
       unless ($@) {
@@ -109,7 +109,7 @@ class TestCase::Go::File {
     # DESTROY completes cleanly
     {
       my $fd = Sys->fileno(Sys->STDOUT);
-      my $file = Go::File->new_file($fd);
+      my $file = Go->new_file($fd);
       $file->DESTROY;
     }
     

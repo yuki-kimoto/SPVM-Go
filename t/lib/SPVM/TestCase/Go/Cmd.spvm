@@ -199,7 +199,7 @@ class TestCase::Go::Cmd {
   static method stdout : int () {
     
     my $success = Go->start(method : int () {
-      my $stdout = Go::File->prepare_pipe_end;
+      my $stdout = Go->prepare_pipe_end;
       
       my $cmd = Go::Cmd->new_command(Go->bg, ["perl", "-e", "print 'out:hello';"]);
       $cmd->set_stdout($stdout);
@@ -234,7 +234,7 @@ class TestCase::Go::Cmd {
   static method stderr : int () {
     
     my $success = Go->start(method : int () {
-      my $stderr = Go::File->prepare_pipe_end;
+      my $stderr = Go->prepare_pipe_end;
       
       my $cmd = Go::Cmd->new_command(Go->bg, ["perl", "-e", "print STDERR 'err:hello';"]);
       $cmd->set_stderr($stderr);
@@ -270,7 +270,7 @@ class TestCase::Go::Cmd {
     
     my $success = Go->start(method : int () {
       # Extra FDs start at stdio index 3 (fd 3)
-      my $extra_file = Go::File->prepare_pipe_end;
+      my $extra_file = Go->prepare_pipe_end;
       
       my $cmd = Go::Cmd->new_command(Go->bg, ["perl", "-e", "open(my \$fh, '>&=', 3) or die \$!; print \$fh 'extra:hello'; close(\$fh);"]);
       $cmd->set_extra_files([$extra_file]);
@@ -305,7 +305,7 @@ class TestCase::Go::Cmd {
   static method env : int () {
     
     my $success = Go->start(method : int () {
-      my $stdout = Go::File->prepare_pipe_end;
+      my $stdout = Go->prepare_pipe_end;
       
       my $cmd = Go::Cmd->new_command(Go->bg, ["perl", "-e", "print \$ENV{'TEST_EXEC_ENV'};"]);
       $cmd->set_stdout($stdout);
@@ -341,7 +341,7 @@ class TestCase::Go::Cmd {
   static method stdin : int () {
     
     my $success = Go->start(method : int () {
-      my $stdin = Go::File->prepare_pipe_end;
+      my $stdin = Go->prepare_pipe_end;
       my $stdout = Go->prepare_pipe_end;
       
       my $cmd = Go::Cmd->new_command(Go->bg, ["perl", "-e", "local \$/; my \$in = <STDIN>; print \$in;"]);
@@ -391,8 +391,8 @@ class TestCase::Go::Cmd {
       }
       my $expected_len = length $expected;
       
-      my $stdin = Go::File->prepare_pipe_end;
-      my $stdout = Go::File->prepare_pipe_end;
+      my $stdin = Go->prepare_pipe_end;
+      my $stdout = Go->prepare_pipe_end;
       
       my $cmd = Go::Cmd->new_command(Go->bg, ["perl", "-e", "binmode STDIN; binmode STDOUT; local \$/; my \$in = <STDIN>; print \$in;"]);
       $cmd->set_stdin($stdin);
@@ -455,7 +455,7 @@ class TestCase::Go::Cmd {
   static method new_file : int () {
     
     {
-      my $stderr = Go::File->new_file(2);
+      my $stderr = Go->new_file(2);
     }
     
     {
@@ -465,7 +465,7 @@ class TestCase::Go::Cmd {
     {
       my $success = Go->start(method : int () {
         # Wrap stderr fd via new_file
-        my $stderr = Go::File->new_file(2);
+        my $stderr = Go->new_file(2);
         
         my $cmd = Go::Cmd->new_command(Go->bg, ["perl", "-e", "print STDERR \"[Test Output]new_file\\n\";"]);
         $cmd->set_stderr($stderr);
@@ -475,7 +475,7 @@ class TestCase::Go::Cmd {
         my $term_signal = $status & 0xff;
         
         unless ($exit_code == 0 && $term_signal == 0) {
-          diag "new_file (Go::File->new_file): \$exit_code=$exit_code, \$term_signal=$term_signal";
+          diag "new_file (Go->new_file): \$exit_code=$exit_code, \$term_signal=$term_signal";
           return 0;
         }
         
@@ -483,7 +483,7 @@ class TestCase::Go::Cmd {
       });
       
       unless ($success) {
-        diag "new_file (Go::File->new_file): Go->start failed";
+        diag "new_file (Go->new_file): Go->start failed";
         return 0;
       }
     }
