@@ -196,7 +196,7 @@ class TestUtil::Server::Echo {
           # Track client goroutine with close_wg
           $close_wg->add(1);
           Go->go([$accepted_fd : int, $close_wg : Go::WaitGroup, $max_clients_ch : Go::Channel, $inactivity_timeout : double, $accepted_go_files_h : Hash, $accepted_fds_h : Hash] method : void () {
-            my $accepted_go_file = Go::File->new_tcp($accepted_fd);
+            my $accepted_go_file = Go::File->new_socket($accepted_fd);
             my $go_file_address = Fn->to_address($accepted_go_file);
 
             # Register handles for server close cleanup

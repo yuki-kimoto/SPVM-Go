@@ -354,8 +354,8 @@ class TestCase::Go::Pipe {
     Sys::Socket::Util->set_blocking($fd2, 0);
     
     # Wrap TCP sockets in Go::File outside Go->start.
-    my $file1 = Go::File->new_tcp($fd1);
-    my $file2 = Go::File->new_tcp($fd2);
+    my $file1 = Go::File->new_socket($fd1);
+    my $file2 = Go::File->new_socket($fd2);
     
     my $success = Go->start([$file1 : , $file2 : ] method : int () {
       Fn->defer([$file1 : , $file2 : ] method : void () {
@@ -419,8 +419,8 @@ class TestCase::Go::Pipe {
     Sys::Socket::Util->set_blocking($fd2, 0);
     
     # Wrap TCP sockets in Go::File outside Go->start.
-    my $file1 = Go::File->new_tcp($fd1);
-    my $file2 = Go::File->new_tcp($fd2);
+    my $file1 = Go::File->new_socket($fd1);
+    my $file2 = Go::File->new_socket($fd2);
     
     my $success = Go->start([$file1 : , $file2 : ] method : int () {
       Fn->defer([$file1 : , $file2 : ] method : void () {

@@ -8,7 +8,7 @@ class Go::File {
   use Go::Context;
   use Go::File::Raw;
   use Go::File::Pipe;
-  use Go::File::TCP;
+  use Go::File::Socket;
   use Sys;
   use Sys::IO;
   use UV;
@@ -55,9 +55,14 @@ class Go::File {
     return $self;
   }
   
-  static method new_tcp : Go::File::TCP ($fd : int) {
+  static method new_socket : Go::File::Socket ($fd : int) {
     
-    return Go::File::TCP->new_tcp($fd);
+    return Go::File::Socket->new_socket($fd);
+  }
+  
+  static method new_tcp : Go::File::Socket ($fd : int) {
+    
+    return Go::File::Socket->new_socket($fd);
   }
   
   static method new_pipe_end : Go::File::Pipe ($fd : int) {

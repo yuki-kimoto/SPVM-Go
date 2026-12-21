@@ -72,7 +72,7 @@ class TestUtil::Client::Echo {
 
     Sys::Socket::Util->set_blocking($fd, 0);
 
-    my $go_file = Go::File->new_tcp($fd);
+    my $go_file = Go::File->new_socket($fd);
     my $go_poll = Go::Poll->new_poll($fd);
 
     $socket->set_go_file($go_file);

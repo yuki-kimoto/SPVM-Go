@@ -1,18 +1,16 @@
 package SPVM::Go::File;
 
-
-
 1;
 
 =encoding utf8
 
 =head1 Name
 
-SPVM::Go::File - File, TCP, and Pipe Descriptor Wrapper
+SPVM::Go::File - File, Socket, and Pipe Descriptor Wrapper
 
 =head1 Description
 
-Go::File class in L<SPVM> represents an operating system file descriptor, TCP socket, or pipe endpoint, similar to C<os.File> in the Go programming language.
+Go::File class in L<SPVM> represents an operating system file descriptor, socket, or pipe endpoint, similar to C<os.File> in the Go programming language.
 
 =head1 Usage
 
@@ -27,7 +25,7 @@ Go::File class in L<SPVM> represents an operating system file descriptor, TCP so
 
 =head1 Details
 
-L<Go::File|SPVM::Go::File> wraps file descriptors and libuv stream handles for standard I/O streams (C<$STDIN>, C<$STDOUT>, C<$STDERR>), existing file descriptors, TCP sockets, and pipe endpoints used with L<Go::Cmd|SPVM::Go::Cmd> and non-blocking I/O.
+L<Go::File|SPVM::Go::File> wraps file descriptors and libuv stream handles for standard I/O streams (C<$STDIN>, C<$STDOUT>, C<$STDERR>), existing file descriptors, sockets, and pipe endpoints used with L<Go::Cmd|SPVM::Go::Cmd> and non-blocking I/O.
 
 =head1 Class Variables
 
@@ -65,11 +63,17 @@ C<static method new_file : L<Go::File::Raw|SPVM::Go::File::Raw> ($fd : int);>
 
 Creates a L<Go::File::Raw|SPVM::Go::File::Raw> object for a non-negative file descriptor C<$fd> with C<no_close> set to 1.
 
+=head2 new_socket
+
+C<static method new_socket : L<Go::File::Socket|SPVM::Go::File::Socket> ($fd : int);>
+
+Attaches a poll handle to an existing non-negative socket file descriptor C<$fd> without closing or duplicating it, and returns a L<Go::File::Socket|SPVM::Go::File::Socket> object.
+
 =head2 new_tcp
 
-C<static method new_tcp : L<Go::File::TCP|SPVM::Go::File::TCP> ($fd : int);>
+C<static method new_tcp : L<Go::File::Socket|SPVM::Go::File::Socket> ($fd : int);>
 
-Duplicates a non-negative TCP socket file descriptor C<$fd>, initializes a L<UV::Handle::TCP|SPVM::UV::Handle::TCP> handle on the event loop, opens the duplicated descriptor, and returns a L<Go::File::TCP|SPVM::Go::File::TCP> object.
+Deprecated alias for L</new_socket> kept for backward compatibility.
 
 =head2 new_pipe_end
 
@@ -119,7 +123,7 @@ Calls C<close> automatically when destroyed unless C<no_close> is set.
 
 =item * L<Go::File::Pipe|SPVM::Go::File::Pipe>
 
-=item * L<Go::File::TCP|SPVM::Go::File::TCP>
+=item * L<Go::File::Socket|SPVM::Go::File::Socket>
 
 =back
 

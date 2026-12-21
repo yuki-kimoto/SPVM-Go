@@ -55,7 +55,7 @@ class TestUtil::Server::Echo::Minimal extends TestUtil::Server::Echo::ConnectOnl
         }
 
         Go->go([$accepted_sockets_h : , $accepted_socket : , $accepted_fd : , $key : ] method : void () {
-          my $stream = Go::File->new_tcp($accepted_fd);
+          my $stream = Go::File->new_socket($accepted_fd);
           my $ctx = Go->bg;
 
           eval {
