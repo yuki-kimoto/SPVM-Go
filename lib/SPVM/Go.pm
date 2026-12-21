@@ -402,9 +402,9 @@ Examples:
 
 =item * L<Go::File::Stream|SPVM::Go::File::Stream>
 
-=item * L<Go::File::Stream::Pipe|SPVM::Go::File::Stream::Pipe>
+=item * L<Go::File::Pipe|SPVM::Go::File::Pipe>
 
-=item * L<Go::File::Stream::TCP|SPVM::Go::File::Stream::TCP>
+=item * L<Go::File::TCP|SPVM::Go::File::TCP>
 
 =item * L<Go::Signal|SPVM::Go::Signal>
 

@@ -62,9 +62,9 @@ Attaches an initialized L<UV::Handle::Stream|SPVM::UV::Handle::Stream> handle C<
 
 =over 2
 
-=item * L<Go::File::Stream::Pipe|SPVM::Go::File::Stream::Pipe>
+=item * L<Go::File::Pipe|SPVM::Go::File::Pipe>
 
-=item * L<Go::File::Stream::TCP|SPVM::Go::File::Stream::TCP>
+=item * L<Go::File::TCP|SPVM::Go::File::TCP>
 
 =back
 

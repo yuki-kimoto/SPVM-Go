@@ -5,7 +5,7 @@ class TestUtil::Server::Echo::Minimal extends TestUtil::Server::Echo::ConnectOnl
   use Go;
   use Go::Context;
   use Go::File;
-  use Go::File::Stream::TCP;
+  use Go::File::TCP;
   use TestUtil::Socket;
   use Fn;
   use Sys::IO;

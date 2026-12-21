@@ -7,8 +7,8 @@ class Go::File {
   
   use Go::Context;
   use Go::File::Raw;
-  use Go::File::Stream::Pipe;
-  use Go::File::Stream::TCP;
+  use Go::File::Pipe;
+  use Go::File::TCP;
   use Sys;
   use Sys::IO;
   use UV;
@@ -55,7 +55,7 @@ class Go::File {
     return $self;
   }
   
-  static method new_tcp : Go::File::Stream::TCP ($fd : int) {
+  static method new_tcp : Go::File::TCP ($fd : int) {
     
     unless ($fd >= 0) {
       die "The file descriptor \$fd must be a non-negative number.";
@@ -64,7 +64,7 @@ class Go::File {
     # Duplicate fd for libuv TCP ownership
     my $dup_fd = Sys::IO->dup($fd);
     
-    my $self = new Go::File::Stream::TCP;
+    my $self = new Go::File::TCP;
     $self->init;
     
     my $uv_loop = Go->uv_loop;
@@ -78,7 +78,7 @@ class Go::File {
     return $self;
   }
   
-  static method new_pipe_end : Go::File::Stream::Pipe ($fd : int) {
+  static method new_pipe_end : Go::File::Pipe ($fd : int) {
     
     unless ($fd >= 0) {
       die "The file descriptor \$fd must be a non-negative number.";
@@ -87,7 +87,7 @@ class Go::File {
     # Duplicate fd for libuv pipe ownership
     my $dup_fd = Sys::IO->dup($fd);
     
-    my $self = new Go::File::Stream::Pipe;
+    my $self = new Go::File::Pipe;
     $self->init;
     
     my $uv_loop = Go->uv_loop;
@@ -101,9 +101,9 @@ class Go::File {
     return $self;
   }
   
-  static method prepare_pipe_end : Go::File::Stream::Pipe () {
+  static method prepare_pipe_end : Go::File::Pipe () {
     
-    my $self = new Go::File::Stream::Pipe;
+    my $self = new Go::File::Pipe;
     $self->init;
     $self->{prepared} = 1;
     

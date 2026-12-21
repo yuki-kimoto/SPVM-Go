@@ -67,21 +67,21 @@ Creates a L<Go::File::Raw|SPVM::Go::File::Raw> object for a non-negative file de
 
 =head2 new_tcp
 
-C<static method new_tcp : L<Go::File::Stream::TCP|SPVM::Go::File::Stream::TCP> ($fd : int);>
+C<static method new_tcp : L<Go::File::TCP|SPVM::Go::File::TCP> ($fd : int);>
 
-Duplicates a non-negative TCP socket file descriptor C<$fd>, initializes a L<UV::Handle::TCP|SPVM::UV::Handle::TCP> handle on the event loop, opens the duplicated descriptor, and returns a L<Go::File::Stream::TCP|SPVM::Go::File::Stream::TCP> object.
+Duplicates a non-negative TCP socket file descriptor C<$fd>, initializes a L<UV::Handle::TCP|SPVM::UV::Handle::TCP> handle on the event loop, opens the duplicated descriptor, and returns a L<Go::File::TCP|SPVM::Go::File::TCP> object.
 
 =head2 new_pipe_end
 
-C<static method new_pipe_end : L<Go::File::Stream::Pipe|SPVM::Go::File::Stream::Pipe> ($fd : int);>
+C<static method new_pipe_end : L<Go::File::Pipe|SPVM::Go::File::Pipe> ($fd : int);>
 
-Duplicates a non-negative pipe file descriptor C<$fd>, initializes a L<UV::Handle::Pipe|SPVM::UV::Handle::Pipe> handle on the event loop, opens the duplicated descriptor, and returns a pipe-end L<Go::File::Stream::Pipe|SPVM::Go::File::Stream::Pipe> object.
+Duplicates a non-negative pipe file descriptor C<$fd>, initializes a L<UV::Handle::Pipe|SPVM::UV::Handle::Pipe> handle on the event loop, opens the duplicated descriptor, and returns a pipe-end L<Go::File::Pipe|SPVM::Go::File::Pipe> object.
 
 =head2 prepare_pipe_end
 
-C<static method prepare_pipe_end : L<Go::File::Stream::Pipe|SPVM::Go::File::Stream::Pipe> ();>
+C<static method prepare_pipe_end : L<Go::File::Pipe|SPVM::Go::File::Pipe> ();>
 
-Creates a placeholder L<Go::File::Stream::Pipe|SPVM::Go::File::Stream::Pipe> object for a pipe endpoint before a file descriptor is attached.
+Creates a placeholder L<Go::File::Pipe|SPVM::Go::File::Pipe> object for a pipe endpoint before a file descriptor is attached.
 
 =head1 Instance Methods
 
@@ -117,9 +117,9 @@ Calls C<close> automatically when destroyed unless C<no_close> is set.
 
 =item * L<Go::File::Stream|SPVM::Go::File::Stream>
 
-=item * L<Go::File::Stream::Pipe|SPVM::Go::File::Stream::Pipe>
+=item * L<Go::File::Pipe|SPVM::Go::File::Pipe>
 
-=item * L<Go::File::Stream::TCP|SPVM::Go::File::Stream::TCP>
+=item * L<Go::File::TCP|SPVM::Go::File::TCP>
 
 =back
 
