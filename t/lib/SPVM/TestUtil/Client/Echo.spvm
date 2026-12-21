@@ -100,7 +100,7 @@ class TestUtil::Client::Echo {
     };
     if ($@) {
       # Treat peer reset as EOF for test stability
-      if (Fn->index($@, "connection reset by peer", 0) >= 0) {
+      if ($@ isa UV::Error::ECONNRESET) {
         return 0;
       }
       die $@;

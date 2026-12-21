@@ -60,8 +60,7 @@ class TestUtil::Server::Echo::Minimal extends TestUtil::Server::Echo::ConnectOnl
               my $n = 0;
               eval { $n = $go_socket->read($ctx, $buf, 4096, 0); };
               if ($@) {
-                # Allow peer reset during read
-                if (Fn->index($@, "connection reset by peer", 0) >= 0) {
+                if ($@ isa UV::Error::ECONNRESET) {
                   last;
                 }
                 die $@;
