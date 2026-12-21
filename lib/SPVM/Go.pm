@@ -277,29 +277,35 @@ This is simply the same as L<Go::Poll#new_poll|SPVM::Go::Poll/new_poll> method.
 
 =head2 new_file
 
-C<static method new_file : L<Go::File|SPVM::Go::File> ($fd : int);>
+C<static method new_file : L<Go::File::Raw|SPVM::Go::File::Raw> ($fd : int);>
 
-Creates a new L<Go::File|SPVM::Go::File> object given the file descriptor C<$fd>.
+Creates a new L<Go::File::Raw|SPVM::Go::File::Raw> object given the file descriptor C<$fd>.
 
-This is simply the same as L<Go::File#new_file|SPVM::Go::File/new_file> method.
+This is simply the same as L<Go::File::Raw#new_file|SPVM::Go::File::Raw/new_file> method.
+
+=head2 new_socket
+
+C<static method new_socket : L<Go::File::Socket|SPVM::Go::File::Socket> ($fd : int);>
+
+Creates a new L<Go::File::Socket|SPVM::Go::File::Socket> object given the file descriptor C<$fd>.
+
+This is simply the same as L<Go::File::Socket#new_socket|SPVM::Go::File::Socket/new_socket> method.
 
 =head2 new_pipe_end
 
-C<static method new_pipe_end : L<Go::File|SPVM::Go::File> ($fd : int);>
+C<static method new_pipe_end : L<Go::File::Pipe|SPVM::Go::File::Pipe> ($fd : int);>
 
-Creates a new L<Go::File|SPVM::Go::File> object for a pipe end given the file descriptor C<$fd>.
+Creates a new L<Go::File::Pipe|SPVM::Go::File::Pipe> object for a pipe end given the file descriptor C<$fd>.
 
-This is simply the same as L<Go::File#new_pipe_end|SPVM::Go::File/new_pipe_end> method.
+This is simply the same as L<Go::File::Pipe#new_pipe_end|SPVM::Go::File::Pipe/new_pipe_end> method.
 
 =head2 prepare_pipe_end
 
-C<static method prepare_pipe_end : L<Go::File|SPVM::Go::File> ();>
+C<static method prepare_pipe_end : L<Go::File::Pipe|SPVM::Go::File::Pipe> ();>
 
-Prepares a new L<Go::File|SPVM::Go::File> object for a pipe end.
+Prepares a new L<Go::File::Pipe|SPVM::Go::File::Pipe> object for a pipe end.
 
-This is simply the same as L<Go::File#prepare_pipe_end|SPVM::Go::File/prepare_pipe_end> method.
-
-=head2 new_signal
+This is simply the same as L<Go::File::Pipe#prepare_pipe_end|SPVM::Go::File::Pipe/prepare_pipe_end> method.=head2 new_signal
 
 C<static method new_signal : L<Go::Signal|SPVM::Go::Signal> ();>
 
