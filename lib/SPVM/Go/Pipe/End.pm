@@ -72,19 +72,19 @@ Creates a prepared L<Go::Pipe::End|SPVM::Go::Pipe::End> object so that a L<UV::H
 
 C<method read : int ($context : L<Go::Context|SPVM::Go::Context>, $string : mutable string, $length : int = -1, $offset : int = 0);>
 
-Reads bytes from the pipe into C<$string> cooperatively with the goroutine scheduler and context C<$context>.
+Reads bytes from the pipe into C<$string> cooperatively with the goroutine scheduler and context C<$context>. Returns C<0> on C<UV_EOF> or when C<$length> is C<0>, and throws an exception on context cancellation, closed state, or libuv read errors.
 
 =head2 write
 
 C<method write : int ($context : L<Go::Context|SPVM::Go::Context>, $string : string, $length : int = -1, $offset : int = 0);>
 
-Writes bytes from C<$string> to the pipe cooperatively with the goroutine scheduler and context C<$context>.
+Writes bytes from C<$string> to the pipe cooperatively with the goroutine scheduler and context C<$context>. Returns the number of bytes written (C<$length>), and throws an exception on context cancellation, closed state, or libuv write errors.
 
 =head2 close
 
 C<method close : void ();>
 
-Cancels any active read/write wait channels, closes the underlying L<UV::Handle::Pipe|SPVM::UV::Handle::Pipe> handle if open, and resets C<fd>.
+Closes the underlying L<UV::Handle::Pipe|SPVM::UV::Handle::Pipe> handle if open, resets C<fd> to C<-1>, and closes and clears any active read/write wait channels.
 
 =head2 DESTROY
 
@@ -101,6 +101,10 @@ Calls L</"close"> when the object is destroyed.
 =item * L<Go::Handle|SPVM::Go::Handle>
 
 =item * L<Go::Context|SPVM::Go::Context>
+
+=item * L<Go::Channel|SPVM::Go::Channel>
+
+=item * L<Go::Select|SPVM::Go::Select>
 
 =item * L<Go::Command|SPVM::Go::Command>
 
