@@ -1,5 +1,23 @@
 Revision history for SPVM::Go
 
+0.083 2026-12-21
+  [New Features]
+    - Add Go::File::Socket class and Go->new_socket method for socket I/O using libuv polling.
+    - Add Go->new_file, Go->new_pipe_end, and Go->prepare_pipe_end delegating to Go::File::Raw and Go::File::Pipe.
+    - Add read_to, write_to, connect, accept, poll_read, and poll_write methods to Go::File::Socket.
+  [Incompatible Changes]
+    - Remove Go::File::TCP, Go::File::UDP, and Go::File::Stream classes, and remove Go#new_tcp and Go::File#new_tcp.
+    - Rename Go::Stream::Pipe to Go::Pipe and Go::Stream::TCP to Go::TCP.
+    - Move new_file, new_pipe_end, prepare_pipe_end, and their initialization helpers out of Go::File.
+  [Changes]
+    - Add uv_pipe field to Go::File::Pipe.
+    - Throw typed UV exceptions (UV::Error::ECONNABORTED, UV::Error::ECANCELED, UV::Error::ECONNRESET, UV::Error::EPIPE, UV::Error::ESHUTDOWN, and UV::Error) in Go::File::Socket#to_uv_exception, Go::File::Socket#thrown_uv_exception, Go::File::Socket#poll_read, and Go::File::Socket#poll_write.
+    - Add POD documentation for Go::File::Socket and Go::File::Socket#new_socket.
+  [Internal Changes]
+    - Consolidate TCP and UDP socket handling into Go::File::Socket.
+    - Support full-duplex polling in Go::File::Socket using separate poll_read_stop_ch and poll_write_stop_ch channels (renamed from stop_ch / poll_stop_ch) and simplify Go::File::Socket#close.
+    - Update tests and test helpers to use Go::File::Socket and catch UV::Error::ECONNRESET instead of string matching.
+
 0.082 2026-12-18
   [Incompatible Changes]
     - Forbid Go::File::Stream#fd.
