@@ -26,7 +26,7 @@ class Go::File::Socket extends Go::File {
   # Socket Fields
   has uv_poll : UV::Handle::Poll;
   
-  has stop_ch : Go::Channel;
+  has poll_stop_ch : Go::Channel;
   
   has fd : ro int;
   
@@ -212,7 +212,7 @@ class Go::File::Socket extends Go::File {
       die "The poll is already closed.";
     }
     
-    if ($self->{stop_ch}) {
+    if ($self->{poll_stop_ch}) {
       die "The poll is already being polled.";
     }
     
@@ -221,21 +221,21 @@ class Go::File::Socket extends Go::File {
       die "The uv_poll must be defined.";
     }
     
-    my $stop_ch = $self->{stop_ch} = Go->make(1);
+    my $poll_stop_ch = $self->{poll_stop_ch} = Go->make(1);
     my $status_ref = [(int)0];
     
-    my $poll_cb = [$stop_ch : , $status_ref : ] method : void ($uv_poll : UV::Handle::Poll, $status : int, $events : int) {
+    my $poll_cb = [$poll_stop_ch : , $status_ref : ] method : void ($uv_poll : UV::Handle::Poll, $status : int, $events : int) {
       $uv_poll->stop;
       $status_ref->[0] = $status;
-      $stop_ch->close;
+      $poll_stop_ch->close;
     };
     
     my $events = $is_read ? UV_C->UV_READABLE : UV_C->UV_WRITABLE;
     $uv_poll->start($poll_cb, $events);
     
-    my $select = Go->new_select({read => $context->done ? [$stop_ch, $context->done] : [$stop_ch]})->select;
+    my $select = Go->new_select({read => $context->done ? [$poll_stop_ch, $context->done] : [$poll_stop_ch]})->select;
     $uv_poll->stop;
-    $self->{stop_ch} = undef;
+    $self->{poll_stop_ch} = undef;
     
     my $status = $status_ref->[0];
     
@@ -270,9 +270,9 @@ class Go::File::Socket extends Go::File {
     
     $self->{fd} = -1;
     
-    if (my $stop_ch = $self->{stop_ch}) {
-      $stop_ch->close;
-      $self->{stop_ch} = undef;
+    if (my $poll_stop_ch = $self->{poll_stop_ch}) {
+      $poll_stop_ch->close;
+      $self->{poll_stop_ch} = undef;
     }
   }
   
