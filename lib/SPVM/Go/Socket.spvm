@@ -1,11 +1,11 @@
 # Copyright (c) 2026 Yuki Kimoto
 # MIT License
 
-class Go::Socket extends Go::File {
+class Go::Socket extends Go::Handle {
   
   version_from Go;
   
-  allow Go::File;
+  allow Go::Handle;
   
   use Callback;
   use Go;
@@ -57,7 +57,7 @@ class Go::Socket extends Go::File {
   
   protected method init_socket : void ($fd : int) {
     
-    # Init base Go::File state
+    # Init base Go::Handle state
     $self->SUPER::init;
     
     unless ($fd >= 0) {

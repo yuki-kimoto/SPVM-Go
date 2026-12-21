@@ -56,25 +56,25 @@ The working directory for the child process.
 
 =head2 stdout
 
-C<has stdout : rw L<Go::File|SPVM::Go::File>;>
+C<has stdout : rw L<Go::Handle|SPVM::Go::Handle>;>
 
 The standard output file or pipe end for the child process.
 
 =head2 stderr
 
-C<has stderr : rw L<Go::File|SPVM::Go::File>;>
+C<has stderr : rw L<Go::Handle|SPVM::Go::Handle>;>
 
 The standard error file or pipe end for the child process.
 
 =head2 stdin
 
-C<has stdin : rw L<Go::File|SPVM::Go::File>;>
+C<has stdin : rw L<Go::Handle|SPVM::Go::Handle>;>
 
 The standard input file or pipe end for the child process.
 
 =head2 extra_files
 
-C<has extra_files : rw L<Go::File|SPVM::Go::File>[];>
+C<has extra_files : rw L<Go::Handle|SPVM::Go::Handle>[];>
 
 Additional files or pipe ends inherited by the child process starting at file descriptor 3.
 
@@ -124,7 +124,7 @@ Calls C<close> and waits for the process handle cleanup to finish.
 
 =over 2
 
-=item * L<Go::File|SPVM::Go::File>
+=item * L<Go::Handle|SPVM::Go::Handle>
 
 =item * L<Go::Context|SPVM::Go::Context>
 

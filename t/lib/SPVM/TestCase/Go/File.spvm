@@ -1,7 +1,7 @@
 class TestCase::Go::File {
   use Go;
+  use Go::Handle;
   use Go::File;
-  use Go::File::Raw;
   use Sys;
   use Sys::IO::Constant as IO_C;
   
@@ -9,17 +9,17 @@ class TestCase::Go::File {
     
     # Standard I/O class variables
     {
-      my $stdin = Go::File->STDIN;
-      my $stdout = Go::File->STDOUT;
-      my $stderr = Go::File->STDERR;
+      my $stdin = Go::Handle->STDIN;
+      my $stdout = Go::Handle->STDOUT;
+      my $stderr = Go::Handle->STDERR;
       
-      unless ($stdin isa Go::File::Raw && $stdin->fd == Sys->fileno(Sys->STDIN)) {
+      unless ($stdin isa Go::File && $stdin->fd == Sys->fileno(Sys->STDIN)) {
         return 0;
       }
-      unless ($stdout isa Go::File::Raw && $stdout->fd == Sys->fileno(Sys->STDOUT)) {
+      unless ($stdout isa Go::File && $stdout->fd == Sys->fileno(Sys->STDOUT)) {
         return 0;
       }
-      unless ($stderr isa Go::File::Raw && $stderr->fd == Sys->fileno(Sys->STDERR)) {
+      unless ($stderr isa Go::File && $stderr->fd == Sys->fileno(Sys->STDERR)) {
         return 0;
       }
     }
@@ -29,7 +29,7 @@ class TestCase::Go::File {
       my $fd = Sys->fileno(Sys->STDOUT);
       my $file = Go->new_file($fd);
       
-      unless ($file isa Go::File::Raw) {
+      unless ($file isa Go::File) {
         return 0;
       }
       unless ($file->fd == $fd) {
@@ -56,7 +56,7 @@ class TestCase::Go::File {
       eval { Sys->unlink($tmp_path); }
     });
     
-    # Write to regular file via Go::File::Raw
+    # Write to regular file via Go::File
     {
       my $stream_ref = new Sys::IO::FileStream[1];
       Sys->open($stream_ref, "w", $tmp_path);
@@ -73,7 +73,7 @@ class TestCase::Go::File {
       }
     }
     
-    # Read from regular file via Go::File::Raw
+    # Read from regular file via Go::File
     {
       my $stream_ref = new Sys::IO::FileStream[1];
       Sys->open($stream_ref, "r", $tmp_path);

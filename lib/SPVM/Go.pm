@@ -277,11 +277,11 @@ This is simply the same as L<Go::Poll#new_poll|SPVM::Go::Poll/new_poll> method.
 
 =head2 new_file
 
-C<static method new_file : L<Go::File::Raw|SPVM::Go::File::Raw> ($fd : int);>
+C<static method new_file : L<Go::File|SPVM::Go::File> ($fd : int);>
 
-Creates a new L<Go::File::Raw|SPVM::Go::File::Raw> object given the file descriptor C<$fd>.
+Creates a new L<Go::File|SPVM::Go::File> object given the file descriptor C<$fd>.
 
-This is simply the same as L<Go::File::Raw#new_file|SPVM::Go::File::Raw/new_file> method.
+This is simply the same as L<Go::File#new_file|SPVM::Go::File/new_file> method.
 
 =head2 new_socket
 
@@ -394,9 +394,9 @@ Examples:
 
 =item * L<Go::Poll|SPVM::Go::Poll>
 
-=item * L<Go::File|SPVM::Go::File>
+=item * L<Go::Handle|SPVM::Go::Handle>
 
-=item * L<Go::File::Raw|SPVM::Go::File::Raw>
+=item * L<Go::File|SPVM::Go::File>
 
 =item * L<Go::Socket|SPVM::Go::Socket>
 

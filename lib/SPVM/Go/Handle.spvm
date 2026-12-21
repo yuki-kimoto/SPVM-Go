@@ -1,0 +1,61 @@
+# Copyright (c) 2026 Yuki Kimoto
+# MIT License
+
+class Go::Handle {
+  
+  version_from Go;
+  
+  use Go::Context;
+  use Go::File;
+  use Go::Pipe::End;
+  use Go::Socket;
+  use Sys;
+  
+  # Class Variables
+  our $STDIN : ro Go::File;
+  INIT {
+    $STDIN = Go::File->new_file(Sys->fileno(Sys->STDIN));
+  }
+  
+  our $STDOUT : ro Go::File;
+  INIT {
+    $STDOUT = Go::File->new_file(Sys->fileno(Sys->STDOUT));
+  }
+  
+  our $STDERR : ro Go::File;
+  INIT {
+    $STDERR = Go::File->new_file(Sys->fileno(Sys->STDERR));
+  }
+  
+  # Fields
+  has fd : ro int;
+  
+  has opened : virtual ro byte
+    get {
+      die "Go::Handle#opened is not implemented.";
+    }
+  ;
+  
+  protected method init : void () {
+    
+    $self->{fd} = -1;
+  }
+  
+  method read : int ($context : Go::Context, $string : mutable string, $length : int = -1, $offset : int = 0) {
+    die "Go::Handle#read not implemented";
+  }
+  
+  method write : int ($context : Go::Context, $string : string, $length : int = -1, $offset : int = 0) {
+    die "Go::Handle#write not implemented";
+  }
+  
+  method close : void () {
+    
+    die "Go::Handle#close not implemented.";
+  }
+  
+  method DESTROY : void () {
+    
+  }
+  
+}

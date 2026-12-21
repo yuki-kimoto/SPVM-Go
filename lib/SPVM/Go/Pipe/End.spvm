@@ -1,11 +1,11 @@
 # Copyright (c) 2026 Yuki Kimoto
 # MIT License
 
-class Go::Pipe::End extends Go::File {
+class Go::Pipe::End extends Go::Handle {
   
   version_from Go;
   
-  allow Go::File;
+  allow Go::Handle;
   
   use Callback;
   use Fn;

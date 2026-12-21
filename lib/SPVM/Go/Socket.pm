@@ -14,7 +14,7 @@ L<Go::Socket|SPVM::Go::Socket> class in L<SPVM> represents a non-blocking socket
 
 =head1 Super Class
 
-L<Go::File|SPVM::Go::File>
+L<Go::Handle|SPVM::Go::Handle>
 
 =head1 Usage
 
@@ -60,7 +60,7 @@ Creates a new L<Go::Socket|SPVM::Go::Socket> object for the non-negative file de
 
 C<protected method init_socket : void ($fd : int);>
 
-Initializes the base L<Go::File|SPVM::Go::File> state, validates C<$fd>, attaches a L<Go::Poll|SPVM::Go::Poll> handle, and sets C<fd> and C<go_poll>.
+Initializes the base L<Go::Handle|SPVM::Go::Handle> state, validates C<$fd>, attaches a L<Go::Poll|SPVM::Go::Poll> handle, and sets C<fd> and C<go_poll>.
 
 =head1 Instance Methods
 
@@ -106,7 +106,7 @@ Calls L</"close"> when the object is destroyed.
 
 =item * L<Go|SPVM::Go>
 
-=item * L<Go::File|SPVM::Go::File>
+=item * L<Go::Handle|SPVM::Go::Handle>
 
 =item * L<Go::Poll|SPVM::Go::Poll>
 

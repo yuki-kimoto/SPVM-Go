@@ -13,7 +13,7 @@ class Go {
   use Go::Timer;
   use Go::Ticker;
   use Go::Poll;
-  use Go::File;
+  use Go::Handle;
   use Go::Signal;
   use Go::Callback::Start;
   
@@ -127,17 +127,17 @@ class Go {
     return Go::Socket->new_socket($fd);
   }
   
-  static method new_file : Go::File ($fd : int) {
+  static method new_file : Go::Handle ($fd : int) {
     
-    return Go::File::Raw->new_file($fd);
+    return Go::File->new_file($fd);
   }
   
-  static method new_pipe_end : Go::File ($fd : int) {
+  static method new_pipe_end : Go::Handle ($fd : int) {
     
     return Go::Pipe::End->new_pipe_end($fd);
   }
   
-  static method prepare_pipe_end : Go::File () {
+  static method prepare_pipe_end : Go::Handle () {
     
     return Go::Pipe::End->prepare_pipe_end;
   }

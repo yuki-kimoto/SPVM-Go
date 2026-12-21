@@ -6,7 +6,7 @@ class TestUtil::Server::Echo {
   use Go::Context;
   use Go::Poll;
   use Go::WaitGroup;
-  use Go::File;
+  use Go::Handle;
   use Fn;
   use Hash;
   use Int;
@@ -115,11 +115,11 @@ class TestUtil::Server::Echo {
     my $server_fd = $self->{server_fd};
     $self->{server_fd} = -1;
 
-    # Close accepted Go::File objects and fds before server_go_poll
+    # Close accepted Go::Handle objects and fds before server_go_poll
     my $accepted_go_files_h = $self->{accepted_go_files_h};
     my $accepted_fds_h = $self->{accepted_fds_h};
     for my $key (@{$accepted_go_files_h->keys}) {
-      my $go_file = $accepted_go_files_h->delete($key)->(Go::File);
+      my $go_file = $accepted_go_files_h->delete($key)->(Go::Handle);
       $go_file->close;
       my $fd = $accepted_fds_h->delete($key)->(int);
       Sys::IO->close($fd);
@@ -203,7 +203,7 @@ class TestUtil::Server::Echo {
             $accepted_go_files_h->set($go_file_address, $accepted_go_file);
             $accepted_fds_h->set($go_file_address, Int->new($accepted_fd));
 
-            Fn->defer([$accepted_go_file : Go::File, $accepted_fd : int, $go_file_address : string, $close_wg : Go::WaitGroup, $max_clients_ch : Go::Channel, $accepted_go_files_h : Hash, $accepted_fds_h : Hash] method : void () {
+            Fn->defer([$accepted_go_file : Go::Handle, $accepted_fd : int, $go_file_address : string, $close_wg : Go::WaitGroup, $max_clients_ch : Go::Channel, $accepted_go_files_h : Hash, $accepted_fds_h : Hash] method : void () {
               # Close and remove remaining handles
               if ($accepted_go_files_h->{$go_file_address}) {
                 $accepted_go_files_h->delete($go_file_address);

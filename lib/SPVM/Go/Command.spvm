@@ -3,8 +3,8 @@
 
 class Go::Command {
   
+  use Go::Handle;
   use Go::File;
-  use Go::File::Raw;
   use Go::Pipe::End;
   use UV::Constant as UV_C;
   use UV::ProcessOptions;
@@ -24,13 +24,13 @@ class Go::Command {
   
   has dir : rw string;
   
-  has stdout : rw Go::File;
+  has stdout : rw Go::Handle;
   
-  has stderr : rw Go::File;
+  has stderr : rw Go::Handle;
   
-  has stdin : rw Go::File;
+  has stdin : rw Go::Handle;
   
-  has extra_files : rw Go::File[];
+  has extra_files : rw Go::Handle[];
   
   has context : Go::Context;
   
@@ -243,12 +243,12 @@ class Go::Command {
     return $options;
   }
   
-  private method _setup_stdio_container : void ($container : UV::StdioContainer, $go_file : Go::File) {
+  private method _setup_stdio_container : void ($container : UV::StdioContainer, $go_file : Go::Handle) {
     
     if (!$go_file) {
       $container->set_flags(UV_C->UV_IGNORE);
     }
-    elsif ($go_file isa Go::File::Raw) {
+    elsif ($go_file isa Go::File) {
       $container->set_flags(UV_C->UV_INHERIT_FD);
       $container->set_fd($go_file->fd);
     }
@@ -263,7 +263,7 @@ class Go::Command {
     }
     else {
       my $type_name = type_name $go_file;
-      die "[Unexpected Error]Invalid Go::File type:\$type_name=$type_name";
+      die "[Unexpected Error]Invalid Go::Handle type:\$type_name=$type_name";
     }
   }
   

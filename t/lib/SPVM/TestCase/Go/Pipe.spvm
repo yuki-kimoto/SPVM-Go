@@ -6,7 +6,7 @@ class TestCase::Go::Pipe {
   use Sys::OS;
   use Go::Timer;
   use Go::Goroutine;
-  use Go::File;
+  use Go::Handle;
   
   static method basic : int () {
     

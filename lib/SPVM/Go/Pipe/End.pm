@@ -14,7 +14,7 @@ L<Go::Pipe::End|SPVM::Go::Pipe::End> class in L<SPVM> represents a pipe endpoint
 
 =head1 Super Class
 
-L<Go::File|SPVM::Go::File>
+L<Go::Handle|SPVM::Go::Handle>
 
 =head1 Usage
 
@@ -98,7 +98,7 @@ Calls L</"close"> when the object is destroyed.
 
 =item * L<Go|SPVM::Go>
 
-=item * L<Go::File|SPVM::Go::File>
+=item * L<Go::Handle|SPVM::Go::Handle>
 
 =item * L<Go::Context|SPVM::Go::Context>
 
