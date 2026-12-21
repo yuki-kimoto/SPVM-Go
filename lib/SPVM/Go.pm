@@ -283,14 +283,6 @@ Creates a new L<Go::File|SPVM::Go::File> object given the file descriptor C<$fd>
 
 This is simply the same as L<Go::File#new_file|SPVM::Go::File/new_file> method.
 
-=head2 new_tcp
-
-C<static method new_tcp : L<Go::File|SPVM::Go::File> ($fd : int);>
-
-Creates a new L<Go::File|SPVM::Go::File> object for a TCP socket given the file descriptor C<$fd>.
-
-This is simply the same as L<Go::File#new_tcp|SPVM::Go::File/new_tcp> method.
-
 =head2 new_pipe_end
 
 C<static method new_pipe_end : L<Go::File|SPVM::Go::File> ($fd : int);>

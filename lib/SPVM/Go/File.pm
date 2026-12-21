@@ -69,12 +69,6 @@ C<static method new_socket : L<Go::File::Socket|SPVM::Go::File::Socket> ($fd : i
 
 Attaches a poll handle to an existing non-negative socket file descriptor C<$fd> without closing or duplicating it, and returns a L<Go::File::Socket|SPVM::Go::File::Socket> object.
 
-=head2 new_tcp
-
-C<static method new_tcp : L<Go::File::Socket|SPVM::Go::File::Socket> ($fd : int);>
-
-Deprecated alias for L</new_socket> kept for backward compatibility.
-
 =head2 new_pipe_end
 
 C<static method new_pipe_end : L<Go::File::Pipe|SPVM::Go::File::Pipe> ($fd : int);>

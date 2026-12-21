@@ -127,11 +127,6 @@ class Go {
     return Go::File->new_file($fd);
   }
   
-  static method new_tcp : Go::File ($fd : int) {
-    
-    return Go::File->new_tcp($fd);
-  }
-  
   static method new_pipe_end : Go::File ($fd : int) {
     
     return Go::File->new_pipe_end($fd);

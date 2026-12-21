@@ -60,11 +60,6 @@ class Go::File {
     return Go::File::Socket->new_socket($fd);
   }
   
-  static method new_tcp : Go::File::Socket ($fd : int) {
-    
-    return Go::File::Socket->new_socket($fd);
-  }
-  
   static method new_pipe_end : Go::File::Pipe ($fd : int) {
     
     unless ($fd >= 0) {
