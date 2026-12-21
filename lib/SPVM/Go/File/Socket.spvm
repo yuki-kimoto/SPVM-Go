@@ -296,17 +296,15 @@ class Go::File::Socket extends Go::File {
       return;
     }
     
-    if (my $uv_poll = $self->{uv_poll}) {
-      my $close_cb = [$self : ] method : void ($uv_handle : UV::Handle) {
-        if ($self) {
-          $self->{uv_poll} = undef;
-        }
-      };
-      weaken $close_cb->{self};
-      
-      # Detach from poll handle only; keep caller fd open
-      $uv_poll->close($close_cb);
-    }
+    my $uv_poll = $self->{uv_poll};
+    my $close_cb = [$self : ] method : void ($uv_handle : UV::Handle) {
+      if ($self) {
+        $self->{uv_poll} = undef;
+      }
+    };
+    weaken $close_cb->{self};
+    
+    $uv_poll->close($close_cb);
     
     $self->{fd} = -1;
   }
