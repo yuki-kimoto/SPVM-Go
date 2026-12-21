@@ -288,9 +288,22 @@ class Go::Socket extends Go::Handle {
     }
     
     my $poll_cb = [$stop_ch : , ] method : void ($uv_poll : UV::Handle::Poll, $status : int, $cb_events : int) {
-      $uv_poll->stop;
-      $stop_ch->write($status);
-      $stop_ch->close;
+      
+      if ($cb_events & UV_C->UV_WRITABLE) {
+        $uv_poll->stop;
+        $stop_ch->write($status);
+        $stop_ch->close;
+      }
+      elsif ($cb_events & UV_C->UV_READABLE) {
+        $uv_poll->stop;
+        $stop_ch->write($status);
+        $stop_ch->close;
+      }
+      else {
+        $uv_poll->stop;
+        $stop_ch->write($status);
+        $stop_ch->close;
+      }
     };
     
     $uv_poll->start($poll_cb, $events);
