@@ -65,9 +65,9 @@ Creates a L<Go::File::Raw|SPVM::Go::File::Raw> object for a non-negative file de
 
 =head2 new_socket
 
-C<static method new_socket : L<Go::File::Socket|SPVM::Go::File::Socket> ($fd : int);>
+C<static method new_socket : L<Go::Socket|SPVM::Go::Socket> ($fd : int);>
 
-Attaches a poll handle to an existing non-negative socket file descriptor C<$fd> without closing or duplicating it, and returns a L<Go::File::Socket|SPVM::Go::File::Socket> object.
+Attaches a poll handle to an existing non-negative socket file descriptor C<$fd> without closing or duplicating it, and returns a L<Go::Socket|SPVM::Go::Socket> object.
 
 =head2 new_pipe_end
 
@@ -117,7 +117,7 @@ Calls C<close> automatically when destroyed unless C<no_close> is set.
 
 =item * L<Go::File::Pipe|SPVM::Go::File::Pipe>
 
-=item * L<Go::File::Socket|SPVM::Go::File::Socket>
+=item * L<Go::Socket|SPVM::Go::Socket>
 
 =back
 

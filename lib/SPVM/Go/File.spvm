@@ -8,7 +8,7 @@ class Go::File {
   use Go::Context;
   use Go::File::Raw;
   use Go::File::Pipe;
-  use Go::File::Socket;
+  use Go::Socket;
   use Sys;
   
   # Class Variables

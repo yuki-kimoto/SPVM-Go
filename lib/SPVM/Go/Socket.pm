@@ -1,4 +1,4 @@
-package SPVM::Go::File::Socket;
+package SPVM::Go::Socket;
 
 1;
 
@@ -6,11 +6,11 @@ package SPVM::Go::File::Socket;
 
 =head1 Name
 
-SPVM::Go::File::Socket - Non-blocking Socket File Descriptor Wrapper
+SPVM::Go::Socket - Non-blocking Socket File Descriptor Wrapper
 
 =head1 Description
 
-L<Go::File::Socket|SPVM::Go::File::Socket> class in L<SPVM> represents a non-blocking socket file descriptor wrapper (for TCP, UDP, and other sockets) backed by L<Go::Poll|SPVM::Go::Poll>.
+L<Go::Socket|SPVM::Go::Socket> class in L<SPVM> represents a non-blocking socket file descriptor wrapper (for TCP, UDP, and other sockets) backed by L<Go::Poll|SPVM::Go::Poll>.
 
 =head1 Super Class
 
@@ -19,7 +19,7 @@ L<Go::File|SPVM::Go::File>
 =head1 Usage
 
   use Go;
-  use Go::File::Socket;
+  use Go::Socket;
   
   my $socket = Go->new_socket($fd);
   $socket->read(Go->bg, my $buf, 1024);
@@ -28,7 +28,7 @@ L<Go::File|SPVM::Go::File>
 
 =head1 Details
 
-L<Go::File::Socket|SPVM::Go::File::Socket> performs non-blocking socket I/O using C<recvfrom> and C<sendto> with L<Go::Poll|SPVM::Go::Poll> readiness waiting when an operation would block (e.g., C<EAGAIN> / C<EWOULDBLOCK>).
+L<Go::Socket|SPVM::Go::Socket> performs non-blocking socket I/O using C<recvfrom> and C<sendto> with L<Go::Poll|SPVM::Go::Poll> readiness waiting when an operation would block (e.g., C<EAGAIN> / C<EWOULDBLOCK>).
 
 It wraps an existing file descriptor without duplicating or closing the caller's underlying OS file descriptor on L</"close">.
 
@@ -50,9 +50,9 @@ Returns a true value if C<fd> is non-negative.
 
 =head2 new_socket
 
-C<static method new_socket : L<Go::File::Socket|SPVM::Go::File::Socket> ($fd : int);>
+C<static method new_socket : L<Go::Socket|SPVM::Go::Socket> ($fd : int);>
 
-Creates a new L<Go::File::Socket|SPVM::Go::File::Socket> object for the non-negative file descriptor C<$fd> and attaches a L<Go::Poll|SPVM::Go::Poll> handle without duplicating or taking ownership of C<$fd>.
+Creates a new L<Go::Socket|SPVM::Go::Socket> object for the non-negative file descriptor C<$fd> and attaches a L<Go::Poll|SPVM::Go::Poll> handle without duplicating or taking ownership of C<$fd>.
 
 =head1 Protected Methods
 

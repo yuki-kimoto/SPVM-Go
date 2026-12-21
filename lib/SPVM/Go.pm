@@ -285,11 +285,11 @@ This is simply the same as L<Go::File::Raw#new_file|SPVM::Go::File::Raw/new_file
 
 =head2 new_socket
 
-C<static method new_socket : L<Go::File::Socket|SPVM::Go::File::Socket> ($fd : int);>
+C<static method new_socket : L<Go::Socket|SPVM::Go::Socket> ($fd : int);>
 
-Creates a new L<Go::File::Socket|SPVM::Go::File::Socket> object given the file descriptor C<$fd>.
+Creates a new L<Go::Socket|SPVM::Go::Socket> object given the file descriptor C<$fd>.
 
-This is simply the same as L<Go::File::Socket#new_socket|SPVM::Go::File::Socket/new_socket> method.
+This is simply the same as L<Go::Socket#new_socket|SPVM::Go::Socket/new_socket> method.
 
 =head2 new_pipe_end
 
@@ -398,7 +398,7 @@ Examples:
 
 =item * L<Go::File::Raw|SPVM::Go::File::Raw>
 
-=item * L<Go::File::Socket|SPVM::Go::File::Socket>
+=item * L<Go::Socket|SPVM::Go::Socket>
 
 =item * L<Go::File::Pipe|SPVM::Go::File::Pipe>
 

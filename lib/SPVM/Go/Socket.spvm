@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Yuki Kimoto
 # MIT License
 
-class Go::File::Socket extends Go::File {
+class Go::Socket extends Go::File {
   
   version_from Go;
   
@@ -47,9 +47,9 @@ class Go::File::Socket extends Go::File {
   ;
   
   # Create a socket file wrapper for an existing fd
-  static method new_socket : Go::File::Socket ($fd : int) {
+  static method new_socket : Go::Socket ($fd : int) {
     
-    my $self = new Go::File::Socket;
+    my $self = new Go::Socket;
     $self->init_socket($fd);
     
     return $self;

@@ -5,7 +5,7 @@ class TestUtil::Server::Echo::ConnectOnly {
   use Go;
   use Go::Context;
   use Go::WaitGroup;
-  use Go::File::Socket;
+  use Go::Socket;
   use Fn;
   use Hash;
   use Int;
@@ -18,9 +18,9 @@ class TestUtil::Server::Echo::ConnectOnly {
 
   has port : ro int;
 
-  has server_go_socket : Go::File::Socket;
+  has server_go_socket : Go::Socket;
 
-  has accepted_go_sockets_h : Hash of Go::File::Socket;
+  has accepted_go_sockets_h : Hash of Go::Socket;
 
   has opened : virtual ro int
     get {
@@ -86,7 +86,7 @@ class TestUtil::Server::Echo::ConnectOnly {
     
     my $accepted_go_sockets_h = $self->{accepted_go_sockets_h};
     for my $key (@{$accepted_go_sockets_h->keys}) {
-      my $socket = $accepted_go_sockets_h->delete($key)->(Go::File::Socket);
+      my $socket = $accepted_go_sockets_h->delete($key)->(Go::Socket);
       if ($socket) {
         my $fd = $socket->fd;
         eval { $socket->close; };

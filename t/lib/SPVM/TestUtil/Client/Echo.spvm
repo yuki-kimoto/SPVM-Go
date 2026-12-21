@@ -4,7 +4,7 @@
 class TestUtil::Client::Echo {
   use Go;
   use Go::Context;
-  use Go::File::Socket;
+  use Go::Socket;
   use Fn;
   use Int;
   use Double;
@@ -19,7 +19,7 @@ class TestUtil::Client::Echo {
 
   has inactivity_timeout : double;
 
-  has go_socket : Go::File::Socket;
+  has go_socket : Go::Socket;
 
   # Class Methods
   static method new : TestUtil::Client::Echo ($options : object[] = undef) {
