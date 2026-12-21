@@ -54,6 +54,8 @@ lib/SPVM/Go/Goroutine.build
 lib/SPVM/Go/Goroutine.c
 lib/SPVM/Go/Goroutine.pm
 lib/SPVM/Go/Goroutine.spvm
+lib/SPVM/Go/Pipe/End.pm
+lib/SPVM/Go/Pipe/End.spvm
 lib/SPVM/Go/Poll.pm
 lib/SPVM/Go/Poll.spvm
 lib/SPVM/Go/Schedule.pm

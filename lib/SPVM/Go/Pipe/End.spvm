@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Yuki Kimoto
 # MIT License
 
-class Go::File::Pipe extends Go::File {
+class Go::Pipe::End extends Go::File {
   
   version_from Go;
   
@@ -77,17 +77,17 @@ class Go::File::Pipe extends Go::File {
     }
   ;
   
-  static method new_pipe_end : Go::File::Pipe ($fd : int) {
+  static method new_pipe_end : Go::Pipe::End ($fd : int) {
     
-    my $self = new Go::File::Pipe;
+    my $self = new Go::Pipe::End;
     $self->init_pipe($fd);
     
     return $self;
   }
   
-  static method prepare_pipe_end : Go::File::Pipe () {
+  static method prepare_pipe_end : Go::Pipe::End () {
     
-    my $self = new Go::File::Pipe;
+    my $self = new Go::Pipe::End;
     $self->init;
     $self->{prepared} = 1;
     

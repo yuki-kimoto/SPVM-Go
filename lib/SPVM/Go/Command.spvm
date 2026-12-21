@@ -5,7 +5,7 @@ class Go::Command {
   
   use Go::File;
   use Go::File::Raw;
-  use Go::File::Pipe;
+  use Go::Pipe::End;
   use UV::Constant as UV_C;
   use UV::ProcessOptions;
   use UV::StdioContainer;
@@ -252,14 +252,14 @@ class Go::Command {
       $container->set_flags(UV_C->UV_INHERIT_FD);
       $container->set_fd($go_file->fd);
     }
-    elsif ($go_file isa Go::File::Pipe) {
+    elsif ($go_file isa Go::Pipe::End) {
       my $uv_loop = Go->uv_loop;
       my $uv_pipe = UV::Handle::Pipe->new;
       $uv_loop->pipe_init($uv_pipe, 0);
       my $flags = UV_C->UV_CREATE_PIPE | UV_C->UV_WRITABLE_PIPE | UV_C->UV_READABLE_PIPE;
       $container->set_flags($flags);
       $container->set_stream($uv_pipe);
-      $go_file->(Go::File::Pipe)->set_uv_pipe($uv_pipe);
+      $go_file->(Go::Pipe::End)->set_uv_pipe($uv_pipe);
     }
     else {
       my $type_name = type_name $go_file;

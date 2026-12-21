@@ -1,4 +1,4 @@
-package SPVM::Go::File::Pipe;
+package SPVM::Go::Pipe::End;
 
 1;
 
@@ -6,11 +6,11 @@ package SPVM::Go::File::Pipe;
 
 =head1 Name
 
-SPVM::Go::File::Pipe - Pipe File Descriptor Wrapper
+SPVM::Go::Pipe::End - Pipe File Descriptor Wrapper
 
 =head1 Description
 
-L<Go::File::Pipe|SPVM::Go::File::Pipe> class in L<SPVM> represents a pipe endpoint stream backed by a libuv pipe handle (L<UV::Handle::Pipe|SPVM::UV::Handle::Pipe>).
+L<Go::Pipe::End|SPVM::Go::Pipe::End> class in L<SPVM> represents a pipe endpoint stream backed by a libuv pipe handle (L<UV::Handle::Pipe|SPVM::UV::Handle::Pipe>).
 
 =head1 Super Class
 
@@ -19,7 +19,7 @@ L<Go::File|SPVM::Go::File>
 =head1 Usage
 
   use Go;
-  use Go::File::Pipe;
+  use Go::Pipe::End;
   
   my $pipe = Go->new_pipe_end($fd);
   $pipe->write(Go->bg, "hello");
@@ -30,7 +30,7 @@ L<Go::File|SPVM::Go::File>
 
 =head1 Details
 
-L<Go::File::Pipe|SPVM::Go::File::Pipe> manages pipe stream handles for non-blocking I/O and L<Go::Command|SPVM::Go::Command> standard or extra pipes, providing cooperative C<read>, C<write>, and C<close> operations integrated with the goroutine scheduler and L<Go::Context|SPVM::Go::Context>.
+L<Go::Pipe::End|SPVM::Go::Pipe::End> manages pipe stream handles for non-blocking I/O and L<Go::Command|SPVM::Go::Command> standard or extra pipes, providing cooperative C<read>, C<write>, and C<close> operations integrated with the goroutine scheduler and L<Go::Context|SPVM::Go::Context>.
 
 =head1 Fields
 
@@ -56,15 +56,15 @@ Returns a true value if C<uv_pipe> is defined and not closing.
 
 =head2 new_pipe_end
 
-C<static method new_pipe_end : L<Go::File::Pipe|SPVM::Go::File::Pipe> ($fd : int);>
+C<static method new_pipe_end : L<Go::Pipe::End|SPVM::Go::Pipe::End> ($fd : int);>
 
-Duplicates C<$fd>, initializes a L<UV::Handle::Pipe|SPVM::UV::Handle::Pipe> on the scheduler's event loop, opens it, and returns a new L<Go::File::Pipe|SPVM::Go::File::Pipe> object.
+Duplicates C<$fd>, initializes a L<UV::Handle::Pipe|SPVM::UV::Handle::Pipe> on the scheduler's event loop, opens it, and returns a new L<Go::Pipe::End|SPVM::Go::Pipe::End> object.
 
 =head2 prepare_pipe_end
 
-C<static method prepare_pipe_end : L<Go::File::Pipe|SPVM::Go::File::Pipe> ();>
+C<static method prepare_pipe_end : L<Go::Pipe::End|SPVM::Go::Pipe::End> ();>
 
-Creates a prepared L<Go::File::Pipe|SPVM::Go::File::Pipe> object so that a L<UV::Handle::Pipe|SPVM::UV::Handle::Pipe> handle can be attached before opening.
+Creates a prepared L<Go::Pipe::End|SPVM::Go::Pipe::End> object so that a L<UV::Handle::Pipe|SPVM::UV::Handle::Pipe> handle can be attached before opening.
 
 =head1 Instance Methods
 

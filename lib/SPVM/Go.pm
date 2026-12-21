@@ -293,19 +293,19 @@ This is simply the same as L<Go::Socket#new_socket|SPVM::Go::Socket/new_socket> 
 
 =head2 new_pipe_end
 
-C<static method new_pipe_end : L<Go::File::Pipe|SPVM::Go::File::Pipe> ($fd : int);>
+C<static method new_pipe_end : L<Go::Pipe::End|SPVM::Go::Pipe::End> ($fd : int);>
 
-Creates a new L<Go::File::Pipe|SPVM::Go::File::Pipe> object for a pipe end given the file descriptor C<$fd>.
+Creates a new L<Go::Pipe::End|SPVM::Go::Pipe::End> object for a pipe end given the file descriptor C<$fd>.
 
-This is simply the same as L<Go::File::Pipe#new_pipe_end|SPVM::Go::File::Pipe/new_pipe_end> method.
+This is simply the same as L<Go::Pipe::End#new_pipe_end|SPVM::Go::Pipe::End/new_pipe_end> method.
 
 =head2 prepare_pipe_end
 
-C<static method prepare_pipe_end : L<Go::File::Pipe|SPVM::Go::File::Pipe> ();>
+C<static method prepare_pipe_end : L<Go::Pipe::End|SPVM::Go::Pipe::End> ();>
 
-Prepares a new L<Go::File::Pipe|SPVM::Go::File::Pipe> object for a pipe end.
+Prepares a new L<Go::Pipe::End|SPVM::Go::Pipe::End> object for a pipe end.
 
-This is simply the same as L<Go::File::Pipe#prepare_pipe_end|SPVM::Go::File::Pipe/prepare_pipe_end> method.=head2 new_signal
+This is simply the same as L<Go::Pipe::End#prepare_pipe_end|SPVM::Go::Pipe::End/prepare_pipe_end> method.=head2 new_signal
 
 C<static method new_signal : L<Go::Signal|SPVM::Go::Signal> ();>
 
@@ -400,7 +400,7 @@ Examples:
 
 =item * L<Go::Socket|SPVM::Go::Socket>
 
-=item * L<Go::File::Pipe|SPVM::Go::File::Pipe>
+=item * L<Go::Pipe::End|SPVM::Go::Pipe::End>
 
 =item * L<Go::Signal|SPVM::Go::Signal>
 

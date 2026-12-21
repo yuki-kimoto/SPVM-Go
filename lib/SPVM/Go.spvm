@@ -134,12 +134,12 @@ class Go {
   
   static method new_pipe_end : Go::File ($fd : int) {
     
-    return Go::File::Pipe->new_pipe_end($fd);
+    return Go::Pipe::End->new_pipe_end($fd);
   }
   
   static method prepare_pipe_end : Go::File () {
     
-    return Go::File::Pipe->prepare_pipe_end;
+    return Go::Pipe::End->prepare_pipe_end;
   }
   
   static method new_signal : Go::Signal () {
