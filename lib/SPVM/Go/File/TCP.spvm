@@ -7,24 +7,10 @@ class Go::File::TCP extends Go::File::Socket {
   
   allow Go::File;
   
-  use Go::Context;
-  use Go::Poll;
-  use Sys::Socket::Sockaddr;
-  
   static method new_tcp : Go::File::TCP ($fd : int) {
     
-    unless ($fd >= 0) {
-      die "The file descriptor \$fd must be a non-negative number.";
-    }
-    
     my $self = new Go::File::TCP;
-    $self->init;
-    
-    # Attach libuv poll handle without closing or duplicating the caller fd
-    my $go_poll = Go::Poll->new_poll($fd);
-    
-    $self->{fd} = $fd;
-    $self->{go_poll} = $go_poll;
+    $self->init_socket($fd);
     
     return $self;
   }

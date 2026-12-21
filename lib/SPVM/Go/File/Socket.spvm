@@ -27,6 +27,31 @@ class Go::File::Socket extends Go::File {
     }
   ;
   
+  # Create a socket file wrapper for an existing fd
+  static method new_socket : Go::File::Socket ($fd : int) {
+    
+    my $self = new Go::File::Socket;
+    $self->init_socket($fd);
+    
+    return $self;
+  }
+  
+  protected method init_socket : void ($fd : int) {
+    
+    # Initialize Go::File base state
+    $self->SUPER::init;
+    
+    unless ($fd >= 0) {
+      die "The file descriptor \$fd must be a non-negative number.";
+    }
+    
+    # Attach poll handle without closing or duplicating caller fd
+    my $go_poll = Go::Poll->new_poll($fd);
+    
+    $self->{fd} = $fd;
+    $self->{go_poll} = $go_poll;
+  }
+  
   method read : int ($context : Go::Context, $string : mutable string, $length : int = -1, $offset : int = 0) {
     
     my $recv_length = $self->read_to($context, $string, undef, $length, $offset);
