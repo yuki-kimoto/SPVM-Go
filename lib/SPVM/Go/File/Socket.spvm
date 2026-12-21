@@ -17,6 +17,7 @@ class Go::File::Socket extends Go::File {
   use Sys::Socket::Sockaddr;
   use UV;
   use UV::Constant as UV_C;
+  use UV::Error;
   use UV::Error::ECONNABORTED;
   use UV::Error::ECANCELED;
   use UV::Error::ECONNRESET;
@@ -27,8 +28,7 @@ class Go::File::Socket extends Go::File {
   use Fn;
   use Sys::Socket;
   use Sys::Socket::Constant as SOCKET_C;
-  use Sys::Socket::Errno;
-    
+  
   # Socket Fields
   has uv_poll : UV::Handle::Poll;
   
@@ -99,6 +99,27 @@ class Go::File::Socket extends Go::File {
     }
     
     die $eval_error_id, $error;
+  }
+  
+  private method thrown_uv_exception : void ($uv_error : int) {
+    
+    if ($uv_error == UV_C->UV_ECONNABORTED) {
+      die UV::Error::ECONNABORTED UV->strerror($uv_error);
+    }
+    elsif ($uv_error == UV_C->UV_ECANCELED) {
+      die UV::Error::ECANCELED UV->strerror($uv_error);
+    }
+    elsif ($uv_error == UV_C->UV_ECONNRESET) {
+      die UV::Error::ECONNRESET UV->strerror($uv_error);
+    }
+    elsif ($uv_error == UV_C->UV_EPIPE) {
+      die UV::Error::EPIPE UV->strerror($uv_error);
+    }
+    elsif ($uv_error == UV_C->UV_ESHUTDOWN) {
+      die UV::Error::ESHUTDOWN UV->strerror($uv_error);
+    }
+    
+    die UV::Error UV->strerror($uv_error);
   }
   
   method read : int ($context : Go::Context, $string : mutable string, $length : int = -1, $offset : int = 0) {
@@ -268,7 +289,8 @@ class Go::File::Socket extends Go::File {
       die $context->err, $context->cause;
     }
     elsif ($status < 0) {
-      die basic_type_id Error, UV->strerror($status);
+      # Throw typed UV exception for poll error
+      $self->thrown_uv_exception($status);
     }
   }
   
@@ -316,7 +338,8 @@ class Go::File::Socket extends Go::File {
       die $context->err, $context->cause;
     }
     elsif ($status < 0) {
-      die basic_type_id Error, UV->strerror($status);
+      # Throw typed UV exception for poll error
+      $self->thrown_uv_exception($status);
     }
   }
   
