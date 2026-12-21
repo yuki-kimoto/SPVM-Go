@@ -8,9 +8,11 @@ package SPVM::Go::Socket;
 
 SPVM::Go::Socket - Non-blocking Socket File Descriptor Wrapper
 
-=head1 Description
+=head1 Details
 
-L<Go::Socket|SPVM::Go::Socket> class in L<SPVM> represents a non-blocking socket file descriptor wrapper (for TCP, UDP, and other sockets) backed by L<Go::Poll|SPVM::Go::Poll>.
+L<Go::Socket|SPVM::Go::Socket> performs non-blocking socket I/O using C<recvfrom>, C<sendto>, C<connect>, and C<accept> with L<UV::Handle::Poll|SPVM::UV::Handle::Poll> readiness waiting when an operation would block (e.g., C<EAGAIN> / C<EWOULDBLOCK>).
+
+It wraps an existing file descriptor without duplicating or closing the caller's underlying OS file descriptor on L</"close">.
 
 =head1 Super Class
 
@@ -52,7 +54,13 @@ Returns a true value if C<fd> is non-negative.
 
 C<static method new_socket : L<Go::Socket|SPVM::Go::Socket> ($fd : int);>
 
-Creates a new L<Go::Socket|SPVM::Go::Socket> object for the non-negative file descriptor C<$fd> and attaches a L<Go::Poll|SPVM::Go::Poll> handle without duplicating or taking ownership of C<$fd>.
+Creates a new L<Go::Socket|SPVM::Go::Socket> object for the non-negative file descriptor C<$fd> and attaches a L<UV::Handle::Poll|SPVM::UV::Handle::Poll> handle without duplicating or taking ownership of C<$fd>.
+
+Exceptions:
+
+The file descriptor C<$fd> must be a non-negative number.
+
+UV loop is not initialized.
 
 =head1 Protected Methods
 
@@ -70,29 +78,139 @@ C<method read : int ($context : L<Go::Context|SPVM::Go::Context>, $string : muta
 
 Reads bytes from the socket cooperatively with the goroutine scheduler and context C<$context>. This is equivalent to calling L</"read_to"> with C<$from_ref> set to C<undef>.
 
+Exceptions:
+
+Same as L</"read_to">.
+
 =head2 write
 
 C<method write : int ($context : L<Go::Context|SPVM::Go::Context>, $string : string, $length : int = -1, $offset : int = 0);>
 
 Writes bytes to the socket cooperatively with the goroutine scheduler and context C<$context>. This is equivalent to calling L</"write_to"> with C<$to> set to C<undef>.
 
+Exceptions:
+
+Same as L</"write_to">.
+
 =head2 read_to
 
 C<method read_to : int ($context : L<Go::Context|SPVM::Go::Context>, $string : mutable string, $from_ref : L<Sys::Socket::Sockaddr[]|SPVM::Sys::Socket::Sockaddr> = undef, $length : int = -1, $offset : int = 0);>
 
-Receives data from the socket using C<recvfrom>, optionally storing the sender address in C<$from_ref>, and waits on L<Go::Poll|SPVM::Go::Poll> if a retryable read error occurs.
+Receives data from the socket using C<recvfrom>, optionally storing the sender address in C<$from_ref>, and waits on L</"poll_read"> if a retryable read error occurs.
+
+Exceptions:
+
+Go::Context C<$context> must be defined.
+
+The file is already closed.
+
+The C<$string> must be defined.
+
+The offset is out of range.
+
+The length is out of range.
+
+Typed L<UV::Error|SPVM::UV::Error> exceptions (such as L<UV::Error::ECONNABORTED|SPVM::UV::Error::ECONNABORTED>, L<UV::Error::ECANCELED|SPVM::UV::Error::ECANCELED>, L<UV::Error::ECONNRESET|SPVM::UV::Error::ECONNRESET>, L<UV::Error::EPIPE|SPVM::UV::Error::EPIPE>, L<UV::Error::ESHUTDOWN|SPVM::UV::Error::ESHUTDOWN>) or socket/system errors thrown by C<Sys-E<gt>recvfrom>.
 
 =head2 write_to
 
 C<method write_to : int ($context : L<Go::Context|SPVM::Go::Context>, $string : string, $to : L<Sys::Socket::Sockaddr|SPVM::Sys::Socket::Sockaddr> = undef, $length : int = -1, $offset : int = 0);>
 
-Sends data to the socket using C<sendto>, optionally targeting C<$to>, and waits on L<Go::Poll|SPVM::Go::Poll> if a retryable write error occurs.
+Sends data to the socket using C<sendto>, optionally targeting C<$to>, and waits on L</"poll_write"> if a retryable write error occurs.
+
+Exceptions:
+
+Go::Context C<$context> must be defined.
+
+The file is already closed.
+
+The C<$string> must be defined.
+
+The offset is out of range.
+
+The length is out of range.
+
+Typed L<UV::Error|SPVM::UV::Error> exceptions (such as L<UV::Error::ECONNABORTED|SPVM::UV::Error::ECONNABORTED>, L<UV::Error::ECANCELED|SPVM::UV::Error::ECANCELED>, L<UV::Error::ECONNRESET|SPVM::UV::Error::ECONNRESET>, L<UV::Error::EPIPE|SPVM::UV::Error::EPIPE>, L<UV::Error::ESHUTDOWN|SPVM::UV::Error::ESHUTDOWN>) or socket/system errors thrown by C<Sys-E<gt>sendto>.
+
+=head2 poll_read
+
+C<method poll_read : void ($context : L<Go::Context|SPVM::Go::Context>);>
+
+Waits until the socket becomes readable using L<UV::Handle::Poll|SPVM::UV::Handle::Poll> with C<UV_READABLE>.
+
+Exceptions:
+
+Go::Context C<$context> must be defined.
+
+The poll is already closed.
+
+The poll is already being polled for read.
+
+The uv_poll must be defined.
+
+The poll is closed.
+
+Context cancellation or deadline error from C<$context>.
+
+Typed L<UV::Error|SPVM::UV::Error> exceptions (such as L<UV::Error::ECONNABORTED|SPVM::UV::Error::ECONNABORTED>, L<UV::Error::ECANCELED|SPVM::UV::Error::ECANCELED>, L<UV::Error::ECONNRESET|SPVM::UV::Error::ECONNRESET>, L<UV::Error::EPIPE|SPVM::UV::Error::EPIPE>, L<UV::Error::ESHUTDOWN|SPVM::UV::Error::ESHUTDOWN>, or L<UV::Error|SPVM::UV::Error>) on poll failure.
+
+=head2 poll_write
+
+C<method poll_write : void ($context : L<Go::Context|SPVM::Go::Context>);>
+
+Waits until the socket becomes writable using L<UV::Handle::Poll|SPVM::UV::Handle::Poll> with C<UV_WRITABLE>.
+
+Exceptions:
+
+Go::Context C<$context> must be defined.
+
+The poll is already closed.
+
+The poll is already being polled for write.
+
+The uv_poll must be defined.
+
+The poll is closed.
+
+Context cancellation or deadline error from C<$context>.
+
+Typed L<UV::Error|SPVM::UV::Error> exceptions (such as L<UV::Error::ECONNABORTED|SPVM::UV::Error::ECONNABORTED>, L<UV::Error::ECANCELED|SPVM::UV::Error::ECANCELED>, L<UV::Error::ECONNRESET|SPVM::UV::Error::ECONNRESET>, L<UV::Error::EPIPE|SPVM::UV::Error::EPIPE>, L<UV::Error::ESHUTDOWN|SPVM::UV::Error::ESHUTDOWN>, or L<UV::Error|SPVM::UV::Error>) on poll failure.
+
+=head2 connect
+
+C<method connect : void ($context : L<Go::Context|SPVM::Go::Context>, $address : L<Sys::Socket::Sockaddr|SPVM::Sys::Socket::Sockaddr>);>
+
+Connects the socket to C<$address>, waiting on L</"poll_write"> if the connection is in progress.
+
+Exceptions:
+
+Go::Context C<$context> must be defined.
+
+The file is already closed.
+
+The C<$address> must be defined.
+
+Typed L<UV::Error|SPVM::UV::Error> exceptions or socket/system errors thrown by C<Sys-E<gt>connect>.
+
+Failed to connect with non-zero C<SO_ERROR>.
+
+=head2 accept
+
+C<method accept : int ($context : L<Go::Context|SPVM::Go::Context> = undef);>
+
+Accepts an incoming connection on the socket and returns the new file descriptor, waiting on L</"poll_read"> if no connection is immediately ready.
+
+Exceptions:
+
+The file is already closed.
+
+Typed L<UV::Error|SPVM::UV::Error> exceptions or socket/system errors thrown by C<Sys-E<gt>accept>.
 
 =head2 close
 
 C<method close : void ();>
 
-Closes the associated L<Go::Poll|SPVM::Go::Poll> handle if open, leaving the caller's socket file descriptor open.
+Closes the associated L<UV::Handle::Poll|SPVM::UV::Handle::Poll> handle if open and resets C<fd> to C<-1>, leaving the caller's socket file descriptor open.
 
 =head2 DESTROY
 
@@ -106,13 +224,13 @@ Calls L</"close"> when the object is destroyed.
 
 =item * L<Go|SPVM::Go>
 
-=item * L<Go::Handle|SPVM::Go::Handle>
-
-=item * L<Go::Poll|SPVM::Go::Poll>
-
 =item * L<Go::Context|SPVM::Go::Context>
 
 =item * L<Sys::Socket::Sockaddr|SPVM::Sys::Socket::Sockaddr>
+
+=item * L<UV::Handle::Poll|SPVM::UV::Handle::Poll>
+
+=item * L<UV::Error|SPVM::UV::Error>
 
 =back
 
