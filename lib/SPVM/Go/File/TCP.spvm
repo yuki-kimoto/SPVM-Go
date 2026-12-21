@@ -1,30 +1,15 @@
 # Copyright (c) 2026 Yuki Kimoto
 # MIT License
 
-class Go::File::TCP extends Go::File {
+class Go::File::TCP extends Go::File::Socket {
   
   version_from Go;
   
   allow Go::File;
   
-  use Go;
   use Go::Context;
   use Go::Poll;
-  use Sys;
-  use Sys::Socket::Errno;
-  
-  # TCP Fields
-  has go_poll : Go::Poll;
-  
-  has fd : ro int;
-  
-  has opened : virtual ro byte
-    get {
-      my $opened = $self->{fd} >= 0;
-      
-      return $opened;
-    }
-  ;
+  use Sys::Socket::Sockaddr;
   
   static method new_tcp : Go::File::TCP ($fd : int) {
     
@@ -42,140 +27,6 @@ class Go::File::TCP extends Go::File {
     $self->{go_poll} = $go_poll;
     
     return $self;
-  }
-  
-  method read : int ($context : Go::Context, $string : mutable string, $length : int = -1, $offset : int = 0) {
-    
-    unless ($context) {
-      die "Go::Context \$context must be defined.";
-    }
-    
-    unless ($self->opened) {
-      die "The file is already closed.";
-    }
-    
-    unless ($string) {
-      die "The \$string must be defined.";
-    }
-    
-    my $string_len = length $string;
-    if ($offset < 0 || $offset > $string_len) {
-      die "The offset is out of range.";
-    }
-    
-    if ($length < 0) {
-      $length = $string_len - $offset;
-    }
-    if ($offset + $length > $string_len) {
-      die "The length is out of range.";
-    }
-    if ($length == 0) {
-      return 0;
-    }
-    
-    my $fd = $self->{fd};
-    my $go_poll = $self->{go_poll};
-    my $recv_length = -1;
-    
-    while (1) {
-      eval {
-        $recv_length = Sys->recv($fd, $string, $length, 0, $offset);
-      };
-      if ($@) {
-        # Save errno before polling can overwrite it
-        my $errno = Sys::Socket::Errno->errno;
-        
-        if (Sys::Socket::Errno->is_read_again($errno)) {
-          $go_poll->read($context);
-          next;
-        }
-        else {
-          die $@;
-        }
-      }
-      last;
-    }
-    
-    return $recv_length;
-  }
-  
-  method write : int ($context : Go::Context, $string : string, $length : int = -1, $offset : int = 0) {
-    
-    unless ($context) {
-      die "Go::Context \$context must be defined.";
-    }
-    
-    unless ($self->opened) {
-      die "The file is already closed.";
-    }
-    
-    unless ($string) {
-      die "The \$string must be defined.";
-    }
-    
-    my $string_len = length $string;
-    if ($offset < 0 || $offset > $string_len) {
-      die "The offset is out of range.";
-    }
-    
-    if ($length < 0) {
-      $length = $string_len - $offset;
-    }
-    if ($offset + $length > $string_len) {
-      die "The length is out of range.";
-    }
-    if ($length == 0) {
-      return 0;
-    }
-    
-    my $fd = $self->{fd};
-    my $go_poll = $self->{go_poll};
-    my $total_sent = 0;
-    my $current_offset = $offset;
-    my $remaining = $length;
-    
-    while ($remaining > 0) {
-      my $send_length = -1;
-      
-      eval {
-        $send_length = Sys->send($fd, $string, 0, $remaining, $current_offset);
-      };
-      if ($@) {
-        my $errno = Sys::Socket::Errno->errno;
-        
-        if (Sys::Socket::Errno->is_write_again($errno)) {
-          $go_poll->write($context);
-          next;
-        }
-        
-        die $@;
-      }
-      
-      if ($send_length <= 0) {
-        die "Sys->send returned $send_length (fd=$fd, remaining=$remaining, offset=$current_offset).";
-      }
-      
-      $total_sent += $send_length;
-      $current_offset += $send_length;
-      $remaining -= $send_length;
-    }
-    
-    return $total_sent;
-  }
-  
-  method close : void () {
-    
-    unless ($self->opened) {
-      return;
-    }
-    
-    # Detach from libuv poll handle only; keep caller fd open
-    $self->{go_poll}->close;
-  }
-  
-  method DESTROY : void () {
-    
-    $self->close;
   }
   
 }
