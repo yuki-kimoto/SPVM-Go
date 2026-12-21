@@ -21,9 +21,9 @@ class TestUtil::Server::Echo::Minimal extends TestUtil::Server::Echo::ConnectOnl
   # Instance Methods
   protected method start_accept : void () {
 
-    my $accepted_sockets_h = $self->{accepted_sockets_h};
+    my $accepted_go_sockets_h = $self->{accepted_go_sockets_h};
 
-    Go->go(my $cb = [$self : , $accepted_sockets_h : ] method {
+    Go->go(my $cb = [$self : , $accepted_go_sockets_h : ] method {
       while (1) {
         unless ($self) {
           last;
@@ -35,7 +35,7 @@ class TestUtil::Server::Echo::Minimal extends TestUtil::Server::Echo::ConnectOnl
 
         my $accepted_fd = -1;
         eval {
-          $accepted_fd = $self->{server_socket}->accept;
+          $accepted_fd = $self->{server_go_socket}->accept;
         };
         if ($@) {
           next;
@@ -44,21 +44,21 @@ class TestUtil::Server::Echo::Minimal extends TestUtil::Server::Echo::ConnectOnl
           last;
         }
 
-        my $stream = Go->new_socket($accepted_fd);
+        my $go_socket = Go->new_socket($accepted_fd);
         my $key = "$accepted_fd";
 
-        if ($accepted_sockets_h) {
-          $accepted_sockets_h->set($key, $stream);
+        if ($accepted_go_sockets_h) {
+          $accepted_go_sockets_h->set($key, $go_socket);
         }
 
-        Go->go([$accepted_sockets_h : , $stream : , $accepted_fd : , $key : ] method : void () {
+        Go->go([$accepted_go_sockets_h : , $go_socket : , $accepted_fd : , $key : ] method : void () {
           my $ctx = Go->bg;
 
           eval {
             while (1) {
               my $buf = new_string_len 4096;
               my $n = 0;
-              eval { $n = $stream->read($ctx, $buf, 4096, 0); };
+              eval { $n = $go_socket->read($ctx, $buf, 4096, 0); };
               if ($@) {
                 # Allow peer reset during read
                 if (Fn->index($@, "connection reset by peer", 0) >= 0) {
@@ -81,7 +81,7 @@ class TestUtil::Server::Echo::Minimal extends TestUtil::Server::Echo::ConnectOnl
 
               my $offset = 0;
               while ($offset < $write_len) {
-                my $written = $stream->write($ctx, $buf, $write_len - $offset, $offset);
+                my $written = $go_socket->write($ctx, $buf, $write_len - $offset, $offset);
                 if ($written <= 0) {
                   last;
                 }
@@ -95,11 +95,11 @@ class TestUtil::Server::Echo::Minimal extends TestUtil::Server::Echo::ConnectOnl
           };
 
           # Detach before closing to avoid double close with ConnectOnly#close
-          if ($accepted_sockets_h) {
-            $accepted_sockets_h->delete($key);
+          if ($accepted_go_sockets_h) {
+            $accepted_go_sockets_h->delete($key);
           }
 
-          eval { $stream->close; };
+          eval { $go_socket->close; };
 
           if ($accepted_fd >= 0) {
             eval { Sys::IO->close($accepted_fd); };

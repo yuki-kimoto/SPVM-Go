@@ -19,7 +19,7 @@ class TestUtil::Client::Echo {
 
   has inactivity_timeout : double;
 
-  has socket : Go::File::Socket;
+  has go_socket : Go::File::Socket;
 
   # Class Methods
   static method new : TestUtil::Client::Echo ($options : object[] = undef) {
@@ -66,25 +66,25 @@ class TestUtil::Client::Echo {
 
     Sys::Socket::Util->set_blocking($fd, 0);
 
-    my $socket = Go->new_socket($fd);
-    $self->{socket} = $socket;
+    my $go_socket = Go->new_socket($fd);
+    $self->{go_socket} = $go_socket;
 
     my $in_addr = Sys::Socket::Util->inet_aton("127.0.0.1");
     my $sockaddr = Sys::Socket::Util->sockaddr_in($port, $in_addr);
     my $connect_ctx = Go->bg->with_timeout_sec($inactivity_timeout)->context;
-    $socket->connect($connect_ctx, $sockaddr);
+    $go_socket->connect($connect_ctx, $sockaddr);
 
     return $self;
   }
 
   # Instance Methods
   method opened : int () {
-    my $socket = $self->{socket};
-    unless ($socket) {
+    my $go_socket = $self->{go_socket};
+    unless ($go_socket) {
       return 0;
     }
 
-    return $socket->opened;
+    return $go_socket->opened;
   }
 
   method read : int ($buf : mutable string, $len : int = -1, $offset : int = 0) {
@@ -96,7 +96,7 @@ class TestUtil::Client::Echo {
     my $read_ctx = Go->bg->with_timeout_sec($self->{inactivity_timeout})->context;
     my $n = 0;
     eval {
-      $n = $self->{socket}->read($read_ctx, $buf, $len, $offset);
+      $n = $self->{go_socket}->read($read_ctx, $buf, $len, $offset);
     };
     if ($@) {
       # Treat peer reset as EOF for test stability
@@ -116,19 +116,19 @@ class TestUtil::Client::Echo {
     }
 
     my $write_ctx = Go->bg->with_timeout_sec($self->{inactivity_timeout})->context;
-    return $self->{socket}->write($write_ctx, $data, $len, $offset);
+    return $self->{go_socket}->write($write_ctx, $data, $len, $offset);
   }
 
   method close : void () {
 
-    my $socket = $self->{socket};
-    unless ($socket) {
+    my $go_socket = $self->{go_socket};
+    unless ($go_socket) {
       return;
     }
 
-    my $fd = $socket->fd;
-    $socket->close;
-    $self->{socket} = undef;
+    my $fd = $go_socket->fd;
+    $go_socket->close;
+    $self->{go_socket} = undef;
 
     if ($fd >= 0) {
       Sys::IO->close($fd);
