@@ -4,9 +4,7 @@
 class TestUtil::Client::Echo {
   use Go;
   use Go::Context;
-  use Go::Poll;
-  use Go::File;
-  use TestUtil::Socket;
+  use Go::File::Socket;
   use Fn;
   use Int;
   use Double;
@@ -21,15 +19,12 @@ class TestUtil::Client::Echo {
 
   has inactivity_timeout : double;
 
-  has socket : TestUtil::Socket;
+  has socket : Go::File::Socket;
 
   # Class Methods
   static method new : TestUtil::Client::Echo ($options : object[] = undef) {
 
     my $self = new TestUtil::Client::Echo;
-
-    my $socket = TestUtil::Socket->new;
-    $self->{socket} = $socket;
 
     my $port = 0;
     my $inactivity_timeout = 15.0;
@@ -68,25 +63,28 @@ class TestUtil::Client::Echo {
     unless ($fd >= 0) {
       die "Failed to create socket.";
     }
-    $socket->set_fd($fd);
 
     Sys::Socket::Util->set_blocking($fd, 0);
 
-    my $go_file = Go->new_socket($fd);
-    my $go_poll = Go::Poll->new_poll($fd);
+    my $socket = Go->new_socket($fd);
+    $self->{socket} = $socket;
 
-    $socket->set_go_file($go_file);
-    $socket->set_go_poll($go_poll);
-
+    my $in_addr = Sys::Socket::Util->inet_aton("127.0.0.1");
+    my $sockaddr = Sys::Socket::Util->sockaddr_in($port, $in_addr);
     my $connect_ctx = Go->bg->with_timeout_sec($inactivity_timeout)->context;
-    $socket->connect($port, $connect_ctx);
+    $socket->connect($connect_ctx, $sockaddr);
 
     return $self;
   }
 
   # Instance Methods
   method opened : int () {
-    return $self->{socket}->opened;
+    my $socket = $self->{socket};
+    unless ($socket) {
+      return 0;
+    }
+
+    return $socket->opened;
   }
 
   method read : int ($buf : mutable string, $len : int = -1, $offset : int = 0) {
@@ -123,28 +121,17 @@ class TestUtil::Client::Echo {
 
   method close : void () {
 
-    unless ($self->opened) {
+    my $socket = $self->{socket};
+    unless ($socket) {
       return;
     }
 
-    my $socket = $self->{socket};
-
-    my $go_poll = $socket->go_poll;
-    if ($go_poll) {
-      $go_poll->close;
-      $socket->set_go_poll(undef);
-    }
-
-    my $go_file = $socket->go_file;
-    if ($go_file) {
-      $go_file->close;
-      $socket->set_go_file(undef);
-    }
-
     my $fd = $socket->fd;
+    $socket->close;
+    $self->{socket} = undef;
+
     if ($fd >= 0) {
       Sys::IO->close($fd);
-      $socket->set_fd(-1);
     }
   }
 
@@ -152,4 +139,3 @@ class TestUtil::Client::Echo {
     $self->close;
   }
 }
-
