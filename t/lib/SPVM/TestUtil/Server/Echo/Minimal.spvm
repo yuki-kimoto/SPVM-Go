@@ -4,8 +4,7 @@
 class TestUtil::Server::Echo::Minimal extends TestUtil::Server::Echo::ConnectOnly {
   use Go;
   use Go::Context;
-  use Go::File;
-  use TestUtil::Socket;
+  use Go::File::Socket;
   use Fn;
   use Sys::IO;
 
@@ -45,16 +44,14 @@ class TestUtil::Server::Echo::Minimal extends TestUtil::Server::Echo::ConnectOnl
           last;
         }
 
+        my $stream = Go->new_socket($accepted_fd);
         my $key = "$accepted_fd";
-        my $accepted_socket = TestUtil::Socket->new;
-        $accepted_socket->set_fd($accepted_fd);
 
         if ($accepted_sockets_h) {
-          $accepted_sockets_h->set($key, $accepted_socket);
+          $accepted_sockets_h->set($key, $stream);
         }
 
-        Go->go([$accepted_sockets_h : , $accepted_socket : , $accepted_fd : , $key : ] method : void () {
-          my $stream = Go->new_socket($accepted_fd);
+        Go->go([$accepted_sockets_h : , $stream : , $accepted_fd : , $key : ] method : void () {
           my $ctx = Go->bg;
 
           eval {
@@ -104,10 +101,8 @@ class TestUtil::Server::Echo::Minimal extends TestUtil::Server::Echo::ConnectOnl
 
           eval { $stream->close; };
 
-          my $fd = $accepted_socket->fd;
-          if ($fd >= 0) {
-            $accepted_socket->set_fd(-1);
-            eval { Sys::IO->close($fd); };
+          if ($accepted_fd >= 0) {
+            eval { Sys::IO->close($accepted_fd); };
           }
         });
       }
