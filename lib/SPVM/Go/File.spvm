@@ -105,6 +105,7 @@ class Go::File {
     
     my $self = new Go::File::Stream::Pipe;
     $self->init;
+    $self->{prepared} = 1;
     
     return $self;
   }
