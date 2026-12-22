@@ -20,6 +20,8 @@ ok(SPVM::TestCase::Go::Socket->duplex_backpressure);
 
 ok(SPVM::TestCase::Go::Socket->shutdown_wr_eof);
 
+ok(SPVM::TestCase::Go::Socket->read_timeout);
+
 $api->destroy_runtime_permanent_vars;
 
 my $end_memory_blocks_count = $api->get_memory_blocks_count;
