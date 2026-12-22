@@ -291,8 +291,6 @@ class Go::Socket extends Go::Handle {
       $self->{poll_write_stop_ch} = $stop_ch;
     }
     
-    $self->{poll_events} = $events;
-    
     my $poll_cb = [$self : , ] method : void ($uv_poll : UV::Handle::Poll, $status : int, $events : int) {
       
       unless ($self) {
