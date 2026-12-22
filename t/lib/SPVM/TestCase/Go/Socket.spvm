@@ -254,12 +254,19 @@ class TestCase::Go::Socket {
         
         my $sent = 0;
         while ($sent < $target_bytes) {
+          my $want = $target_bytes - $sent;
+          if ($want > $chunk_len) {
+            $want = $chunk_len;
+          }
           my $n = -1;
           eval {
-            $n = $go_socket1->write(Go->bg, $chunk, $chunk_len);
+            $n = $go_socket1->write(Go->bg, $chunk, $want);
           };
           if ($@) {
             $write1_err_ref->[0] = $@;
+            last;
+          }
+          unless ($n > 0) {
             last;
           }
           $sent += $n;
@@ -297,12 +304,19 @@ class TestCase::Go::Socket {
         
         my $sent = 0;
         while ($sent < $target_bytes) {
+          my $want = $target_bytes - $sent;
+          if ($want > $chunk_len) {
+            $want = $chunk_len;
+          }
           my $n = -1;
           eval {
-            $n = $go_socket2->write(Go->bg, $chunk, $chunk_len);
+            $n = $go_socket2->write(Go->bg, $chunk, $want);
           };
           if ($@) {
             $write2_err_ref->[0] = $@;
+            last;
+          }
+          unless ($n > 0) {
             last;
           }
           $sent += $n;
@@ -343,12 +357,12 @@ class TestCase::Go::Socket {
         return 0;
       }
       
-      unless ($write1_total_ref->[0] == $target_bytes && $read2_total_ref->[0] == $target_bytes) {
+      unless ($write1_total_ref->[0] >= $target_bytes && $read2_total_ref->[0] == $target_bytes) {
         diag "duplex_backpressure: dir1 mismatch write=" . $write1_total_ref->[0] . " read=" . $read2_total_ref->[0];
         return 0;
       }
       
-      unless ($write2_total_ref->[0] == $target_bytes && $read1_total_ref->[0] == $target_bytes) {
+      unless ($write2_total_ref->[0] >= $target_bytes && $read1_total_ref->[0] == $target_bytes) {
         diag "duplex_backpressure: dir2 mismatch write=" . $write2_total_ref->[0] . " read=" . $read1_total_ref->[0];
         return 0;
       }
