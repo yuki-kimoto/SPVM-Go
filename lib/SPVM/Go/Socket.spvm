@@ -374,17 +374,13 @@ class Go::Socket extends Go::Handle {
     
     my $uv_poll = $self->{uv_poll};
     
-    my $remaining_events = 0;
-    if (!($events & UV_C->UV_READABLE) && $self->{poll_read_stop_ch}) {
-      $remaining_events = $remaining_events | UV_C->UV_READABLE;
-    }
-    if (!($events & UV_C->UV_WRITABLE) && $self->{poll_write_stop_ch}) {
-      $remaining_events = $remaining_events | UV_C->UV_WRITABLE;
-    }
+    my $poll_events = $self->{poll_events};
+    my $new_poll_events = $poll_events & ~$events;
     
-    if ($remaining_events) {
-      $uv_poll->start($self->{poll_cb}, $remaining_events);
-      $self->{poll_events} = $remaining_events;
+    $self->{poll_events} = $new_poll_events;
+    
+    if ($new_poll_events) {
+      $uv_poll->start($self->{poll_cb}, $new_poll_events);
     }
     else {
       $uv_poll->stop;
