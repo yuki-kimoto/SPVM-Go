@@ -293,7 +293,7 @@ class Go::Socket extends Go::Handle {
     
     my $poll_cb = [$self : , ] method : void ($uv_poll : UV::Handle::Poll, $status : int, $events : int) {
       
-      unless ($self) {
+      unless ($self && $self->opened) {
         return;
       }
       
@@ -301,10 +301,10 @@ class Go::Socket extends Go::Handle {
       
       if ($events & UV_C->UV_WRITABLE) {
         if ($self->{poll_events} & UV_C->UV_WRITABLE) {
-          my $poll_write_stop_ch = $self->{poll_write_stop_ch};
-          if ($poll_write_stop_ch) {
-            $poll_write_stop_ch->write($status);
-            $poll_write_stop_ch->close;
+          my $ch = $self->{poll_write_stop_ch};
+          $self->{poll_write_stop_ch} = undef;
+          if ($ch) {
+            eval { $ch->write($status); };
           }
         }
         $writable_or_readable = 1;
@@ -312,27 +312,26 @@ class Go::Socket extends Go::Handle {
       
       if ($events & UV_C->UV_READABLE) {
         if ($self->{poll_events} & UV_C->UV_READABLE) {
-          my $poll_read_stop_ch = $self->{poll_read_stop_ch};
-          if ($poll_read_stop_ch) {
-            $poll_read_stop_ch->write($status);
-            $poll_read_stop_ch->close;
+          my $ch = $self->{poll_read_stop_ch};
+          $self->{poll_read_stop_ch} = undef;
+          if ($ch) {
+            eval { $ch->write($status); };
           }
         }
         $writable_or_readable = 1;
       }
       
       unless ($writable_or_readable) {
-        # On error, callers raise an exception after poll returns.
-        # On normal status without READABLE/WRITABLE, wake waiters to retry.
-        my $poll_write_stop_ch = $self->{poll_write_stop_ch};
-        if ($poll_write_stop_ch) {
-          $poll_write_stop_ch->write($status);
-          $poll_write_stop_ch->close;
+        # On error, wake active waiters once without double-closing channels.
+        my $wch = $self->{poll_write_stop_ch};
+        $self->{poll_write_stop_ch} = undef;
+        if ($wch) {
+          eval { $wch->write($status); };
         }
-        my $poll_read_stop_ch = $self->{poll_read_stop_ch};
-        if ($poll_read_stop_ch) {
-          $poll_read_stop_ch->write($status);
-          $poll_read_stop_ch->close;
+        my $rch = $self->{poll_read_stop_ch};
+        $self->{poll_read_stop_ch} = undef;
+        if ($rch) {
+          eval { $rch->write($status); };
         }
       }
       
@@ -347,6 +346,18 @@ class Go::Socket extends Go::Handle {
     
     my $result = Go->new_select({read => $context->done ? [$stop_ch, $context->done] : [$stop_ch]})->select;
     $self->poll_stop($events);
+    
+    # Detach waiter channel after select returns.
+    if ($is_read) {
+      if ($self->{poll_read_stop_ch} == $stop_ch) {
+        $self->{poll_read_stop_ch} = undef;
+      }
+    }
+    else {
+      if ($self->{poll_write_stop_ch} == $stop_ch) {
+        $self->{poll_write_stop_ch} = undef;
+      }
+    }
     
     unless ($self->opened) {
       die "The poll is closed.";
@@ -375,6 +386,9 @@ class Go::Socket extends Go::Handle {
     }
     
     my $uv_poll = $self->{uv_poll};
+    unless ($uv_poll) {
+      return;
+    }
     
     my $poll_events = $self->{poll_events};
     my $new_poll_events = $poll_events & ~$events;
@@ -389,6 +403,7 @@ class Go::Socket extends Go::Handle {
       $uv_poll->start($self->{poll_cb}, $new_poll_events);
     }
     else {
+      $self->{poll_cb} = undef;
       $uv_poll->stop;
     }
   }
@@ -399,17 +414,24 @@ class Go::Socket extends Go::Handle {
       return;
     }
     
-    my $uv_poll = $self->{uv_poll};
-    my $close_cb = [$self : ] method : void ($uv_handle : UV::Handle) {
-      if ($self) {
-        $self->{uv_poll} = undef;
-      }
-    };
-    weaken $close_cb->{self};
-    
-    $uv_poll->close($close_cb);
-    
     $self->{fd} = -1;
+    $self->{poll_events} = 0;
+    $self->{poll_cb} = undef;
+    $self->{poll_read_stop_ch} = undef;
+    $self->{poll_write_stop_ch} = undef;
+    
+    my $uv_poll = $self->{uv_poll};
+    if ($uv_poll) {
+      eval { $uv_poll->stop; };
+      my $close_cb = [$self : ] method : void ($uv_handle : UV::Handle) {
+        if ($self) {
+          $self->{uv_poll} = undef;
+        }
+      };
+      weaken $close_cb->{self};
+      
+      $uv_poll->close($close_cb);
+    }
   }
   
   method connect : void ($context : Go::Context, $address : Sys::Socket::Sockaddr) {

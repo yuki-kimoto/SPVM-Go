@@ -679,4 +679,119 @@ class TestCase::Go::Socket {
     return 1;
   }
   
+  static method connect_accept_basic : int () {
+    
+    my $listen_fd = -1;
+    Sys->socket(\$listen_fd, SOCKET_C->AF_INET, SOCKET_C->SOCK_STREAM, 0);
+    Fn->defer([$listen_fd : int] method : void () {
+      Sys::IO->close($listen_fd);
+    });
+    Sys::Socket::Util->set_blocking($listen_fd, 0);
+    
+    my $bind_addr = Sys::Socket::Util->sockaddr_in(0, Sys::Socket::Util->inet_aton("127.0.0.1"));
+    Sys->bind($listen_fd, $bind_addr);
+    Sys->listen($listen_fd, 4);
+    
+    my $bound_addr = (Sys::Socket::Sockaddr::In)Sys->getsockname($listen_fd);
+    my $port = Sys::Socket->ntohs((short)$bound_addr->sin_port);
+    my $server_sock = Go->new_socket($listen_fd);
+    
+    my $payload = "ping-pong";
+    my $payload_len = length $payload;
+    my $server_ok_ref = [0];
+    my $client_ok_ref = [0];
+    my $server_err_ref = [(string)undef];
+    my $client_err_ref = [(string)undef];
+    
+    my $success = Go->start([$server_sock : , $port : , $payload : , $payload_len : , $server_ok_ref : , $client_ok_ref : , $server_err_ref : , $client_err_ref : ] method : int () {
+      Fn->defer([$server_sock : ] method : void () {
+        $server_sock->close;
+      });
+      
+      my $wg = Go->new_wait_group(2);
+      
+      Go->go([$server_sock : , $payload : , $payload_len : , $server_ok_ref : , $server_err_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
+        eval {
+          my $conn_fd = $server_sock->accept(Go->bg);
+          Fn->defer([$conn_fd : int] method : void () {
+            Sys::IO->close($conn_fd);
+          });
+          Sys::Socket::Util->set_blocking($conn_fd, 0);
+          my $conn_sock = Go->new_socket($conn_fd);
+          Fn->defer([$conn_sock : ] method : void () {
+            $conn_sock->close;
+          });
+          
+          my $buf = new_string_len $payload_len;
+          my $n = $conn_sock->read(Go->bg, $buf, $payload_len);
+          if ($n == $payload_len && Fn->substr($buf, 0, $payload_len) eq $payload) {
+            my $sent = $conn_sock->write(Go->bg, "OK", 2);
+            if ($sent == 2) {
+              $server_ok_ref->[0] = 1;
+            }
+          }
+        };
+        if ($@) {
+          $server_err_ref->[0] = $@;
+        }
+      });
+      
+      Go->go([$port : , $payload : , $payload_len : , $client_ok_ref : , $client_err_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
+        eval {
+          my $fd = -1;
+          Sys->socket(\$fd, SOCKET_C->AF_INET, SOCKET_C->SOCK_STREAM, 0);
+          Fn->defer([$fd : int] method : void () {
+            Sys::IO->close($fd);
+          });
+          Sys::Socket::Util->set_blocking($fd, 0);
+          my $sock = Go->new_socket($fd);
+          Fn->defer([$sock : ] method : void () {
+            $sock->close;
+          });
+          
+          # Pass host-order port to sockaddr_in.
+          my $addr = Sys::Socket::Util->sockaddr_in(
+            $port,
+            Sys::Socket::Util->inet_aton("127.0.0.1")
+          );
+          
+          $sock->connect(Go->bg, $addr);
+          my $sent = $sock->write(Go->bg, $payload, $payload_len);
+          my $ack = new_string_len 2;
+          my $n = $sock->read(Go->bg, $ack, 2);
+          if ($sent == $payload_len && $n == 2 && Fn->substr($ack, 0, 2) eq "OK") {
+            $client_ok_ref->[0] = 1;
+          }
+        };
+        if ($@) {
+          $client_err_ref->[0] = $@;
+        }
+      });
+      
+      $wg->wait;
+      return 1;
+    });
+    
+    if ($server_err_ref->[0]) {
+      diag "connect_accept_basic server error: " . $server_err_ref->[0];
+    }
+    if ($client_err_ref->[0]) {
+      diag "connect_accept_basic client error: " . $client_err_ref->[0];
+    }
+    unless ($success && $server_ok_ref->[0] && $client_ok_ref->[0]) {
+      diag "connect_accept_basic failed";
+      return 0;
+    }
+    
+    return 1;
+  }
+  
 }

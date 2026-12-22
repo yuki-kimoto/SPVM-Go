@@ -10,6 +10,8 @@ my $api = SPVM::api();
 
 my $start_memory_blocks_count = $api->get_memory_blocks_count;
 
+ok(SPVM::TestCase::Go::Socket->connect_accept_basic);
+
 ok(SPVM::TestCase::Go::Socket->basic_tcp);
 
 ok(SPVM::TestCase::Go::Socket->timeout_tcp);
