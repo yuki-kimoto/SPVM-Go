@@ -918,6 +918,81 @@ class TestCase::Go::Socket {
     return 1;
   }
   
+  static method accept : int () {
+    
+    my $listen_fd = -1;
+    Sys->socket(\$listen_fd, SOCKET_C->AF_INET, SOCKET_C->SOCK_STREAM, 0);
+    
+    Sys::Socket::Util->set_blocking($listen_fd, 0);
+    
+    my $bind_addr = Sys::Socket::Util->sockaddr_in(0, Sys::Socket::Util->inet_aton("127.0.0.1"));
+    Sys->bind($listen_fd, $bind_addr);
+    
+    Sys->listen($listen_fd, 1);
+    
+    # Read bound port after listen
+    my $bound_addr = (Sys::Socket::Sockaddr::In)Sys->getsockname($listen_fd);
+    my $raw_port = $bound_addr->sin_port;
+    my $port = (int)Sys::Socket->ntohs((short)$raw_port) & 0xFFFF;
+    
+    unless ($port > 0) {
+      diag "invalid bound port: raw_port=$raw_port, port=$port";
+      Sys::IO->close($listen_fd);
+      return 0;
+    }
+    
+    my $server_sock = Go->new_socket($listen_fd);
+    
+    my $peer_ref = new Sys::Socket::Sockaddr[1];
+    my $conn_fd_ref = [-1];
+    
+    my $success = Go->start([$server_sock : , $port : int, $peer_ref : , $conn_fd_ref : ] method : int () {
+      
+      my $wg = Go->new_wait_group(1);
+      
+      Go->go([$server_sock : , $peer_ref : , $conn_fd_ref : , $wg : ] method : void () {
+        # Accept one connection and capture peer address
+        my $fd = -1;
+        eval {
+          $fd = $server_sock->accept(Go->bg, $peer_ref);
+        };
+        if ($@) {
+          diag "accept died: $@";
+        }
+        $conn_fd_ref->[0] = $fd;
+        
+        $wg->done;
+      });
+      
+      my $client_fd = -1;
+      Sys->socket(\$client_fd, SOCKET_C->AF_INET, SOCKET_C->SOCK_STREAM, 0);
+      
+      my $client_addr = Sys::Socket::Util->sockaddr_in($port, Sys::Socket::Util->inet_aton("127.0.0.1"));
+      Sys->connect($client_fd, $client_addr);
+      
+      $wg->wait;
+      
+      Sys::IO->close($client_fd);
+      
+      if ($conn_fd_ref->[0] >= 0) {
+        Sys::IO->close($conn_fd_ref->[0]);
+      }
+      
+      $server_sock->close;
+      
+      return 1;
+    });
+    
+    Sys::IO->close($listen_fd);
+    
+    unless ($success && $conn_fd_ref->[0] >= 0 && $peer_ref->[0]) {
+      diag "accept failed: success=$success, conn_fd=" . $conn_fd_ref->[0] . ", peer_defined=" . ($peer_ref->[0] ? 1 : 0);
+      return 0;
+    }
+    
+    return 1;
+  }
+  
   static method accept_cancel : int () {
     
     my $listen_fd = -1;

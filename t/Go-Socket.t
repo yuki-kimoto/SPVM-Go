@@ -18,6 +18,8 @@ ok(SPVM::TestCase::Go::Socket->connect_accept_basic);
 
 ok(SPVM::TestCase::Go::Socket->connect_accept_concurrent);
 
+ok(SPVM::TestCase::Go::Socket->accept);
+
 ok(SPVM::TestCase::Go::Socket->accept_cancel);
 
 ok(SPVM::TestCase::Go::Socket->accept_timeout);
