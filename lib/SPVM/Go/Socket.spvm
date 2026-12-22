@@ -251,7 +251,7 @@ class Go::Socket extends Go::Handle {
   
   method poll_read : void ($context : Go::Context) {
     
-    if ($self->{poll_read_stop_ch}) {
+    if ($self->{poll_events} & UV_C->UV_READABLE) {
       die "The poll is already being polled for read.";
     }
     
@@ -260,7 +260,7 @@ class Go::Socket extends Go::Handle {
   
   method poll_write : void ($context : Go::Context) {
     
-    if ($self->{poll_write_stop_ch}) {
+    if ($self->{poll_events} & UV_C->UV_WRITABLE) {
       die "The poll is already being polled for write.";
     }
     
