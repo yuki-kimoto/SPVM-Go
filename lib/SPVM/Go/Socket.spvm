@@ -348,13 +348,6 @@ class Go::Socket extends Go::Handle {
     my $result = Go->new_select({read => $context->done ? [$stop_ch, $context->done] : [$stop_ch]})->select;
     $self->poll_stop($events);
     
-    if ($is_read) {
-      $self->{poll_read_stop_ch} = undef;
-    }
-    else {
-      $self->{poll_write_stop_ch} = undef;
-    }
-    
     unless ($self->opened) {
       die "The poll is closed.";
     }
