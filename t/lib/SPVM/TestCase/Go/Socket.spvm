@@ -367,4 +367,75 @@ class TestCase::Go::Socket {
     return 1;
   }
   
+  static method shutdown_wr_eof : int () {
+    
+    my $fd1 = -1;
+    my $fd2 = -1;
+    
+    Sys::Socket::Util->inet_socketpair(\$fd1, \$fd2, SOCKET_C->AF_INET, SOCKET_C->SOCK_STREAM, 0);
+    Sys::Socket::Util->set_blocking($fd1, 0);
+    Sys::Socket::Util->set_blocking($fd2, 0);
+    
+    # Wrap TCP sockets in Go::Socket outside Go->start.
+    my $go_socket1 = Go->new_socket($fd1);
+    my $go_socket2 = Go->new_socket($fd2);
+    
+    my $success = Go->start([$go_socket1 : , $go_socket2 : , $fd1 : , $fd2 : ] method : int () {
+      Fn->defer([$go_socket1 : , $go_socket2 : ] method : void () {
+        $go_socket1->close;
+        $go_socket2->close;
+      });
+      
+      my $payload = "ping";
+      my $n_sent = $go_socket1->write(Go->bg, $payload, length $payload);
+      unless ($n_sent == length $payload) {
+        diag "shutdown_wr_eof: unexpected write length $n_sent";
+        return 0;
+      }
+      
+      # Half-close the write direction of fd1 to send FIN.
+      Sys::Socket->shutdown($fd1, SOCKET_C->SHUT_WR);
+      
+      my $buf = new_string_len 16;
+      my $n_read = $go_socket2->read(Go->bg, $buf, length $buf);
+      unless ($n_read == 4 && Fn->substr($buf, 0, 4) eq "ping") {
+        diag "shutdown_wr_eof: expected 'ping' (4), got $n_read";
+        return 0;
+      }
+      
+      # Next read from fd2 must observe EOF (0).
+      my $n_eof = $go_socket2->read(Go->bg, $buf, length $buf);
+      unless ($n_eof == 0) {
+        diag "shutdown_wr_eof: expected EOF (0), got $n_eof";
+        return 0;
+      }
+      
+      # Reverse direction should still work on half-closed socket.
+      my $reply = "pong";
+      my $n_reply = $go_socket2->write(Go->bg, $reply, length $reply);
+      unless ($n_reply == length $reply) {
+        diag "shutdown_wr_eof: reply write failed $n_reply";
+        return 0;
+      }
+      
+      my $n_back = $go_socket1->read(Go->bg, $buf, length $buf);
+      unless ($n_back == 4 && Fn->substr($buf, 0, 4) eq "pong") {
+        diag "shutdown_wr_eof: expected 'pong' (4), got $n_back";
+        return 0;
+      }
+      
+      return 1;
+    });
+    
+    Sys::Socket->close($fd1);
+    Sys::Socket->close($fd2);
+    
+    unless ($success) {
+      diag "shutdown_wr_eof: Go->start failed";
+      return 0;
+    }
+    
+    return 1;
+  }
+  
 }
