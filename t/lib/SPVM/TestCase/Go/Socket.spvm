@@ -213,4 +213,158 @@ class TestCase::Go::Socket {
     
     return 1;
   }
+  
+  static method duplex_backpressure : int () {
+    
+    my $fd1 = -1;
+    my $fd2 = -1;
+    
+    Sys::Socket::Util->inet_socketpair(\$fd1, \$fd2, SOCKET_C->AF_INET, SOCKET_C->SOCK_STREAM, 0);
+    Sys::Socket::Util->set_blocking($fd1, 0);
+    Sys::Socket::Util->set_blocking($fd2, 0);
+    
+    # Wrap TCP sockets in Go::Socket outside Go->start.
+    my $go_socket1 = Go->new_socket($fd1);
+    my $go_socket2 = Go->new_socket($fd2);
+    
+    my $success = Go->start([$go_socket1 : , $go_socket2 : ] method : int () {
+      Fn->defer([$go_socket1 : , $go_socket2 : ] method : void () {
+        $go_socket1->close;
+        $go_socket2->close;
+      });
+      
+      my $target_bytes = 2 * 1024 * 1024;
+      my $chunk = Fn->repeat("x", 65536);
+      my $chunk_len = length $chunk;
+      
+      my $write1_total_ref = [0];
+      my $write2_total_ref = [0];
+      my $read1_total_ref = [0];
+      my $read2_total_ref = [0];
+      my $write1_err_ref = [(string)undef];
+      my $write2_err_ref = [(string)undef];
+      
+      my $wg = Go->new_wait_group(4);
+      
+      # Writer 1: push data into go_socket1 until backpressure/poll_write triggers.
+      Go->go([$go_socket1 : , $chunk : , $chunk_len : , $target_bytes : , $write1_total_ref : , $write1_err_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
+        my $sent = 0;
+        while ($sent < $target_bytes) {
+          my $n = -1;
+          eval {
+            $n = $go_socket1->write(Go->bg, $chunk, $chunk_len);
+          };
+          if ($@) {
+            $write1_err_ref->[0] = $@;
+            last;
+          }
+          $sent += $n;
+        }
+        $write1_total_ref->[0] = $sent;
+      });
+      
+      # Reader 2: drain from go_socket2 while writer 1 is active.
+      Go->go([$go_socket2 : , $target_bytes : , $read2_total_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
+        my $buf = new_string_len 65536;
+        my $received = 0;
+        while ($received < $target_bytes) {
+          my $want = $target_bytes - $received;
+          if ($want > length $buf) {
+            $want = length $buf;
+          }
+          my $n = $go_socket2->read(Go->bg, $buf, $want);
+          unless ($n > 0) {
+            last;
+          }
+          $received += $n;
+        }
+        $read2_total_ref->[0] = $received;
+      });
+      
+      # Writer 2: push data into go_socket2 in the opposite direction.
+      Go->go([$go_socket2 : , $chunk : , $chunk_len : , $target_bytes : , $write2_total_ref : , $write2_err_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
+        my $sent = 0;
+        while ($sent < $target_bytes) {
+          my $n = -1;
+          eval {
+            $n = $go_socket2->write(Go->bg, $chunk, $chunk_len);
+          };
+          if ($@) {
+            $write2_err_ref->[0] = $@;
+            last;
+          }
+          $sent += $n;
+        }
+        $write2_total_ref->[0] = $sent;
+      });
+      
+      # Reader 1: drain from go_socket1 while writer 2 is active.
+      Go->go([$go_socket1 : , $target_bytes : , $read1_total_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
+        my $buf = new_string_len 65536;
+        my $received = 0;
+        while ($received < $target_bytes) {
+          my $want = $target_bytes - $received;
+          if ($want > length $buf) {
+            $want = length $buf;
+          }
+          my $n = $go_socket1->read(Go->bg, $buf, $want);
+          unless ($n > 0) {
+            last;
+          }
+          $received += $n;
+        }
+        $read1_total_ref->[0] = $received;
+      });
+      
+      $wg->wait;
+      
+      if ($write1_err_ref->[0]) {
+        diag "duplex_backpressure: write1 error: " . $write1_err_ref->[0];
+        return 0;
+      }
+      if ($write2_err_ref->[0]) {
+        diag "duplex_backpressure: write2 error: " . $write2_err_ref->[0];
+        return 0;
+      }
+      
+      unless ($write1_total_ref->[0] == $target_bytes && $read2_total_ref->[0] == $target_bytes) {
+        diag "duplex_backpressure: dir1 mismatch write=" . $write1_total_ref->[0] . " read=" . $read2_total_ref->[0];
+        return 0;
+      }
+      
+      unless ($write2_total_ref->[0] == $target_bytes && $read1_total_ref->[0] == $target_bytes) {
+        diag "duplex_backpressure: dir2 mismatch write=" . $write2_total_ref->[0] . " read=" . $read1_total_ref->[0];
+        return 0;
+      }
+      
+      return 1;
+    });
+    
+    Sys::Socket->close($fd1);
+    Sys::Socket->close($fd2);
+    
+    unless ($success) {
+      diag "duplex_backpressure: Go->start failed";
+      return 0;
+    }
+    
+    return 1;
+  }
+  
 }
