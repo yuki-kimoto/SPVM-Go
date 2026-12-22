@@ -1,0 +1,127 @@
+# Copyright (c) 2026 Yuki Kimoto
+# MIT License
+
+class TestCase::TestUtil::Server::Echo::MaxClients {
+  use Go;
+  use TestUtil::Server::Echo::MaxClients;
+  use TestUtil::Client::Echo;
+  use Fn;
+
+  static method max_clients_enforces_concurrency_and_releases : int () {
+
+    return Go->start(method : int () {
+      my $server = TestUtil::Server::Echo::MaxClients->new({
+        (object)max_clients => 2,
+      });
+      Fn->defer([$server : ] method : void () {
+        $server->close;
+      });
+
+      my $port = $server->port;
+
+      # Open two active clients to fill the semaphore slots
+      my $c1 = TestUtil::Client::Echo->new({port => $port});
+      Fn->defer([$c1 : ] method : void () { $c1->close; });
+      my $c2 = TestUtil::Client::Echo->new({port => $port});
+      Fn->defer([$c2 : ] method : void () { $c2->close; });
+
+      my $m1 = "slot-1";
+      $c1->write($m1, length $m1, 0);
+      my $buf1 = new_string_len 32;
+      my $n1 = $c1->read($buf1, 32, 0);
+      unless ($n1 == length $m1 && Fn->substr($buf1, 0, $n1) eq $m1) {
+        return 0;
+      }
+
+      my $m2 = "slot-2";
+      $c2->write($m2, length $m2, 0);
+      my $buf2 = new_string_len 32;
+      my $n2 = $c2->read($buf2, 32, 0);
+      unless ($n2 == length $m2 && Fn->substr($buf2, 0, $n2) eq $m2) {
+        return 0;
+      }
+
+      # Start third client concurrently; it should wait until a slot is released
+      my $done_ch = Go->make(1);
+      Go->go([$port : , $done_ch : ] method : void () {
+        my $c3 = TestUtil::Client::Echo->new({port => $port});
+        Fn->defer([$c3 : ] method : void () { $c3->close; });
+
+        my $m3 = "slot-3";
+        $c3->write($m3, length $m3, 0);
+        my $buf3 = new_string_len 32;
+        my $n3 = $c3->read($buf3, 32, 0);
+        my $ok = ($n3 == length $m3 && Fn->substr($buf3, 0, $n3) eq $m3) ? 1 : 0;
+
+        $c3->write("\0", 1, 0);
+        $done_ch->write($ok);
+      });
+
+      Go->sleep_sec(0.2);
+
+      # Release c1 to free a slot
+      $c1->write("\0", 1, 0);
+      $c1->close;
+
+      my $ok3 = 0;
+      my $ctx = Go->bg->with_timeout_sec(3)->context;
+      eval {
+        my $res = Go->new_select({read => [$done_ch, $ctx->done]})->select;
+        if ($ctx->err > 0) {
+          die $ctx->err, $ctx->cause;
+        }
+        my $v = $res->value;
+        $ok3 = $v ? $v->(int) : 0;
+      };
+      if ($@) {
+        return 0;
+      }
+      unless ($ok3) {
+        return 0;
+      }
+
+      # Clean up c2
+      $c2->write("\0", 1, 0);
+      $c2->close;
+
+      return 1;
+    });
+  }
+
+  static method max_clients_unlimited_when_unset_or_zero : int () {
+
+    return Go->start(method : int () {
+      my $server = TestUtil::Server::Echo::MaxClients->new({
+        (object)max_clients => 0,
+      });
+      Fn->defer([$server : ] method : void () {
+        $server->close;
+      });
+
+      my $port = $server->port;
+      my $clients = new TestUtil::Client::Echo[4];
+      for (my $i = 0; $i < 4; $i++) {
+        my $c = TestUtil::Client::Echo->new({port => $port});
+        $clients->[$i] = $c;
+
+        my $msg = "open-$i";
+        $c->write($msg, length $msg, 0);
+        my $buf = new_string_len 32;
+        my $n = $c->read($buf, 32, 0);
+        unless ($n == length $msg && Fn->substr($buf, 0, $n) eq $msg) {
+          for (my $j = 0; $j <= $i; $j++) {
+            $clients->[$j]->close;
+          }
+          return 0;
+        }
+      }
+
+      for (my $i = 0; $i < 4; $i++) {
+        $clients->[$i]->write("\0", 1, 0);
+        $clients->[$i]->close;
+      }
+
+      return 1;
+    });
+  }
+}

@@ -1,0 +1,136 @@
+# Copyright (c) 2026 Yuki Kimoto
+# MIT License
+
+class TestUtil::Server::Echo::MaxClients extends TestUtil::Server::Echo::Minimal {
+  use Go;
+  use Go::Channel;
+  use Go::Socket;
+  use Fn;
+  use Sys::IO;
+
+  # Fields
+  has max_clients : rw int;
+
+  has semaphore : Go::Channel;
+
+  # Class Methods
+  static method new : TestUtil::Server::Echo::MaxClients ($options : object[] = undef) {
+
+    my $self = new TestUtil::Server::Echo::MaxClients;
+
+    $self->init($options);
+
+    return $self;
+  }
+
+  # Instance Methods
+  protected method init : void ($options : object[] = undef) {
+
+    $self->SUPER::init($options);
+
+    my $options_h = Fn->to_hash($options);
+
+    # Set max concurrent clients (0 or less means unlimited)
+    if ($options_h->{"max_clients"}) {
+      $self->{max_clients} = (int)$options_h->{"max_clients"};
+    }
+
+    if ($self->{max_clients} > 0) {
+      my $sem = Go->make($self->{max_clients});
+      for (my $i = 0; $i < $self->{max_clients}; $i++) {
+        $sem->write(1);
+      }
+      $self->{semaphore} = $sem;
+    }
+  }
+
+  protected method start_accept : void () {
+
+    my $accepted_go_sockets_h = $self->{accepted_go_sockets_h};
+    my $sem = $self->{semaphore};
+
+    Go->go(my $cb = [$self : , $accepted_go_sockets_h : , $sem : ] method {
+      while (1) {
+        unless ($self) {
+          last;
+        }
+
+        unless ($self->opened) {
+          last;
+        }
+
+        # Acquire a slot before accepting when limited
+        if ($sem) {
+          my $acquired = 0;
+          eval {
+            $sem->read(\$acquired);
+          };
+          if ($@) {
+            last;
+          }
+          unless ($self && $self->opened) {
+            eval { $sem->write(1); };
+            last;
+          }
+        }
+
+        my $accepted_fd = -1;
+        eval {
+          $accepted_fd = $self->{server_go_socket}->accept;
+        };
+        if ($@) {
+          if ($sem) {
+            eval { $sem->write(1); };
+          }
+          next;
+        }
+        unless ($self) {
+          if ($sem) {
+            eval { $sem->write(1); };
+          }
+          last;
+        }
+
+        my $go_socket = Go->new_socket($accepted_fd);
+        my $key = "$accepted_fd";
+
+        if ($accepted_go_sockets_h) {
+          $accepted_go_sockets_h->set($key, $go_socket);
+        }
+
+        Go->go([$self : , $accepted_go_sockets_h : , $sem : , $go_socket : , $accepted_fd : , $key : ] method : void () {
+          eval {
+            $self->serve_echo($go_socket);
+          };
+
+          # Detach before closing to avoid double close with ConnectOnly#close
+          if ($accepted_go_sockets_h) {
+            $accepted_go_sockets_h->delete($key);
+          }
+
+          eval { $go_socket->close; };
+
+          if ($accepted_fd >= 0) {
+            eval { Sys::IO->close($accepted_fd); };
+          }
+
+          # Release client slot
+          if ($sem) {
+            eval { $sem->write(1); };
+          }
+        });
+      }
+    });
+    weaken $cb->{self};
+  }
+
+  method close : void () {
+
+    my $sem = $self->{semaphore};
+    if ($sem) {
+      eval { $sem->close; };
+    }
+
+    $self->SUPER::close;
+  }
+}

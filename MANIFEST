@@ -116,10 +116,13 @@ t/lib/SPVM/TestCase/Go/Time.spvm
 t/lib/SPVM/TestCase/Go/Timer.spvm
 t/lib/SPVM/TestCase/Go/WaitGroup.spvm
 t/lib/SPVM/TestCase/TestUtil/Server/Echo/ConnectOnly.spvm
+t/lib/SPVM/TestCase/TestUtil/Server/Echo/MaxClients.spvm
 t/lib/SPVM/TestCase/TestUtil/Server/Echo/Minimal.spvm
 t/lib/SPVM/TestUtil/Client/Echo.spvm
 t/lib/SPVM/TestUtil/Server/Echo.spvm
 t/lib/SPVM/TestUtil/Server/Echo/ConnectOnly.spvm
+t/lib/SPVM/TestUtil/Server/Echo/MaxClients.spvm
 t/lib/SPVM/TestUtil/Server/Echo/Minimal.spvm
 t/TestUtil-Server-Echo-ConnectOnly.t
+t/TestUtil-Server-Echo-MaxClients.t
 t/TestUtil-Server-Echo-Minimal.t
