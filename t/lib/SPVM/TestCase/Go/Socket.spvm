@@ -132,4 +132,85 @@ class TestCase::Go::Socket {
     
     return 1;
   }
+  
+  static method duplex : int () {
+    
+    my $fd1 = -1;
+    my $fd2 = -1;
+    
+    Sys::Socket::Util->inet_socketpair(\$fd1, \$fd2, SOCKET_C->AF_INET, SOCKET_C->SOCK_STREAM, 0);
+    Sys::Socket::Util->set_blocking($fd1, 0);
+    Sys::Socket::Util->set_blocking($fd2, 0);
+    
+    # Wrap TCP sockets in Go::Socket outside Go->start.
+    my $go_socket1 = Go->new_socket($fd1);
+    my $go_socket2 = Go->new_socket($fd2);
+    
+    my $success = Go->start([$go_socket1 : , $go_socket2 : ] method : int () {
+      Fn->defer([$go_socket1 : , $go_socket2 : ] method : void () {
+        $go_socket1->close;
+        $go_socket2->close;
+      });
+      
+      my $write1_len_ref = [-1];
+      my $write2_len_ref = [-1];
+      my $read1_len_ref = [-1];
+      my $read2_len_ref = [-1];
+      my $read1_buf = new_string_len 3;
+      my $read2_buf = new_string_len 3;
+      
+      my $wg = Go->new_wait_group(2);
+      
+      # Coroutine 1: write to go_socket1 and read from go_socket2 concurrently.
+      Go->go([$go_socket1 : , $go_socket2 : , $write1_len_ref : , $read2_buf : , $read2_len_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
+        my $write_buf = "abc";
+        $write1_len_ref->[0] = $go_socket1->write(Go->bg, $write_buf, length $write_buf);
+        $read2_len_ref->[0] = $go_socket2->read(Go->bg, $read2_buf, length $read2_buf);
+      });
+      
+      # Coroutine 2: write to go_socket2 and read from go_socket1 concurrently.
+      Go->go([$go_socket1 : , $go_socket2 : , $write2_len_ref : , $read1_buf : , $read1_len_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
+        my $write_buf = "def";
+        $write2_len_ref->[0] = $go_socket2->write(Go->bg, $write_buf, length $write_buf);
+        $read1_len_ref->[0] = $go_socket1->read(Go->bg, $read1_buf, length $read1_buf);
+      });
+      
+      $wg->wait;
+      
+      unless ($write1_len_ref->[0] == 3 && $write2_len_ref->[0] == 3) {
+        diag "duplex: unexpected write lengths " . $write1_len_ref->[0] . ", " . $write2_len_ref->[0];
+        return 0;
+      }
+      
+      unless ($read1_len_ref->[0] == 3 && $read1_buf eq "def") {
+        diag "duplex: expected read1 'def' (3), got '$read1_buf' (" . $read1_len_ref->[0] . ")";
+        return 0;
+      }
+      
+      unless ($read2_len_ref->[0] == 3 && $read2_buf eq "abc") {
+        diag "duplex: expected read2 'abc' (3), got '$read2_buf' (" . $read2_len_ref->[0] . ")";
+        return 0;
+      }
+      
+      return 1;
+    });
+    
+    Sys::Socket->close($fd1);
+    Sys::Socket->close($fd2);
+    
+    unless ($success) {
+      diag "duplex: Go->start failed";
+      return 0;
+    }
+    
+    return 1;
+  }
 }

@@ -14,6 +14,8 @@ ok(SPVM::TestCase::Go::Socket->basic_tcp);
 
 ok(SPVM::TestCase::Go::Socket->timeout_tcp);
 
+ok(SPVM::TestCase::Go::Socket->duplex);
+
 $api->destroy_runtime_permanent_vars;
 
 my $end_memory_blocks_count = $api->get_memory_blocks_count;
