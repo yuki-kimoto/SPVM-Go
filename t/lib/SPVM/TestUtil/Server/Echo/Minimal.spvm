@@ -19,6 +19,48 @@ class TestUtil::Server::Echo::Minimal extends TestUtil::Server::Echo::ConnectOnl
   }
 
   # Instance Methods
+  protected method serve_echo : void ($go_socket : Go::Socket) {
+
+    my $ctx = Go->bg;
+
+    while (1) {
+      my $buf = new_string_len 4096;
+      my $n = 0;
+      eval { $n = $go_socket->read($ctx, $buf, 4096, 0); };
+      if ($@) {
+        if ($@ isa UV::Error::ECONNRESET) {
+          last;
+        }
+        die $@;
+      }
+      if ($n <= 0) {
+        last;
+      }
+
+      # Stop echo loop on NUL byte
+      my $nul_pos = Fn->index($buf, "\0", 0);
+      my $write_len = $n;
+      my $stop_after_write = 0;
+      if ($nul_pos >= 0) {
+        $write_len = $nul_pos;
+        $stop_after_write = 1;
+      }
+
+      my $offset = 0;
+      while ($offset < $write_len) {
+        my $written = $go_socket->write($ctx, $buf, $write_len - $offset, $offset);
+        if ($written <= 0) {
+          last;
+        }
+        $offset += $written;
+      }
+
+      if ($stop_after_write) {
+        last;
+      }
+    }
+  }
+
   protected method start_accept : void () {
 
     my $accepted_go_sockets_h = $self->{accepted_go_sockets_h};
@@ -51,46 +93,9 @@ class TestUtil::Server::Echo::Minimal extends TestUtil::Server::Echo::ConnectOnl
           $accepted_go_sockets_h->set($key, $go_socket);
         }
 
-        Go->go([$accepted_go_sockets_h : , $go_socket : , $accepted_fd : , $key : ] method : void () {
-          my $ctx = Go->bg;
-
+        Go->go([$self : , $accepted_go_sockets_h : , $go_socket : , $accepted_fd : , $key : ] method : void () {
           eval {
-            while (1) {
-              my $buf = new_string_len 4096;
-              my $n = 0;
-              eval { $n = $go_socket->read($ctx, $buf, 4096, 0); };
-              if ($@) {
-                if ($@ isa UV::Error::ECONNRESET) {
-                  last;
-                }
-                die $@;
-              }
-              if ($n <= 0) {
-                last;
-              }
-
-              # Stop echo loop on NUL byte
-              my $nul_pos = Fn->index($buf, "\0", 0);
-              my $write_len = $n;
-              my $stop_after_write = 0;
-              if ($nul_pos >= 0) {
-                $write_len = $nul_pos;
-                $stop_after_write = 1;
-              }
-
-              my $offset = 0;
-              while ($offset < $write_len) {
-                my $written = $go_socket->write($ctx, $buf, $write_len - $offset, $offset);
-                if ($written <= 0) {
-                  last;
-                }
-                $offset += $written;
-              }
-
-              if ($stop_after_write) {
-                last;
-              }
-            }
+            $self->serve_echo($go_socket);
           };
 
           # Detach before closing to avoid double close with ConnectOnly#close
