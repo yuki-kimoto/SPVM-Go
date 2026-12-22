@@ -20,6 +20,8 @@ ok(SPVM::TestCase::TestUtil::Server::Echo::Minimal->concurrent_clients);
 ok(SPVM::TestCase::TestUtil::Server::Echo::Minimal->client_disconnect_econnreset);
 ok(SPVM::TestCase::TestUtil::Server::Echo::Minimal->close_while_accept_waiting);
 ok(SPVM::TestCase::TestUtil::Server::Echo::Minimal->close_after_server_weak_ref);
+ok(SPVM::TestCase::TestUtil::Server::Echo::Minimal->inactivity_timeout_disconnect);
+ok(SPVM::TestCase::TestUtil::Server::Echo::Minimal->inactivity_timeout_reset_on_activity);
 
 $api->destroy_runtime_permanent_vars;
 

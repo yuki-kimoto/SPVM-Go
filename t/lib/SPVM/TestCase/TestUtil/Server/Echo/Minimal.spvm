@@ -229,4 +229,106 @@ class TestCase::TestUtil::Server::Echo::Minimal {
     return $closed_ok;
   }
   
+  static method inactivity_timeout_disconnect : int () {
+    
+    return Go->start(method : int () {
+      my $server = TestUtil::Server::Echo::Minimal->new({(object)inactivity_timeout => 0.4});
+      Fn->defer([$server : ] method : void () {
+        $server->close;
+      });
+      
+      my $client = TestUtil::Client::Echo->new({port => $server->port});
+      Fn->defer([$client : ] method : void () {
+        $client->close;
+      });
+      
+      # Idle longer than inactivity_timeout so the server closes the connection.
+      Go->sleep_sec(0.8);
+      
+      # Confirm the idle client observes EOF or reset after server disconnect.
+      my $idle_buf = new_string_len 16;
+      my $idle_n = -1;
+      eval { $idle_n = $client->read($idle_buf, 16, 0); };
+      if ($@) {
+        unless ($@ isa UV::Error::ECONNRESET) {
+          diag "inactivity_timeout_disconnect: unexpected read error: $@";
+          return 0;
+        }
+      }
+      else {
+        unless ($idle_n == 0) {
+          diag "inactivity_timeout_disconnect: expected EOF(0), got $idle_n";
+          return 0;
+        }
+      }
+      
+      # Verify the server remains healthy for a subsequent client.
+      my $client2 = TestUtil::Client::Echo->new({port => $server->port});
+      Fn->defer([$client2 : ] method : void () {
+        $client2->close;
+      });
+      
+      my $msg = "after-idle";
+      $client2->write($msg, length $msg, 0);
+      
+      my $buf = new_string_len 32;
+      my $n = 0;
+      eval { $n = $client2->read($buf, 32, 0); };
+      if ($@) {
+        diag "inactivity_timeout_disconnect: client2 read failed: $@";
+        return 0;
+      }
+      unless ($n == length $msg && Fn->substr($buf, 0, $n) eq $msg) {
+        my $got = $n > 0 ? Fn->substr($buf, 0, $n) : "";
+        diag "inactivity_timeout_disconnect: mismatch n=$n got='$got'";
+        return 0;
+      }
+      
+      $client2->write("\0", 1, 0);
+      return 1;
+    });
+  }
+  
+  static method inactivity_timeout_reset_on_activity : int () {
+    
+    return Go->start(method : int () {
+      my $server = TestUtil::Server::Echo::Minimal->new({(object)inactivity_timeout => 3});
+      Fn->defer([$server : ] method : void () {
+        $server->close;
+      });
+      
+      my $client = TestUtil::Client::Echo->new({port => $server->port});
+      Fn->defer([$client : ] method : void () {
+        $client->close;
+      });
+      
+      for (my $i = 0; $i < 3; $i++) {
+        Go->sleep_sec(0.2);
+        
+        my $msg = "tick-$i";
+        eval { $client->write($msg, length $msg, 0); };
+        if ($@) {
+          diag "inactivity_timeout_reset_on_activity: iter=$i write failed: $@";
+          return 0;
+        }
+        
+        my $buf = new_string_len 32;
+        my $n = 0;
+        eval { $n = $client->read($buf, 32, 0); };
+        if ($@) {
+          diag "inactivity_timeout_reset_on_activity: iter=$i read failed: $@";
+          return 0;
+        }
+        unless ($n == length $msg && Fn->substr($buf, 0, $n) eq $msg) {
+          my $got = $n > 0 ? Fn->substr($buf, 0, $n) : "";
+          diag "inactivity_timeout_reset_on_activity: iter=$i mismatch n=$n got='$got'";
+          return 0;
+        }
+      }
+      
+      $client->write("\0", 1, 0);
+      return 1;
+    });
+  }
+  
 }

@@ -8,27 +8,50 @@ class TestUtil::Server::Echo::Minimal extends TestUtil::Server::Echo::ConnectOnl
   use Fn;
   use Sys::IO;
 
+  # Fields
+  has inactivity_timeout : rw double;
+
   # Class Methods
-  static method new : TestUtil::Server::Echo::Minimal () {
+  static method new : TestUtil::Server::Echo::Minimal ($options : object[] = undef) {
 
     my $self = new TestUtil::Server::Echo::Minimal;
 
-    $self->init;
+    $self->init($options);
 
     return $self;
   }
 
   # Instance Methods
+  protected method init : void ($options : object[] = undef) {
+
+    $self->SUPER::init($options);
+
+    my $options_h = Fn->to_hash($options);
+
+    # Set idle read timeout in seconds
+    if ($options_h->{"inactivity_timeout"}) {
+      $self->{inactivity_timeout} = (double)$options_h->{"inactivity_timeout"};
+    }
+  }
+
   protected method serve_echo : void ($go_socket : Go::Socket) {
 
-    my $ctx = Go->bg;
+    my $timeout = $self->{inactivity_timeout};
 
+    my $ctx = Go->bg;
     while (1) {
+      if ($timeout > 0) {
+        $ctx = Go->bg->with_timeout_sec($timeout)->context;
+      }
+
       my $buf = new_string_len 4096;
       my $n = 0;
       eval { $n = $go_socket->read($ctx, $buf, 4096, 0); };
       if ($@) {
         if ($@ isa UV::Error::ECONNRESET) {
+          last;
+        }
+        if ($@ isa Go::Context::Error) {
           last;
         }
         die $@;
@@ -38,7 +61,8 @@ class TestUtil::Server::Echo::Minimal extends TestUtil::Server::Echo::ConnectOnl
       }
 
       # Stop echo loop on NUL byte
-      my $nul_pos = Fn->index($buf, "\0", 0);
+      my $recv_slice = Fn->substr($buf, 0, $n);
+      my $nul_pos = Fn->index($recv_slice, "\0", 0);
       my $write_len = $n;
       my $stop_after_write = 0;
       if ($nul_pos >= 0) {
