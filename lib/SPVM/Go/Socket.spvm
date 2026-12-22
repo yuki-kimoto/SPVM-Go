@@ -486,22 +486,19 @@ class Go::Socket extends Go::Handle {
     }
   }
   
-  method accept : int ($context : Go::Context) {
+  method accept : int ($context : Go::Context, $peer_ref : Sys::Socket::Sockaddr[] = undef) {
     
     unless ($self->opened) {
       die "The file is already closed.";
-    }
-    
-    unless ($context) {
-      $context = Go->bg;
     }
     
     my $fd = $self->{fd};
     
     while (1) {
       my $accepted_fd = -1;
+      my $accepted_sockaddr = (Sys::Socket::Sockaddr)undef;
       
-      eval { Sys->accept(\$accepted_fd, $fd); };
+      eval { $accepted_sockaddr = Sys->accept(\$accepted_fd, $fd); };
       
       if ($@) {
         # Save errno before polling overwrites it
@@ -514,6 +511,11 @@ class Go::Socket extends Go::Handle {
           $self->to_uv_exception($@, eval_error_id);
         }
       }
+      
+      if ($peer_ref) {
+        $peer_ref->[0] = $accepted_sockaddr;
+      }
+      
       return $accepted_fd;
     }
   }
