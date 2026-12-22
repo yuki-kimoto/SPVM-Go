@@ -140,4 +140,10 @@ class TestUtil::Server::Echo::ConnectOnly {
     weaken $cb->{self};
     
   }
+  
+  method start : void () {
+    $self->start_accept;
+  }
+  
+
 }
