@@ -1,0 +1,116 @@
+# Copyright (c) 2026 Yuki Kimoto
+# MIT License
+
+class TestUtil::Server::Echo::Prefork {
+  use Fn;
+  use Go;
+  use Sys;
+  use TestUtil::Server::Echo::MaxClients;
+
+  # Fields
+  has server : rw TestUtil::Server::Echo::MaxClients;
+
+  has workers : rw int;
+
+  has worker_pids : rw int[];
+
+  has worker_index : rw int;
+
+  # Class Methods
+  static method new : TestUtil::Server::Echo::Prefork ($options : object[] = undef) {
+
+    my $self = new TestUtil::Server::Echo::Prefork;
+
+    $self->init($options);
+
+    return $self;
+  }
+
+  # Instance Methods
+  protected method init : void ($options : object[] = undef) {
+
+    my $workers = 4;
+    my $has_max_clients = 0;
+
+    if ($options) {
+      my $options_h = Fn->to_hash($options);
+      if ($options_h->{"workers"}) {
+        $workers = (int)$options_h->{"workers"};
+      }
+      if ($options_h->{"max_clients"}) {
+        $has_max_clients = 1;
+      }
+    }
+
+    my $server_options = $options;
+    unless ($has_max_clients) {
+      if ($workers > 0) {
+        if ($options) {
+          my $len = @$options;
+          my $merged = new object[$len + 2];
+          for (my $i = 0; $i < $len; $i++) {
+            $merged->[$i] = $options->[$i];
+          }
+          $merged->[$len] = "max_clients";
+          $merged->[$len + 1] = $workers;
+          $server_options = $merged;
+        }
+        else {
+          $server_options = [(object)"max_clients", (object)$workers];
+        }
+      }
+    }
+
+    $self->{workers} = $workers;
+    $self->{worker_pids} = new int[0];
+    $self->{worker_index} = -1;
+    $self->{server} = TestUtil::Server::Echo::MaxClients->new($server_options);
+  }
+
+  public method is_worker : int () {
+    return $self->{worker_index} >= 0;
+  }
+
+  # Fork worker processes; returns child pid in parent, 0 in child worker
+  public method fork : int () {
+
+    my $workers = $self->{workers};
+    if ($workers <= 0) {
+      return -1;
+    }
+
+    my $pids = new int[$workers];
+
+    for (my $i = 0; $i < $workers; $i++) {
+      my $pid = Sys->fork;
+      if ($pid == 0) {
+        $self->{worker_index} = $i;
+        $self->{worker_pids} = new int[0];
+        return 0;
+      }
+      elsif ($pid > 0) {
+        $pids->[$i] = $pid;
+      }
+      else {
+        die "fork failed";
+      }
+    }
+
+    $self->{worker_pids} = $pids;
+    return $pids->[0];
+  }
+
+  # Call inside child worker process
+  public method run_worker : void () {
+
+    my $server = $self->{server};
+    my $idx = $self->{worker_index};
+
+    Go->start([$server : , $idx : int] method : int () {
+      $server->start;
+      return 0;
+    });
+
+    Sys->exit(0);
+  }
+}

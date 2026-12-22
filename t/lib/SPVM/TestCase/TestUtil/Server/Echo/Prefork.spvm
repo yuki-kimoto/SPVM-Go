@@ -1,0 +1,134 @@
+# Copyright (c) 2026 Yuki Kimoto
+# MIT License
+
+class TestCase::TestUtil::Server::Echo::Prefork {
+  use TestUtil::Server::Echo::Prefork;
+  use TestUtil::Client::Echo;
+  use Go;
+  use Sys;
+  use Fn;
+  use Int;
+
+  static method default_workers_and_server_composition : int () {
+
+    my $prefork = TestUtil::Server::Echo::Prefork->new;
+
+    unless ($prefork->workers == 4) {
+      diag "[test default_workers] FAIL expected 4";
+      return 0;
+    }
+
+    my $server = $prefork->server;
+    unless ($server) {
+      diag "[test default_workers] FAIL server is undef";
+      return 0;
+    }
+
+    unless ($server->max_clients == 4) {
+      diag "[test default_workers] FAIL expected max_clients 4";
+      return 0;
+    }
+
+    return 1;
+  }
+
+  static method echo_roundtrip_across_workers : int () {
+
+    my $port = 18080;
+    my $options = [
+      (object)"workers", (object)4,
+      (object)"host", (object)"127.0.0.1",
+      (object)"port", (object)$port,
+      (object)"reuse_port", (object)1,
+    ];
+    my $prefork = TestUtil::Server::Echo::Prefork->new($options);
+
+    # Fork workers before starting Go runtime in parent
+    my $fork_res = $prefork->fork;
+
+    if ($fork_res == 0) {
+      # Child worker starts Go runtime and accepts connections
+      $prefork->run_worker;
+      Sys->exit(0);
+    }
+    elsif ($fork_res < 0) {
+      diag "[test roundtrip] FAIL fork failed";
+      return 0;
+    }
+
+    # Wait briefly for workers to start listening
+    Sys->sleep(1);
+
+    my $messages = [
+      "hello-worker-1",
+      "ping-echo-2",
+      "payload-3-abc",
+      "final-check-4",
+    ];
+
+    my $ok_ref = [1];
+    my $err_ref = [(string)undef];
+
+    my $success = Go->start([$port : , $messages : , $ok_ref : , $err_ref : ] method : int () {
+
+      for (my $i = 0; $i < @$messages; $i++) {
+        my $send_buf = $messages->[$i];
+        my $send_len = length $send_buf;
+
+        my $client = TestUtil::Client::Echo->new([(object)"port", (object)Int->new($port)]);
+        Fn->defer([$client : ] method : void () {
+          $client->close;
+        });
+
+        my $written = $client->write($send_buf, $send_len, 0);
+        unless ($written == $send_len) {
+          $err_ref->[0] = "write length mismatch: got $written expected $send_len";
+          $ok_ref->[0] = 0;
+          last;
+        }
+
+        my $recv_buf = new_string_len $send_len;
+        my $read_len = $client->read($recv_buf, $send_len, 0);
+        unless ($read_len == $send_len) {
+          $err_ref->[0] = "read length mismatch: got $read_len expected $send_len";
+          $ok_ref->[0] = 0;
+          last;
+        }
+
+        my $echoed = Fn->substr($recv_buf, 0, $read_len);
+        unless ($echoed eq $send_buf) {
+          $err_ref->[0] = "echo mismatch: got '$echoed' expected '$send_buf'";
+          $ok_ref->[0] = 0;
+          last;
+        }
+      }
+
+      return $ok_ref->[0];
+    });
+
+    # Stop and reap all prefork workers
+    my $pids = $prefork->worker_pids;
+    if ($pids) {
+      for (my $i = 0; $i < @$pids; $i++) {
+        my $pid = $pids->[$i];
+        unless ($pid > 0) {
+          next;
+        }
+        # Pass signal first, then PID in Sys->kill
+        Sys->kill(15, $pid);
+        my $status = 0;
+        Sys->waitpid($pid, 0, \$status);
+      }
+    }
+
+    if ($err_ref->[0]) {
+      diag "[test roundtrip] err=" . $err_ref->[0];
+    }
+    unless ($success && $ok_ref->[0]) {
+      diag "[test roundtrip] FAIL";
+      return 0;
+    }
+
+    return 1;
+  }
+}
