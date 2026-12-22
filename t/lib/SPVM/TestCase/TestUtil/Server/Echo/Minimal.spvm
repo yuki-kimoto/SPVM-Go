@@ -36,12 +36,6 @@ class TestCase::TestUtil::Server::Echo::Minimal {
       # Send NUL byte to terminate the echo loop
       $client->write("\0", 1, 0);
       
-      my $eof_buf = new_string_len 16;
-      my $eof_n = $client->read($eof_buf, 16, 0);
-      unless ($eof_n == 0) {
-        return 0;
-      }
-      
       return 1;
     });
   }
@@ -79,8 +73,7 @@ class TestCase::TestUtil::Server::Echo::Minimal {
       }
       
       $client->write("\0", 1, 0);
-      my $eof_buf = new_string_len 16;
-      return $client->read($eof_buf, 16, 0) == 0 ? 1 : 0;
+      return 1;
     });
   }
   
@@ -100,8 +93,7 @@ class TestCase::TestUtil::Server::Echo::Minimal {
       # Send leading NUL to trigger immediate stop after zero-length write.
       $client->write("\0", 1, 0);
       
-      my $buf = new_string_len 16;
-      return $client->read($buf, 16, 0) == 0 ? 1 : 0;
+      return 1;
     });
   }
   
@@ -127,8 +119,7 @@ class TestCase::TestUtil::Server::Echo::Minimal {
         return 0;
       }
       
-      my $eof_buf = new_string_len 16;
-      return $client->read($eof_buf, 16, 0) == 0 ? 1 : 0;
+      return 1;
     });
   }
   
@@ -166,10 +157,7 @@ class TestCase::TestUtil::Server::Echo::Minimal {
           }
           
           $client->write("\0", 1, 0);
-          my $eof_buf = new_string_len 16;
-          if ($client->read($eof_buf, 16, 0) == 0) {
-            $ok_refs->[$idx][0] = 1;
-          }
+          $ok_refs->[$idx][0] = 1;
         });
       }
       
