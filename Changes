@@ -1,5 +1,11 @@
 Revision history for SPVM::Go
 
+0.085 2026-12-23
+  [Changes]
+    - Require the first argument of Go::Socket#accept.
+  [New Features]
+    - Add optional $peer_ref argument to Go::Socket#accept.
+
 0.084 2026-12-22
   [Incompatible Changes]
     - Rename Go::Cmd to Go::Command, Go::File::Socket to Go::Socket, Go::File::Pipe to Go::Pipe::End, and Go::File to Go::Handle / Go::File::Raw to Go::File.
