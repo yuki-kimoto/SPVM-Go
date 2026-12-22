@@ -300,21 +300,28 @@ class Go::Socket extends Go::Handle {
       }
       
       $self->poll_stop($events);
+      
+      my $writable_or_readable = 0;
+      
       if ($events & UV_C->UV_WRITABLE) {
         my $poll_write_stop_ch = $self->{poll_write_stop_ch};
         if ($poll_write_stop_ch) {
           $poll_write_stop_ch->write($status);
           $poll_write_stop_ch->close;
         }
+        $writable_or_readable = 1;
       }
-      elsif ($events & UV_C->UV_READABLE) {
+      
+      if ($events & UV_C->UV_READABLE) {
         my $poll_read_stop_ch = $self->{poll_read_stop_ch};
         if ($poll_read_stop_ch) {
           $poll_read_stop_ch->write($status);
           $poll_read_stop_ch->close;
         }
+        $writable_or_readable = 1;
       }
-      else {
+      
+      unless ($writable_or_readable) {
         # On error, callers raise an exception after poll returns.
         # On normal status without READABLE/WRITABLE, wake waiters to retry.
         my $poll_write_stop_ch = $self->{poll_write_stop_ch};
