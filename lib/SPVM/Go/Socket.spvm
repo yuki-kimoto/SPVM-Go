@@ -38,6 +38,10 @@ class Go::Socket extends Go::Handle {
   
   has fd : ro int;
   
+  has poll_events : int;
+  
+  has poll_cb : UV::Callback::Poll;
+  
   has opened : virtual ro byte
     get {
       my $opened = $self->{fd} >= 0;
@@ -287,6 +291,8 @@ class Go::Socket extends Go::Handle {
       $self->{poll_write_stop_ch} = $stop_ch;
     }
     
+    $self->{poll_events} = $events;
+    
     my $poll_cb = [$self : , ] method : void ($uv_poll : UV::Handle::Poll, $status : int, $cb_events : int) {
       
       unless ($self) {
@@ -294,19 +300,7 @@ class Go::Socket extends Go::Handle {
       }
       
       $uv_poll->stop;
-      if ($status < 0) {
-        my $poll_write_stop_ch = $self->{poll_write_stop_ch};
-        if ($poll_write_stop_ch) {
-          $poll_write_stop_ch->write($status);
-          $poll_write_stop_ch->close;
-        }
-        my $poll_read_stop_ch = $self->{poll_read_stop_ch};
-        if ($poll_read_stop_ch) {
-          $poll_read_stop_ch->write($status);
-          $poll_read_stop_ch->close;
-        }
-      }
-      elsif ($cb_events & UV_C->UV_WRITABLE) {
+      if ($cb_events & UV_C->UV_WRITABLE) {
         my $poll_write_stop_ch = $self->{poll_write_stop_ch};
         if ($poll_write_stop_ch) {
           $poll_write_stop_ch->write($status);
@@ -321,6 +315,8 @@ class Go::Socket extends Go::Handle {
         }
       }
       else {
+        # On error, callers raise an exception after poll returns.
+        # On normal status without READABLE/WRITABLE, wake waiters to retry.
         my $poll_write_stop_ch = $self->{poll_write_stop_ch};
         if ($poll_write_stop_ch) {
           $poll_write_stop_ch->write($status);
@@ -336,6 +332,8 @@ class Go::Socket extends Go::Handle {
     weaken $poll_cb->{self};
     
     $uv_poll->start($poll_cb, $events);
+    $self->{poll_cb} = $poll_cb;
+    $self->{poll_events} = $events;
     
     my $result = Go->new_select({read => $context->done ? [$stop_ch, $context->done] : [$stop_ch]})->select;
     $uv_poll->stop;
