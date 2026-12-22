@@ -794,4 +794,347 @@ class TestCase::Go::Socket {
     return 1;
   }
   
+  static method connect_accept_concurrent : int () {
+    
+    my $listen_fd = -1;
+    Sys->socket(\$listen_fd, SOCKET_C->AF_INET, SOCKET_C->SOCK_STREAM, 0);
+    Fn->defer([$listen_fd : int] method : void () {
+      Sys::IO->close($listen_fd);
+    });
+    Sys::Socket::Util->set_blocking($listen_fd, 0);
+    
+    my $opt_val = Int->new(1);
+    Sys->setsockopt($listen_fd, SOCKET_C->SOL_SOCKET, SOCKET_C->SO_REUSEADDR, $opt_val);
+    
+    my $bind_addr = Sys::Socket::Util->sockaddr_in(0, Sys::Socket::Util->inet_aton("127.0.0.1"));
+    Sys->bind($listen_fd, $bind_addr);
+    Sys->listen($listen_fd, 16);
+    
+    my $bound_addr = (Sys::Socket::Sockaddr::In)Sys->getsockname($listen_fd);
+    my $port = (int)Sys::Socket->ntohs((short)$bound_addr->sin_port) & 0xFFFF;
+    my $server_sock = Go->new_socket($listen_fd);
+    
+    my $client_count = 4;
+    my $ok_count_ref = [0];
+    my $err_ref = [(string)undef];
+    
+    my $success = Go->start([$server_sock : , $port : , $client_count : , $ok_count_ref : , $err_ref : ] method : int () {
+      Fn->defer([$server_sock : ] method : void () {
+        $server_sock->close;
+      });
+      
+      my $wg = Go->new_wait_group($client_count + 1);
+      
+      # Accept N concurrent connections
+      Go->go([$server_sock : , $client_count : , $wg : , $err_ref : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
+        eval {
+          for (my $i = 0; $i < $client_count; $i++) {
+            my $conn_fd = $server_sock->accept(Go->bg);
+            Fn->defer([$conn_fd : int] method : void () {
+              Sys::IO->close($conn_fd);
+            });
+            Sys::Socket::Util->set_blocking($conn_fd, 0);
+            my $conn_sock = Go->new_socket($conn_fd);
+            Fn->defer([$conn_sock : ] method : void () {
+              $conn_sock->close;
+            });
+            
+            my $buf = new_string_len 4;
+            my $n = $conn_sock->read(Go->bg, $buf, 4);
+            if ($n == 4) {
+              $conn_sock->write(Go->bg, "PONG", 4);
+            }
+          }
+        };
+        if ($@) {
+          $err_ref->[0] = "accept: " . $@;
+        }
+      });
+      
+      # Spawn concurrent clients
+      for (my $i = 0; $i < $client_count; $i++) {
+        Go->go([$port : , $wg : , $ok_count_ref : , $err_ref : ] method : void () {
+          Fn->defer([$wg : ] method : void () {
+            $wg->done;
+          });
+          
+          eval {
+            my $fd = -1;
+            Sys->socket(\$fd, SOCKET_C->AF_INET, SOCKET_C->SOCK_STREAM, 0);
+            Fn->defer([$fd : int] method : void () {
+              Sys::IO->close($fd);
+            });
+            Sys::Socket::Util->set_blocking($fd, 0);
+            my $sock = Go->new_socket($fd);
+            Fn->defer([$sock : ] method : void () {
+              $sock->close;
+            });
+            
+            my $addr = Sys::Socket::Util->sockaddr_in($port, Sys::Socket::Util->inet_aton("127.0.0.1"));
+            $sock->connect(Go->bg, $addr);
+            $sock->write(Go->bg, "PING", 4);
+            
+            my $buf = new_string_len 4;
+            my $n = $sock->read(Go->bg, $buf, 4);
+            if ($n == 4 && Fn->substr($buf, 0, 4) eq "PONG") {
+              $ok_count_ref->[0]++;
+            }
+          };
+          if ($@) {
+            $err_ref->[0] = "client: " . $@;
+          }
+        });
+      }
+      
+      $wg->wait;
+      return 1;
+    });
+    
+    if ($err_ref->[0]) {
+      diag "connect_accept_concurrent error: " . $err_ref->[0];
+    }
+    unless ($success && $ok_count_ref->[0] == $client_count) {
+      return 0;
+    }
+    
+    return 1;
+  }
+  
+  static method accept_cancel : int () {
+    
+    my $listen_fd = -1;
+    Sys->socket(\$listen_fd, SOCKET_C->AF_INET, SOCKET_C->SOCK_STREAM, 0);
+    Fn->defer([$listen_fd : int] method : void () {
+      Sys::IO->close($listen_fd);
+    });
+    Sys::Socket::Util->set_blocking($listen_fd, 0);
+    
+    my $bind_addr = Sys::Socket::Util->sockaddr_in(0, Sys::Socket::Util->inet_aton("127.0.0.1"));
+    Sys->bind($listen_fd, $bind_addr);
+    Sys->listen($listen_fd, 4);
+    
+    my $server_sock = Go->new_socket($listen_fd);
+    my $canceled_ref = [0];
+    
+    my $success = Go->start([$server_sock : , $canceled_ref : ] method : int () {
+      Fn->defer([$server_sock : ] method : void () {
+        $server_sock->close;
+      });
+      
+      my $ctx_pair = Go->bg->with_cancel;
+      my $ctx = $ctx_pair->context;
+      my $cancel_cb = $ctx_pair->cancel_cb;
+      
+      my $wg = Go->new_wait_group(1);
+      Go->go([$server_sock : , $ctx : , $canceled_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
+        eval {
+          my $conn_fd = $server_sock->accept($ctx);
+          if ($conn_fd >= 0) {
+            Sys::IO->close($conn_fd);
+          }
+        };
+        if ($@) {
+          $canceled_ref->[0] = 1;
+        }
+      });
+      
+      # Cancel while accept is waiting
+      Go->sleep_sec(0.05);
+      $cancel_cb->();
+      
+      $wg->wait;
+      return 1;
+    });
+    
+    unless ($success && $canceled_ref->[0]) {
+      diag "accept_cancel did not cancel as expected";
+      return 0;
+    }
+    
+    return 1;
+  }
+  
+  static method accept_timeout : int () {
+    
+    my $listen_fd = -1;
+    Sys->socket(\$listen_fd, SOCKET_C->AF_INET, SOCKET_C->SOCK_STREAM, 0);
+    Fn->defer([$listen_fd : int] method : void () {
+      Sys::IO->close($listen_fd);
+    });
+    Sys::Socket::Util->set_blocking($listen_fd, 0);
+    
+    my $bind_addr = Sys::Socket::Util->sockaddr_in(0, Sys::Socket::Util->inet_aton("127.0.0.1"));
+    Sys->bind($listen_fd, $bind_addr);
+    Sys->listen($listen_fd, 4);
+    
+    my $server_sock = Go->new_socket($listen_fd);
+    my $timed_out_ref = [0];
+    
+    my $success = Go->start([$server_sock : , $timed_out_ref : ] method : int () {
+      Fn->defer([$server_sock : ] method : void () {
+        $server_sock->close;
+      });
+      
+      my $ctx = Go->bg->with_timeout_sec(0.05)->context;
+      eval {
+        my $conn_fd = $server_sock->accept($ctx);
+        if ($conn_fd >= 0) {
+          Sys::IO->close($conn_fd);
+        }
+      };
+      if ($@) {
+        $timed_out_ref->[0] = 1;
+      }
+      return 1;
+    });
+    
+    unless ($success && $timed_out_ref->[0]) {
+      diag "accept_timeout did not time out as expected";
+      return 0;
+    }
+    
+    return 1;
+  }
+  
+  static method connect_cancel : int () {
+    
+    # TEST-NET address for pending connect
+    my $addr = Sys::Socket::Util->sockaddr_in(81, Sys::Socket::Util->inet_aton("192.0.2.1"));
+    my $canceled_ref = [0];
+    
+    my $success = Go->start([$addr : , $canceled_ref : ] method : int () {
+      my $fd = -1;
+      Sys->socket(\$fd, SOCKET_C->AF_INET, SOCKET_C->SOCK_STREAM, 0);
+      Fn->defer([$fd : int] method : void () {
+        Sys::IO->close($fd);
+      });
+      Sys::Socket::Util->set_blocking($fd, 0);
+      my $sock = Go->new_socket($fd);
+      Fn->defer([$sock : ] method : void () {
+        $sock->close;
+      });
+      
+      my $ctx_pair = Go->bg->with_cancel;
+      my $ctx = $ctx_pair->context;
+      my $cancel_cb = $ctx_pair->cancel_cb;
+      
+      my $wg = Go->new_wait_group(1);
+      Go->go([$sock : , $addr : , $ctx : , $canceled_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
+        eval {
+          $sock->connect($ctx, $addr);
+        };
+        if ($@) {
+          $canceled_ref->[0] = 1;
+        }
+      });
+      
+      # Cancel while connect is waiting
+      Go->sleep_sec(0.05);
+      $cancel_cb->();
+      
+      $wg->wait;
+      return 1;
+    });
+    
+    unless ($success && $canceled_ref->[0]) {
+      diag "connect_cancel did not cancel as expected";
+      return 0;
+    }
+    
+    return 1;
+  }
+  
+  static method connect_timeout : int () {
+    
+    # TEST-NET address for connect timeout
+    my $addr = Sys::Socket::Util->sockaddr_in(81, Sys::Socket::Util->inet_aton("192.0.2.1"));
+    my $timed_out_ref = [0];
+    
+    my $success = Go->start([$addr : , $timed_out_ref : ] method : int () {
+      my $fd = -1;
+      Sys->socket(\$fd, SOCKET_C->AF_INET, SOCKET_C->SOCK_STREAM, 0);
+      Fn->defer([$fd : int] method : void () {
+        Sys::IO->close($fd);
+      });
+      Sys::Socket::Util->set_blocking($fd, 0);
+      my $sock = Go->new_socket($fd);
+      Fn->defer([$sock : ] method : void () {
+        $sock->close;
+      });
+      
+      my $ctx = Go->bg->with_timeout_sec(0.05)->context;
+      eval {
+        $sock->connect($ctx, $addr);
+      };
+      if ($@) {
+        $timed_out_ref->[0] = 1;
+      }
+      return 1;
+    });
+    
+    unless ($success && $timed_out_ref->[0]) {
+      diag "connect_timeout did not time out as expected";
+      return 0;
+    }
+    
+    return 1;
+  }
+  
+  static method connect_refused : int () {
+    
+    # Reserve an unused ephemeral port
+    my $tmp_fd = -1;
+    Sys->socket(\$tmp_fd, SOCKET_C->AF_INET, SOCKET_C->SOCK_STREAM, 0);
+    Sys::Socket::Util->set_blocking($tmp_fd, 0);
+    my $bind_addr = Sys::Socket::Util->sockaddr_in(0, Sys::Socket::Util->inet_aton("127.0.0.1"));
+    Sys->bind($tmp_fd, $bind_addr);
+    my $bound_addr = (Sys::Socket::Sockaddr::In)Sys->getsockname($tmp_fd);
+    my $unused_port = (int)Sys::Socket->ntohs((short)$bound_addr->sin_port) & 0xFFFF;
+    Sys::IO->close($tmp_fd);
+    
+    my $addr = Sys::Socket::Util->sockaddr_in($unused_port, Sys::Socket::Util->inet_aton("127.0.0.1"));
+    my $failed_ref = [0];
+    
+    my $success = Go->start([$addr : , $failed_ref : ] method : int () {
+      my $fd = -1;
+      Sys->socket(\$fd, SOCKET_C->AF_INET, SOCKET_C->SOCK_STREAM, 0);
+      Fn->defer([$fd : int] method : void () {
+        Sys::IO->close($fd);
+      });
+      Sys::Socket::Util->set_blocking($fd, 0);
+      my $sock = Go->new_socket($fd);
+      Fn->defer([$sock : ] method : void () {
+        $sock->close;
+      });
+      
+      my $ctx = Go->bg->with_timeout_sec(2.0)->context;
+      eval {
+        $sock->connect($ctx, $addr);
+      };
+      if ($@) {
+        $failed_ref->[0] = 1;
+      }
+      return 1;
+    });
+    
+    unless ($success && $failed_ref->[0]) {
+      diag "connect_refused did not fail as expected";
+      return 0;
+    }
+    
+    return 1;
+  }
+  
 }
