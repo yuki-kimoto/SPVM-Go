@@ -101,7 +101,7 @@ class TestUtil::Server::Echo::Minimal extends TestUtil::Server::Echo::ConnectOnl
 
         my $accepted_fd = -1;
         eval {
-          $accepted_fd = $self->{server_go_socket}->accept;
+          $accepted_fd = $self->{server_go_socket}->accept(Go->bg);
         };
         if ($@) {
           next;

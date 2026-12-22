@@ -486,7 +486,7 @@ class Go::Socket extends Go::Handle {
     }
   }
   
-  method accept : int ($context : Go::Context = undef) {
+  method accept : int ($context : Go::Context) {
     
     unless ($self->opened) {
       die "The file is already closed.";
