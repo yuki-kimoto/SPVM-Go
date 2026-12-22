@@ -377,6 +377,7 @@ class Go::Socket extends Go::Handle {
     
     if ($remaining_events) {
       $uv_poll->start($poll_cb, $remaining_events);
+      $self->{poll_events} = $remaining_events;
     }
     else {
       $uv_poll->stop;
