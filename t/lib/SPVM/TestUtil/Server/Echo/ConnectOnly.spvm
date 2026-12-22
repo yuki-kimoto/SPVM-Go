@@ -3,8 +3,6 @@
 
 class TestUtil::Server::Echo::ConnectOnly {
   use Go;
-  use Go::Context;
-  use Go::WaitGroup;
   use Go::Socket;
   use Fn;
   use Hash;
@@ -16,7 +14,11 @@ class TestUtil::Server::Echo::ConnectOnly {
   use Sys::Socket::Util;
   use Sys::Socket::Sockaddr::In;
 
-  has port : ro int;
+  has host : ro string;
+
+  has port : rw int;
+
+  has reuse_port : rw int;
 
   has server_go_socket : Go::Socket;
 
@@ -32,11 +34,11 @@ class TestUtil::Server::Echo::ConnectOnly {
     }
   ;
 
-  static method new : TestUtil::Server::Echo::ConnectOnly () {
+  static method new : TestUtil::Server::Echo::ConnectOnly ($options : object[] = undef) {
 
     my $self = new TestUtil::Server::Echo::ConnectOnly;
 
-    $self->init;
+    $self->init($options);
 
     return $self;
   }
@@ -44,6 +46,34 @@ class TestUtil::Server::Echo::ConnectOnly {
   protected method init : void ($options : object[] = undef) {
 
     $self->{accepted_go_sockets_h} = Hash->new;
+
+    my $options_h = Fn->to_hash($options);
+
+    my $host = "127.0.0.1";
+    if ($options_h->{"host"}) {
+      $host = (string)$options_h->{"host"};
+    }
+
+    my $port = 0;
+    if ($options_h->{"port"}) {
+      $port = (int)$options_h->{"port"};
+    }
+
+    my $reuse_port = 0;
+    if ($options_h->{"reuse_port"}) {
+      $reuse_port = (int)$options_h->{"reuse_port"};
+    }
+
+    $self->{host} = $host;
+    $self->{port} = $port;
+    $self->{reuse_port} = $reuse_port;
+  }
+
+  protected method bind_and_listen : void () {
+
+    if ($self->{server_go_socket}) {
+      return;
+    }
 
     my $server_fd = -1;
     Sys->socket(\$server_fd, SOCKET_C->AF_INET, SOCKET_C->SOCK_STREAM, 0);
@@ -56,23 +86,26 @@ class TestUtil::Server::Echo::ConnectOnly {
     my $opt_val = Int->new(1);
     Sys->setsockopt($server_fd, SOCKET_C->SOL_SOCKET, SOCKET_C->SO_REUSEADDR, $opt_val);
 
-    my $in_addr = Sys::Socket::Util->inet_aton("127.0.0.1");
-    my $addr = Sys::Socket::Util->sockaddr_in(0, $in_addr);
+    if ($self->{reuse_port}) {
+      # Enable SO_REUSEPORT so each worker can bind and listen independently
+      Sys->setsockopt($server_fd, SOCKET_C->SOL_SOCKET, SOCKET_C->SO_REUSEPORT, $opt_val);
+    }
+
+    my $in_addr = Sys::Socket::Util->inet_aton($self->{host});
+    my $addr = Sys::Socket::Util->sockaddr_in($self->{port}, $in_addr);
     Sys->bind($server_fd, $addr);
 
     my $bound_addr = (Sys::Socket::Sockaddr::In)Sys->getsockname($server_fd);
     my $port_network_byte_order = $bound_addr->sin_port;
     my $port_short_unsigned = Sys::Socket->ntohs((short)$port_network_byte_order);
-    my $port = (int)$port_short_unsigned & 0xFFFF;
+    my $bound_port = (int)$port_short_unsigned & 0xFFFF;
 
     Sys->listen($server_fd, 128);
 
     my $server_go_socket = Go->new_socket($server_fd);
 
-    $self->{port} = $port;
+    $self->{port} = $bound_port;
     $self->{server_go_socket} = $server_go_socket;
-
-    # Do not start accept loop in init; call start explicitly after fork/Go setup
   }
 
   method close : void () {
@@ -141,6 +174,7 @@ class TestUtil::Server::Echo::ConnectOnly {
   }
 
   method start : void () {
+    $self->bind_and_listen;
     $self->start_accept;
   }
 }

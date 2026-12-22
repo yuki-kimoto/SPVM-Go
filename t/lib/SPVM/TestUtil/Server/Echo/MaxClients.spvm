@@ -52,6 +52,7 @@ class TestUtil::Server::Echo::MaxClients extends TestUtil::Server::Echo::Minimal
   }
 
   method start : void () {
+    $self->bind_and_listen;
     $self->init_semaphore;
     $self->start_accept;
   }
