@@ -293,21 +293,21 @@ class Go::Socket extends Go::Handle {
     
     $self->{poll_events} = $events;
     
-    my $poll_cb = [$self : , ] method : void ($uv_poll : UV::Handle::Poll, $status : int, $cb_events : int) {
+    my $poll_cb = [$self : , ] method : void ($uv_poll : UV::Handle::Poll, $status : int, $events : int) {
       
       unless ($self) {
         return;
       }
       
-      $uv_poll->stop;
-      if ($cb_events & UV_C->UV_WRITABLE) {
+      $self->poll_stop($events);
+      if ($events & UV_C->UV_WRITABLE) {
         my $poll_write_stop_ch = $self->{poll_write_stop_ch};
         if ($poll_write_stop_ch) {
           $poll_write_stop_ch->write($status);
           $poll_write_stop_ch->close;
         }
       }
-      elsif ($cb_events & UV_C->UV_READABLE) {
+      elsif ($events & UV_C->UV_READABLE) {
         my $poll_read_stop_ch = $self->{poll_read_stop_ch};
         if ($poll_read_stop_ch) {
           $poll_read_stop_ch->write($status);
@@ -336,7 +336,7 @@ class Go::Socket extends Go::Handle {
     $self->{poll_events} = $events;
     
     my $result = Go->new_select({read => $context->done ? [$stop_ch, $context->done] : [$stop_ch]})->select;
-    $uv_poll->stop;
+    $self->poll_stop($events);
     
     if ($is_read) {
       $self->{poll_read_stop_ch} = undef;
