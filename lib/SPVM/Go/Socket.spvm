@@ -345,6 +345,7 @@ class Go::Socket extends Go::Handle {
     $self->{poll_events} = $active_events;
     
     my $result = Go->new_select({read => $context->done ? [$stop_ch, $context->done] : [$stop_ch]})->select;
+    
     $self->poll_stop($events);
     
     # Detach waiter channel after select returns.
@@ -412,6 +413,18 @@ class Go::Socket extends Go::Handle {
     
     unless ($self->opened) {
       return;
+    }
+    
+    my $poll_read_stop_ch = $self->{poll_read_stop_ch};
+    $self->{poll_read_stop_ch} = undef;
+    if ($poll_read_stop_ch) {
+      $poll_read_stop_ch->close;
+    }
+    
+    my $poll_write_stop_ch = $self->{poll_write_stop_ch};
+    $self->{poll_write_stop_ch} = undef;
+    if ($poll_write_stop_ch) {
+      $poll_write_stop_ch->close;
     }
     
     $self->{fd} = -1;
@@ -487,7 +500,9 @@ class Go::Socket extends Go::Handle {
     
     while (1) {
       my $accepted_fd = -1;
+      
       eval { Sys->accept(\$accepted_fd, $fd); };
+      
       if ($@) {
         # Save errno before polling overwrites it
         my $errno = Sys::Socket::Errno->errno;
