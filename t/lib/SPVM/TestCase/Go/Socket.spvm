@@ -1261,4 +1261,91 @@ class TestCase::Go::Socket {
     return 1;
   }
   
+  static method close_check_accept_wakeup : int () {
+    
+    my $listen_fd = -1;
+    Sys->socket(\$listen_fd, SOCKET_C->AF_INET, SOCKET_C->SOCK_STREAM, 0);
+    Fn->defer([$listen_fd : int] method : void () {
+      Sys::IO->close($listen_fd);
+    });
+    Sys::Socket::Util->set_blocking($listen_fd, 0);
+    
+    my $bind_addr = Sys::Socket::Util->sockaddr_in(0, Sys::Socket::Util->inet_aton("127.0.0.1"));
+    Sys->bind($listen_fd, $bind_addr);
+    Sys->listen($listen_fd, 4);
+    
+    my $server_sock = Go->new_socket($listen_fd);
+    
+    my $accept_returned_ref = [0];
+    my $accept_err_ref = [(string)undef];
+    my $close_done_ref = [0];
+    
+    my $success = Go->start([$server_sock : , $accept_returned_ref : , $accept_err_ref : , $close_done_ref : ] method : int () {
+      Fn->defer([$server_sock : ] method : void () {
+        if ($server_sock->opened) {
+          $server_sock->close;
+        }
+      });
+      
+      my $wg = Go->new_wait_group(2);
+      
+      # Wait on accept so poll_read_stop_ch is registered.
+      Go->go([$server_sock : , $accept_returned_ref : , $accept_err_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
+        eval {
+          my $conn_fd = $server_sock->accept(Go->bg);
+          if ($conn_fd >= 0) {
+            Sys::IO->close($conn_fd);
+          }
+        };
+        if ($@) {
+          $accept_err_ref->[0] = $@;
+        }
+        $accept_returned_ref->[0] = 1;
+      });
+      
+      # Close the listening socket while accept is blocked in poll_read.
+      Go->go([$server_sock : , $close_done_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
+        # Wait for accept goroutine to enter poll_read.
+        Go->sleep_sec(0.2);
+        $server_sock->close;
+        $close_done_ref->[0] = 1;
+      });
+      
+      $wg->wait;
+      return 1;
+    });
+    
+    unless ($success) {
+      diag "close_check_accept_wakeup: Go->start failed";
+      return 0;
+    }
+    
+    unless ($close_done_ref->[0]) {
+      diag "close_check_accept_wakeup: server_sock->close did not complete";
+      return 0;
+    }
+    
+    unless ($accept_returned_ref->[0]) {
+      diag "close_check_accept_wakeup: accept did not wake up after close";
+      return 0;
+    }
+    
+    # Double close must be safe and idempotent.
+    eval { $server_sock->close; };
+    if ($@) {
+      diag "close_check_accept_wakeup: second close failed: " . $@;
+      return 0;
+    }
+    
+    return 1;
+  }
+  
 }
