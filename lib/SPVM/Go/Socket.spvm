@@ -299,13 +299,11 @@ class Go::Socket extends Go::Handle {
         return;
       }
       
-      $self->poll_stop($events);
-      
       my $writable_or_readable = 0;
       
       if ($events & UV_C->UV_WRITABLE) {
-        my $poll_write_stop_ch = $self->{poll_write_stop_ch};
-        if ($poll_write_stop_ch) {
+        if ($self->{poll_events} & UV_C->UV_WRITABLE) {
+          my $poll_write_stop_ch = $self->{poll_write_stop_ch};
           $poll_write_stop_ch->write($status);
           $poll_write_stop_ch->close;
         }
@@ -313,8 +311,8 @@ class Go::Socket extends Go::Handle {
       }
       
       if ($events & UV_C->UV_READABLE) {
-        my $poll_read_stop_ch = $self->{poll_read_stop_ch};
-        if ($poll_read_stop_ch) {
+        if ($self->{poll_events} & UV_C->UV_READABLE) {
+          my $poll_read_stop_ch = $self->{poll_read_stop_ch};
           $poll_read_stop_ch->write($status);
           $poll_read_stop_ch->close;
         }
@@ -335,6 +333,8 @@ class Go::Socket extends Go::Handle {
           $poll_read_stop_ch->close;
         }
       }
+      
+      $self->poll_stop($events);
     };
     weaken $poll_cb->{self};
     
