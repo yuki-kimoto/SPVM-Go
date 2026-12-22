@@ -1226,7 +1226,7 @@ class TestCase::Go::Socket {
     return 1;
   }
   
-  static method udp_read_write_to : int () {
+  static method udp_read_send : int () {
     
     my $server_fd = -1;
     Sys->socket(\$server_fd, SOCKET_C->AF_INET, SOCKET_C->SOCK_DGRAM, 0);
@@ -1268,7 +1268,7 @@ class TestCase::Go::Socket {
       
       my $wg = Go->new_wait_group(2);
       
-      # Server receives with read_to and replies with write_to
+      # Server receives with read_to and replies with send
       Go->go([$server_sock : , $payload : , $payload_len : , $server_ok_ref : , $err_ref : , $wg : ] method : void () {
         Fn->defer([$wg : ] method : void () {
           $wg->done;
@@ -1283,7 +1283,7 @@ class TestCase::Go::Socket {
           if ($n == $payload_len && $from_addr && Fn->substr($buf, 0, $payload_len) eq $payload) {
             my $reply = "udp-pong";
             my $reply_len = length $reply;
-            my $sent = $server_sock->write_to($ctx, $reply, $from_addr, $reply_len, 0);
+            my $sent = $server_sock->send($ctx, $reply, 0, $from_addr);
             if ($sent == $reply_len) {
               $server_ok_ref->[0] = 1;
             }
@@ -1294,7 +1294,7 @@ class TestCase::Go::Socket {
         }
       });
       
-      # Client sends with write_to and receives with read_to
+      # Client sends with send and receives with read_to
       Go->go([$client_sock : , $server_port : , $payload : , $payload_len : , $client_ok_ref : , $err_ref : , $wg : ] method : void () {
         Fn->defer([$wg : ] method : void () {
           $wg->done;
@@ -1306,7 +1306,7 @@ class TestCase::Go::Socket {
             $server_port,
             Sys::Socket::Util->inet_aton("127.0.0.1")
           );
-          my $sent = $client_sock->write_to($ctx, $payload, $dest, $payload_len, 0);
+          my $sent = $client_sock->send($ctx, $payload, 0, $dest);
           if ($sent == $payload_len) {
             my $reply_len = length "udp-pong";
             my $buf = new_string_len $reply_len;
@@ -1327,7 +1327,7 @@ class TestCase::Go::Socket {
     });
     
     if ($err_ref->[0]) {
-      diag "udp_read_write_to error: " . $err_ref->[0];
+      diag "udp_read_send error: " . $err_ref->[0];
     }
     unless ($success && $server_ok_ref->[0] && $client_ok_ref->[0]) {
       return 0;
