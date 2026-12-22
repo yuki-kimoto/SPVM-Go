@@ -287,29 +287,56 @@ class Go::Socket extends Go::Handle {
       $self->{poll_write_stop_ch} = $stop_ch;
     }
     
-    my $poll_cb = [$stop_ch : , ] method : void ($uv_poll : UV::Handle::Poll, $status : int, $cb_events : int) {
+    my $poll_cb = [$self : , $stop_ch : , ] method : void ($uv_poll : UV::Handle::Poll, $status : int, $cb_events : int) {
+      
+      unless ($self) {
+        return;
+      }
       
       if ($status < 0) {
         $uv_poll->stop;
-        $stop_ch->write($status);
-        $stop_ch->close;
+        my $poll_write_stop_ch = $self->{poll_write_stop_ch};
+        if ($poll_write_stop_ch) {
+          $poll_write_stop_ch->write($status);
+          $poll_write_stop_ch->close;
+        }
+        my $poll_read_stop_ch = $self->{poll_read_stop_ch};
+        if ($poll_read_stop_ch) {
+          $poll_read_stop_ch->write($status);
+          $poll_read_stop_ch->close;
+        }
       }
       elsif ($cb_events & UV_C->UV_WRITABLE) {
         $uv_poll->stop;
-        $stop_ch->write($status);
-        $stop_ch->close;
+        my $poll_write_stop_ch = $self->{poll_write_stop_ch};
+        if ($poll_write_stop_ch) {
+          $poll_write_stop_ch->write($status);
+          $poll_write_stop_ch->close;
+        }
       }
       elsif ($cb_events & UV_C->UV_READABLE) {
         $uv_poll->stop;
-        $stop_ch->write($status);
-        $stop_ch->close;
+        my $poll_read_stop_ch = $self->{poll_read_stop_ch};
+        if ($poll_read_stop_ch) {
+          $poll_read_stop_ch->write($status);
+          $poll_read_stop_ch->close;
+        }
       }
       else {
         $uv_poll->stop;
-        $stop_ch->write($status);
-        $stop_ch->close;
+        my $poll_write_stop_ch = $self->{poll_write_stop_ch};
+        if ($poll_write_stop_ch) {
+          $poll_write_stop_ch->write($status);
+          $poll_write_stop_ch->close;
+        }
+        my $poll_read_stop_ch = $self->{poll_read_stop_ch};
+        if ($poll_read_stop_ch) {
+          $poll_read_stop_ch->write($status);
+          $poll_read_stop_ch->close;
+        }
       }
     };
+    weaken $poll_cb->{self};
     
     $uv_poll->start($poll_cb, $events);
     
