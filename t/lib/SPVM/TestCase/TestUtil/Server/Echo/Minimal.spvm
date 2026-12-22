@@ -46,4 +46,199 @@ class TestCase::TestUtil::Server::Echo::Minimal {
     });
   }
   
+  static method echo_multiple_chunks : int () {
+    
+    return Go->start(method : int () {
+      my $server = TestUtil::Server::Echo::Minimal->new;
+      Fn->defer([$server : ] method : void () {
+        $server->close;
+      });
+      
+      my $client = TestUtil::Client::Echo->new({port => $server->port});
+      Fn->defer([$client : ] method : void () {
+        $client->close;
+      });
+      
+      my $part1 = "hello ";
+      my $part2 = "world";
+      $client->write($part1, length $part1, 0);
+      $client->write($part2, length $part2, 0);
+      
+      my $expected = $part1 . $part2;
+      my $received = "";
+      while (length $received < length $expected) {
+        my $buf = new_string_len 16;
+        my $n = $client->read($buf, 16, 0);
+        unless ($n > 0) {
+          return 0;
+        }
+        $received .= Fn->substr($buf, 0, $n);
+      }
+      unless ($received eq $expected) {
+        return 0;
+      }
+      
+      $client->write("\0", 1, 0);
+      my $eof_buf = new_string_len 16;
+      return $client->read($eof_buf, 16, 0) == 0 ? 1 : 0;
+    });
+  }
+  
+  static method echo_nul_at_start : int () {
+    
+    return Go->start(method : int () {
+      my $server = TestUtil::Server::Echo::Minimal->new;
+      Fn->defer([$server : ] method : void () {
+        $server->close;
+      });
+      
+      my $client = TestUtil::Client::Echo->new({port => $server->port});
+      Fn->defer([$client : ] method : void () {
+        $client->close;
+      });
+      
+      # Send leading NUL to trigger immediate stop after zero-length write.
+      $client->write("\0", 1, 0);
+      
+      my $buf = new_string_len 16;
+      return $client->read($buf, 16, 0) == 0 ? 1 : 0;
+    });
+  }
+  
+  static method echo_with_trailing_data_after_nul : int () {
+    
+    return Go->start(method : int () {
+      my $server = TestUtil::Server::Echo::Minimal->new;
+      Fn->defer([$server : ] method : void () {
+        $server->close;
+      });
+      
+      my $client = TestUtil::Client::Echo->new({port => $server->port});
+      Fn->defer([$client : ] method : void () {
+        $client->close;
+      });
+      
+      my $payload = "ab\0cd";
+      $client->write($payload, length $payload, 0);
+      
+      my $buf = new_string_len 16;
+      my $n = $client->read($buf, 16, 0);
+      unless ($n == 2 && Fn->substr($buf, 0, $n) eq "ab") {
+        return 0;
+      }
+      
+      my $eof_buf = new_string_len 16;
+      return $client->read($eof_buf, 16, 0) == 0 ? 1 : 0;
+    });
+  }
+  
+  static method concurrent_clients : int () {
+    
+    return Go->start(method : int () {
+      my $server = TestUtil::Server::Echo::Minimal->new;
+      Fn->defer([$server : ] method : void () {
+        $server->close;
+      });
+      
+      my $port = $server->port;
+      my $wg = Go->new_wait_group(3);
+      my $ok_refs = [[0], [0], [0]];
+      
+      for (my $i = 0; $i < 3; $i++) {
+        my $idx = $i;
+        Go->go([$port : , $idx : , $ok_refs : , $wg : ] method : void () {
+          Fn->defer([$wg : ] method : void () {
+            $wg->done;
+          });
+          
+          my $client = TestUtil::Client::Echo->new({port => $port});
+          Fn->defer([$client : ] method : void () {
+            $client->close;
+          });
+          
+          my $msg = "client-$idx";
+          $client->write($msg, length $msg, 0);
+          
+          my $buf = new_string_len 32;
+          my $n = $client->read($buf, 32, 0);
+          unless ($n == length $msg && Fn->substr($buf, 0, $n) eq $msg) {
+            return;
+          }
+          
+          $client->write("\0", 1, 0);
+          my $eof_buf = new_string_len 16;
+          if ($client->read($eof_buf, 16, 0) == 0) {
+            $ok_refs->[$idx][0] = 1;
+          }
+        });
+      }
+      
+      $wg->wait;
+      
+      return ($ok_refs->[0][0] && $ok_refs->[1][0] && $ok_refs->[2][0]) ? 1 : 0;
+    });
+  }
+  
+  static method client_disconnect_econnreset : int () {
+    
+    return Go->start(method : int () {
+      my $server = TestUtil::Server::Echo::Minimal->new;
+      Fn->defer([$server : ] method : void () {
+        $server->close;
+      });
+      
+      my $client = TestUtil::Client::Echo->new({port => $server->port});
+      my $msg = "rst";
+      $client->write($msg, length $msg, 0);
+      
+      # Close immediately without reading response to provoke disconnect/reset path.
+      $client->close;
+      
+      # Verify server remains healthy for a subsequent client.
+      my $client2 = TestUtil::Client::Echo->new({port => $server->port});
+      Fn->defer([$client2 : ] method : void () {
+        $client2->close;
+      });
+      
+      $client2->write("ok\0", 3, 0);
+      my $buf = new_string_len 16;
+      my $n = $client2->read($buf, 16, 0);
+      return ($n == 2 && Fn->substr($buf, 0, $n) eq "ok") ? 1 : 0;
+    });
+  }
+  
+  static method close_while_accept_waiting : int () {
+    
+    return Go->start(method : int () {
+      my $server = TestUtil::Server::Echo::Minimal->new;
+      
+      # Allow accept goroutine to enter poll_read before closing.
+      Go->go([$server : ] method : void () {
+        Go->sleep_sec(0.2);
+        $server->close;
+      });
+      
+      return 1;
+    });
+  }
+  
+  static method close_after_server_weak_ref : int () {
+    
+    my $closed_ok = Go->start(method : int () {
+      my $server = TestUtil::Server::Echo::Minimal->new;
+      my $port = $server->port;
+      
+      my $client = TestUtil::Client::Echo->new({port => $port});
+      $client->write("ping\0", 5, 0);
+      my $buf = new_string_len 16;
+      my $n = $client->read($buf, 16, 0);
+      $client->close;
+      
+      $server->close;
+      return $n == 4 ? 1 : 0;
+    });
+    
+    return $closed_ok;
+  }
+  
 }

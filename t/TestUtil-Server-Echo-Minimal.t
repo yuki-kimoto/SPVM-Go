@@ -13,6 +13,13 @@ my $start_memory_blocks_count = $api->get_memory_blocks_count;
 $api->enable_record_object;
 
 ok(SPVM::TestCase::TestUtil::Server::Echo::Minimal->echo_and_stop_on_nul);
+ok(SPVM::TestCase::TestUtil::Server::Echo::Minimal->echo_multiple_chunks);
+ok(SPVM::TestCase::TestUtil::Server::Echo::Minimal->echo_nul_at_start);
+ok(SPVM::TestCase::TestUtil::Server::Echo::Minimal->echo_with_trailing_data_after_nul);
+ok(SPVM::TestCase::TestUtil::Server::Echo::Minimal->concurrent_clients);
+ok(SPVM::TestCase::TestUtil::Server::Echo::Minimal->client_disconnect_econnreset);
+ok(SPVM::TestCase::TestUtil::Server::Echo::Minimal->close_while_accept_waiting);
+ok(SPVM::TestCase::TestUtil::Server::Echo::Minimal->close_after_server_weak_ref);
 
 $api->destroy_runtime_permanent_vars;
 
