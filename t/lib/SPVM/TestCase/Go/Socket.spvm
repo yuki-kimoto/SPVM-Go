@@ -1137,4 +1137,114 @@ class TestCase::Go::Socket {
     return 1;
   }
   
+  static method udp_read_write_to : int () {
+    
+    my $server_fd = -1;
+    Sys->socket(\$server_fd, SOCKET_C->AF_INET, SOCKET_C->SOCK_DGRAM, 0);
+    Fn->defer([$server_fd : int] method : void () {
+      Sys::IO->close($server_fd);
+    });
+    Sys::Socket::Util->set_blocking($server_fd, 0);
+    
+    my $bind_addr = Sys::Socket::Util->sockaddr_in(0, Sys::Socket::Util->inet_aton("127.0.0.1"));
+    Sys->bind($server_fd, $bind_addr);
+    
+    my $bound_addr = (Sys::Socket::Sockaddr::In)Sys->getsockname($server_fd);
+    my $server_port = (int)Sys::Socket->ntohs((short)$bound_addr->sin_port) & 0xFFFF;
+    my $server_sock = Go->new_socket($server_fd);
+    
+    my $client_fd = -1;
+    Sys->socket(\$client_fd, SOCKET_C->AF_INET, SOCKET_C->SOCK_DGRAM, 0);
+    Fn->defer([$client_fd : int] method : void () {
+      Sys::IO->close($client_fd);
+    });
+    Sys::Socket::Util->set_blocking($client_fd, 0);
+    
+    # Bind client socket so server can reply to an explicit address
+    my $client_bind_addr = Sys::Socket::Util->sockaddr_in(0, Sys::Socket::Util->inet_aton("127.0.0.1"));
+    Sys->bind($client_fd, $client_bind_addr);
+    my $client_sock = Go->new_socket($client_fd);
+    
+    my $payload = "udp-ping";
+    my $payload_len = length $payload;
+    my $server_ok_ref = [0];
+    my $client_ok_ref = [0];
+    my $err_ref = [(string)undef];
+    
+    my $success = Go->start([$server_sock : , $client_sock : , $server_port : , $payload : , $payload_len : , $server_ok_ref : , $client_ok_ref : , $err_ref : ] method : int () {
+      Fn->defer([$server_sock : , $client_sock : ] method : void () {
+        $server_sock->close;
+        $client_sock->close;
+      });
+      
+      my $wg = Go->new_wait_group(2);
+      
+      # Server receives with read_to and replies with write_to
+      Go->go([$server_sock : , $payload : , $payload_len : , $server_ok_ref : , $err_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
+        eval {
+          my $ctx = Go->bg->with_timeout_sec(5.0)->context;
+          my $buf = new_string_len $payload_len;
+          my $from_ref = new Sys::Socket::Sockaddr[1];
+          my $n = $server_sock->read_to($ctx, $buf, $from_ref, $payload_len, 0);
+          my $from_addr = $from_ref->[0];
+          if ($n == $payload_len && $from_addr && Fn->substr($buf, 0, $payload_len) eq $payload) {
+            my $reply = "udp-pong";
+            my $reply_len = length $reply;
+            my $sent = $server_sock->write_to($ctx, $reply, $from_addr, $reply_len, 0);
+            if ($sent == $reply_len) {
+              $server_ok_ref->[0] = 1;
+            }
+          }
+        };
+        if ($@) {
+          $err_ref->[0] = "server: " . $@;
+        }
+      });
+      
+      # Client sends with write_to and receives with read_to
+      Go->go([$client_sock : , $server_port : , $payload : , $payload_len : , $client_ok_ref : , $err_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
+        eval {
+          my $ctx = Go->bg->with_timeout_sec(5.0)->context;
+          my $dest = Sys::Socket::Util->sockaddr_in(
+            $server_port,
+            Sys::Socket::Util->inet_aton("127.0.0.1")
+          );
+          my $sent = $client_sock->write_to($ctx, $payload, $dest, $payload_len, 0);
+          if ($sent == $payload_len) {
+            my $reply_len = length "udp-pong";
+            my $buf = new_string_len $reply_len;
+            my $from_ref = new Sys::Socket::Sockaddr[1];
+            my $n = $client_sock->read_to($ctx, $buf, $from_ref, $reply_len, 0);
+            if ($n == $reply_len && Fn->substr($buf, 0, $reply_len) eq "udp-pong") {
+              $client_ok_ref->[0] = 1;
+            }
+          }
+        };
+        if ($@) {
+          $err_ref->[0] = "client: " . $@;
+        }
+      });
+      
+      $wg->wait;
+      return 1;
+    });
+    
+    if ($err_ref->[0]) {
+      diag "udp_read_write_to error: " . $err_ref->[0];
+    }
+    unless ($success && $server_ok_ref->[0] && $client_ok_ref->[0]) {
+      return 0;
+    }
+    
+    return 1;
+  }
+  
 }

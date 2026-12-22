@@ -10,6 +10,8 @@ my $api = SPVM::api();
 
 my $start_memory_blocks_count = $api->get_memory_blocks_count;
 
+ok(SPVM::TestCase::Go::Socket->udp_read_write_to);
+
 ok(SPVM::TestCase::Go::Socket->connect_accept_basic);
 
 ok(SPVM::TestCase::Go::Socket->connect_accept_concurrent);
@@ -41,6 +43,7 @@ ok(SPVM::TestCase::Go::Socket->read_cancel);
 ok(SPVM::TestCase::Go::Socket->write_timeout);
 
 ok(SPVM::TestCase::Go::Socket->write_cancel);
+
 
 $api->destroy_runtime_permanent_vars;
 
