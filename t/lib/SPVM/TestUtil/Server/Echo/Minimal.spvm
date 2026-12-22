@@ -84,7 +84,7 @@ class TestUtil::Server::Echo::Minimal extends TestUtil::Server::Echo::ConnectOnl
       }
     }
   }
-
+  
   protected method start_accept : void () {
 
     my $accepted_go_sockets_h = $self->{accepted_go_sockets_h};

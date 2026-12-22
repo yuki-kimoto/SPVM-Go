@@ -72,18 +72,18 @@ class TestUtil::Server::Echo::ConnectOnly {
     $self->{port} = $port;
     $self->{server_go_socket} = $server_go_socket;
 
-    $self->start_accept;
+    # Do not start accept loop in init; call start explicitly after fork/Go setup
   }
 
   method close : void () {
-    
+
     unless ($self->opened) {
       return;
     }
-    
+
     my $server_go_socket = $self->{server_go_socket};
     $self->{server_go_socket} = undef;
-    
+
     my $accepted_go_sockets_h = $self->{accepted_go_sockets_h};
     for my $key (@{$accepted_go_sockets_h->keys}) {
       my $socket = $accepted_go_sockets_h->delete($key)->(Go::Socket);
@@ -95,7 +95,7 @@ class TestUtil::Server::Echo::ConnectOnly {
         }
       }
     }
-    
+
     if ($server_go_socket) {
       my $server_fd = $server_go_socket->fd;
       eval { $server_go_socket->close; };
@@ -104,23 +104,23 @@ class TestUtil::Server::Echo::ConnectOnly {
       }
     }
   }
-  
+
   method DESTROY : void () {
     $self->close;
   }
 
-  private method start_accept : void () {
+  protected method start_accept : void () {
 
     Go->go(my $cb = [$self : , ] method {
       while (1) {
         unless ($self) {
           last;
         }
-        
+
         unless ($self->opened) {
           last;
         }
-        
+
         my $accepted_fd = -1;
         eval {
           $accepted_fd = $self->{server_go_socket}->accept;
@@ -131,19 +131,16 @@ class TestUtil::Server::Echo::ConnectOnly {
         unless ($self) {
           last;
         }
-        
+
         # Store accepted socket for cleanup on close
         my $accepted_go_socket = Go->new_socket($accepted_fd);
         $self->{accepted_go_sockets_h}->set("$accepted_fd", $accepted_go_socket);
       }
     });
     weaken $cb->{self};
-    
   }
-  
+
   method start : void () {
     $self->start_accept;
   }
-  
-
 }

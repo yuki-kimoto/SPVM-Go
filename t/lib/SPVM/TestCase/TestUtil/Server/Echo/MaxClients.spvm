@@ -13,13 +13,14 @@ class TestCase::TestUtil::Server::Echo::MaxClients {
       my $server = TestUtil::Server::Echo::MaxClients->new({
         (object)max_clients => 2,
       });
+      $server->start;
       Fn->defer([$server : ] method : void () {
         $server->close;
       });
 
       my $port = $server->port;
 
-      # Open two active clients to fill the semaphore slots
+      # Fill semaphore slots
       my $c1 = TestUtil::Client::Echo->new({port => $port});
       Fn->defer([$c1 : ] method : void () { $c1->close; });
       my $c2 = TestUtil::Client::Echo->new({port => $port});
@@ -41,7 +42,7 @@ class TestCase::TestUtil::Server::Echo::MaxClients {
         return 0;
       }
 
-      # Start third client concurrently; it should wait until a slot is released
+      # Wait for slot release with third client
       my $done_ch = Go->make(1);
       Go->go([$port : , $done_ch : ] method : void () {
         my $c3 = TestUtil::Client::Echo->new({port => $port});
@@ -94,6 +95,7 @@ class TestCase::TestUtil::Server::Echo::MaxClients {
       my $server = TestUtil::Server::Echo::MaxClients->new({
         (object)max_clients => 0,
       });
+      $server->start;
       Fn->defer([$server : ] method : void () {
         $server->close;
       });

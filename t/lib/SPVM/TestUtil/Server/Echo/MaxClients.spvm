@@ -34,6 +34,13 @@ class TestUtil::Server::Echo::MaxClients extends TestUtil::Server::Echo::Minimal
     if ($options_h->{"max_clients"}) {
       $self->{max_clients} = (int)$options_h->{"max_clients"};
     }
+  }
+
+  protected method init_semaphore : void () {
+
+    if ($self->{semaphore}) {
+      return;
+    }
 
     if ($self->{max_clients} > 0) {
       my $sem = Go->make($self->{max_clients});
@@ -42,6 +49,11 @@ class TestUtil::Server::Echo::MaxClients extends TestUtil::Server::Echo::Minimal
       }
       $self->{semaphore} = $sem;
     }
+  }
+
+  method start : void () {
+    $self->init_semaphore;
+    $self->start_accept;
   }
 
   protected method start_accept : void () {

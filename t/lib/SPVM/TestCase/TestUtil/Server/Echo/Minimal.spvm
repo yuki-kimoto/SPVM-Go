@@ -9,6 +9,7 @@ class TestCase::TestUtil::Server::Echo::Minimal {
     
     return Go->start(method : int () {
       my $server = TestUtil::Server::Echo::Minimal->new;
+      $server->start;
       
       Fn->defer([$server : ] method : void () {
         $server->close;
@@ -33,7 +34,7 @@ class TestCase::TestUtil::Server::Echo::Minimal {
         return 0;
       }
       
-      # Send NUL byte to terminate the echo loop
+      # Send NUL byte to stop echo loop
       $client->write("\0", 1, 0);
       
       return 1;
@@ -44,6 +45,7 @@ class TestCase::TestUtil::Server::Echo::Minimal {
     
     return Go->start(method : int () {
       my $server = TestUtil::Server::Echo::Minimal->new;
+      $server->start;
       Fn->defer([$server : ] method : void () {
         $server->close;
       });
@@ -81,6 +83,7 @@ class TestCase::TestUtil::Server::Echo::Minimal {
     
     return Go->start(method : int () {
       my $server = TestUtil::Server::Echo::Minimal->new;
+      $server->start;
       Fn->defer([$server : ] method : void () {
         $server->close;
       });
@@ -90,7 +93,7 @@ class TestCase::TestUtil::Server::Echo::Minimal {
         $client->close;
       });
       
-      # Send leading NUL to trigger immediate stop after zero-length write.
+      # Send leading NUL to stop immediately
       $client->write("\0", 1, 0);
       
       return 1;
@@ -101,6 +104,7 @@ class TestCase::TestUtil::Server::Echo::Minimal {
     
     return Go->start(method : int () {
       my $server = TestUtil::Server::Echo::Minimal->new;
+      $server->start;
       Fn->defer([$server : ] method : void () {
         $server->close;
       });
@@ -127,6 +131,7 @@ class TestCase::TestUtil::Server::Echo::Minimal {
     
     return Go->start(method : int () {
       my $server = TestUtil::Server::Echo::Minimal->new;
+      $server->start;
       Fn->defer([$server : ] method : void () {
         $server->close;
       });
@@ -171,6 +176,7 @@ class TestCase::TestUtil::Server::Echo::Minimal {
     
     return Go->start(method : int () {
       my $server = TestUtil::Server::Echo::Minimal->new;
+      $server->start;
       Fn->defer([$server : ] method : void () {
         $server->close;
       });
@@ -179,10 +185,9 @@ class TestCase::TestUtil::Server::Echo::Minimal {
       my $msg = "rst";
       $client->write($msg, length $msg, 0);
       
-      # Close immediately without reading response to provoke disconnect/reset path.
+      # Close before reading to trigger disconnect
       $client->close;
       
-      # Verify server remains healthy for a subsequent client.
       my $client2 = TestUtil::Client::Echo->new({port => $server->port});
       Fn->defer([$client2 : ] method : void () {
         $client2->close;
@@ -199,8 +204,9 @@ class TestCase::TestUtil::Server::Echo::Minimal {
     
     return Go->start(method : int () {
       my $server = TestUtil::Server::Echo::Minimal->new;
+      $server->start;
       
-      # Allow accept goroutine to enter poll_read before closing.
+      # Allow accept goroutine to enter poll_read
       Go->go([$server : ] method : void () {
         Go->sleep_sec(0.2);
         $server->close;
@@ -214,6 +220,7 @@ class TestCase::TestUtil::Server::Echo::Minimal {
     
     my $closed_ok = Go->start(method : int () {
       my $server = TestUtil::Server::Echo::Minimal->new;
+      $server->start;
       my $port = $server->port;
       
       my $client = TestUtil::Client::Echo->new({port => $port});
@@ -233,6 +240,7 @@ class TestCase::TestUtil::Server::Echo::Minimal {
     
     return Go->start(method : int () {
       my $server = TestUtil::Server::Echo::Minimal->new({(object)inactivity_timeout => 0.4});
+      $server->start;
       Fn->defer([$server : ] method : void () {
         $server->close;
       });
@@ -242,10 +250,9 @@ class TestCase::TestUtil::Server::Echo::Minimal {
         $client->close;
       });
       
-      # Idle longer than inactivity_timeout so the server closes the connection.
+      # Wait past inactivity_timeout for disconnect
       Go->sleep_sec(0.8);
       
-      # Confirm the idle client observes EOF or reset after server disconnect.
       my $idle_buf = new_string_len 16;
       my $idle_n = -1;
       eval { $idle_n = $client->read($idle_buf, 16, 0); };
@@ -262,7 +269,6 @@ class TestCase::TestUtil::Server::Echo::Minimal {
         }
       }
       
-      # Verify the server remains healthy for a subsequent client.
       my $client2 = TestUtil::Client::Echo->new({port => $server->port});
       Fn->defer([$client2 : ] method : void () {
         $client2->close;
@@ -293,6 +299,7 @@ class TestCase::TestUtil::Server::Echo::Minimal {
     
     return Go->start(method : int () {
       my $server = TestUtil::Server::Echo::Minimal->new({(object)inactivity_timeout => 3});
+      $server->start;
       Fn->defer([$server : ] method : void () {
         $server->close;
       });

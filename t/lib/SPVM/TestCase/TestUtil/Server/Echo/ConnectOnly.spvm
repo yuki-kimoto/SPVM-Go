@@ -13,6 +13,7 @@ class TestCase::TestUtil::Server::Echo::ConnectOnly {
     
     return Go->start(method : int () {
       my $server = TestUtil::Server::Echo::ConnectOnly->new;
+      $server->start;
       
       return 1;
     });
@@ -22,6 +23,7 @@ class TestCase::TestUtil::Server::Echo::ConnectOnly {
     
     return Go->start(method : int () {
       my $server = TestUtil::Server::Echo::ConnectOnly->new;
+      $server->start;
       
       $server->close;
       
@@ -34,6 +36,7 @@ class TestCase::TestUtil::Server::Echo::ConnectOnly {
     return Go->start(method : int () {
       
       my $server = TestUtil::Server::Echo::ConnectOnly->new;
+      $server->start;
       
       my $client = TestUtil::Client::Echo->new({port => $server->port});
       
@@ -50,6 +53,7 @@ class TestCase::TestUtil::Server::Echo::ConnectOnly {
     return Go->start(method : int () {
       
       my $server = TestUtil::Server::Echo::ConnectOnly->new;
+      $server->start;
       
       my $client = TestUtil::Client::Echo->new({port => $server->port});
       
@@ -65,6 +69,7 @@ class TestCase::TestUtil::Server::Echo::ConnectOnly {
     
     return Go->start(method : int () {
       my $server = TestUtil::Server::Echo::ConnectOnly->new;
+      $server->start;
       
       my $client = TestUtil::Client::Echo->new({port => $server->port});
       
@@ -79,8 +84,9 @@ class TestCase::TestUtil::Server::Echo::ConnectOnly {
     return Go->start(method : int () {
       
       my $server = TestUtil::Server::Echo::ConnectOnly->new;
+      $server->start;
       
-      # Close explicitly because start_accept stays alive while suspended in accept
+      # Close explicitly while accept loop is suspended
       Fn->defer([$server : ] method : void () {
         $server->close;
       });
