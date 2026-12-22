@@ -51,8 +51,8 @@ class TestUtil::Server::Echo::Prefork {
           for (my $i = 0; $i < $len; $i++) {
             $merged->[$i] = $options->[$i];
           }
-          $merged->[$len] = "max_clients";
-          $merged->[$len + 1] = $workers;
+          $merged->[$len] = (object)"max_clients";
+          $merged->[$len + 1] = (object)$workers;
           $server_options = $merged;
         }
         else {
@@ -92,6 +92,14 @@ class TestUtil::Server::Echo::Prefork {
         $pids->[$i] = $pid;
       }
       else {
+        # Terminate already spawned workers on partial fork failure
+        for (my $j = 0; $j < $i; $j++) {
+          if ($pids->[$j] > 0) {
+            my $status = 0;
+            Sys->kill(15, $pids->[$j]);
+            Sys->waitpid($pids->[$j], 0, \$status);
+          }
+        }
         die "fork failed";
       }
     }
@@ -108,6 +116,11 @@ class TestUtil::Server::Echo::Prefork {
 
     Go->start([$server : , $idx : int] method : int () {
       $server->start;
+
+      # Block indefinitely until SIGTERM terminates the worker
+      my $stop_ch = Go->make;
+      $stop_ch->read;
+
       return 0;
     });
 
