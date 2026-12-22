@@ -355,7 +355,13 @@ class Go::Socket extends Go::Handle {
       die $context->err, $context->cause;
     }
     else {
-      my $status = $result->value->(int);
+      my $value = $result->value;
+      
+      unless ($value) {
+        die "[Unexpected Error]\$value must be defined.";
+      }
+      
+      my $status = $value->(int);
       if ($status < 0) {
         $self->thrown_uv_exception($status);
       }
