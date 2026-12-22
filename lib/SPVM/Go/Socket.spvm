@@ -379,6 +379,10 @@ class Go::Socket extends Go::Handle {
     my $poll_events = $self->{poll_events};
     my $new_poll_events = $poll_events & ~$events;
     
+    if ($new_poll_events == $poll_events) {
+      return;
+    }
+    
     $self->{poll_events} = $new_poll_events;
     
     if ($new_poll_events) {
