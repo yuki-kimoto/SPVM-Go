@@ -3,11 +3,9 @@
 
 class TestUtil::Client::Echo {
   use Go;
-  use Go::Context;
   use Go::Socket;
   use Fn;
   use Int;
-  use Double;
   use Hash;
   use Sys;
   use Sys::IO;
@@ -17,8 +15,6 @@ class TestUtil::Client::Echo {
   # Fields
   has port : ro int;
 
-  has inactivity_timeout : double;
-
   has go_socket : Go::Socket;
 
   # Class Methods
@@ -27,7 +23,6 @@ class TestUtil::Client::Echo {
     my $self = new TestUtil::Client::Echo;
 
     my $port = 0;
-    my $inactivity_timeout = 15.0;
     my $options_h = Hash->new($options);
     if ($options_h->exists("port")) {
       my $port_opt = $options_h->get("port");
@@ -41,21 +36,8 @@ class TestUtil::Client::Echo {
     unless ($port > 0) {
       die "The port option must be a positive number.";
     }
-    if ($options_h->exists("inactivity_timeout")) {
-      my $timeout_opt = $options_h->get("inactivity_timeout");
-      if ($timeout_opt isa Double) {
-        $inactivity_timeout = $timeout_opt->(Double)->value;
-      }
-      else {
-        $inactivity_timeout = $timeout_opt->(double);
-      }
-      unless ($inactivity_timeout > 0) {
-        die "The inactivity_timeout option must be a positive number.";
-      }
-    }
 
     $self->{port} = $port;
-    $self->{inactivity_timeout} = $inactivity_timeout;
 
     # Create non-blocking IPv4 TCP socket
     my $fd = -1;
@@ -71,7 +53,7 @@ class TestUtil::Client::Echo {
 
     my $in_addr = Sys::Socket::Util->inet_aton("127.0.0.1");
     my $sockaddr = Sys::Socket::Util->sockaddr_in($port, $in_addr);
-    my $connect_ctx = Go->bg->with_timeout_sec($inactivity_timeout)->context;
+    my $connect_ctx = Go->bg;
     $go_socket->connect($connect_ctx, $sockaddr);
 
     return $self;
@@ -93,7 +75,7 @@ class TestUtil::Client::Echo {
       die "The client is already closed.";
     }
 
-    my $read_ctx = Go->bg->with_timeout_sec($self->{inactivity_timeout})->context;
+    my $read_ctx = Go->bg;
     my $n = 0;
     eval {
       $n = $self->{go_socket}->read($read_ctx, $buf, $len, $offset);
@@ -115,7 +97,7 @@ class TestUtil::Client::Echo {
       die "The client is already closed.";
     }
 
-    my $write_ctx = Go->bg->with_timeout_sec($self->{inactivity_timeout})->context;
+    my $write_ctx = Go->bg;
     return $self->{go_socket}->write($write_ctx, $data, $len, $offset);
   }
 
