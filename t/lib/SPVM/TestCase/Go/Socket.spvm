@@ -18,31 +18,31 @@ class TestCase::Go::Socket {
     Sys::Socket::Util->set_blocking($fd2, 0);
     
     # Wrap TCP sockets in Go::Handle outside Go->start.
-    my $file1 = Go->new_socket($fd1);
-    my $file2 = Go->new_socket($fd2);
+    my $go_socket1 = Go->new_socket($fd1);
+    my $go_socket2 = Go->new_socket($fd2);
     
-    my $success = Go->start([$file1 : , $file2 : ] method : int () {
-      Fn->defer([$file1 : , $file2 : ] method : void () {
-        $file1->close;
-        $file2->close;
+    my $success = Go->start([$go_socket1 : , $go_socket2 : ] method : int () {
+      Fn->defer([$go_socket1 : , $go_socket2 : ] method : void () {
+        $go_socket1->close;
+        $go_socket2->close;
       });
       
       my $write_length_ref = [-1];
       my $writer_wg = Go->new_wait_group(1);
-      Go->go([$file1 : , $write_length_ref : , $writer_wg : ] method : void () {
+      Go->go([$go_socket1 : , $write_length_ref : , $writer_wg : ] method : void () {
         Fn->defer([$writer_wg : ] method : void () {
           $writer_wg->done;
         });
         
         my $write_buffer = "abc";
         my $write_buffer_length = length $write_buffer;
-        $write_length_ref->[0] = $file1->write(Go->bg, $write_buffer, $write_buffer_length);
+        $write_length_ref->[0] = $go_socket1->write(Go->bg, $write_buffer, $write_buffer_length);
       });
       $writer_wg->wait;
       
       my $read_buffer = new_string_len 3;
       my $read_buffer_length = length $read_buffer;
-      my $read_length = $file2->read(Go->bg, $read_buffer, $read_buffer_length);
+      my $read_length = $go_socket2->read(Go->bg, $read_buffer, $read_buffer_length);
       
       unless ($write_length_ref->[0] == 3) {
         diag "basic_tcp: expected write_length 3, got " . $write_length_ref->[0];
@@ -83,18 +83,18 @@ class TestCase::Go::Socket {
     Sys::Socket::Util->set_blocking($fd2, 0);
     
     # Wrap TCP sockets in Go::Handle outside Go->start.
-    my $file1 = Go->new_socket($fd1);
-    my $file2 = Go->new_socket($fd2);
+    my $go_socket1 = Go->new_socket($fd1);
+    my $go_socket2 = Go->new_socket($fd2);
     
-    my $success = Go->start([$file1 : , $file2 : ] method : int () {
-      Fn->defer([$file1 : , $file2 : ] method : void () {
-        $file1->close;
-        $file2->close;
+    my $success = Go->start([$go_socket1 : , $go_socket2 : ] method : int () {
+      Fn->defer([$go_socket1 : , $go_socket2 : ] method : void () {
+        $go_socket1->close;
+        $go_socket2->close;
       });
       
       my $write_length_ref = [-1];
       my $writer_wg = Go->new_wait_group(1);
-      Go->go([$file1 : , $write_length_ref : , $writer_wg : ] method : void () {
+      Go->go([$go_socket1 : , $write_length_ref : , $writer_wg : ] method : void () {
         Fn->defer([$writer_wg : ] method : void () {
           $writer_wg->done;
         });
@@ -103,7 +103,7 @@ class TestCase::Go::Socket {
         my $write_buffer_length = 0;
         my $write_buffer_offset = 0;
         my $timeout_sec = 0;
-        $write_length_ref->[0] = $file1->write(Go->bg->with_timeout_sec($timeout_sec)->context, $write_buffer, $write_buffer_length, $write_buffer_offset);
+        $write_length_ref->[0] = $go_socket1->write(Go->bg->with_timeout_sec($timeout_sec)->context, $write_buffer, $write_buffer_length, $write_buffer_offset);
       });
       $writer_wg->wait;
 
@@ -112,7 +112,7 @@ class TestCase::Go::Socket {
       my $read_buffer_offset = 0;
       my $timeout_sec = 0.5;
       
-      eval { $file2->read(Go->bg->with_timeout_sec($timeout_sec)->context, $read_buffer, $read_buffer_length, $read_buffer_offset); }
+      eval { $go_socket2->read(Go->bg->with_timeout_sec($timeout_sec)->context, $read_buffer, $read_buffer_length, $read_buffer_offset); }
       
       unless ($@ isa Go::Context::Error) {
         diag "timeout_tcp: expected Go::Context::Error";
