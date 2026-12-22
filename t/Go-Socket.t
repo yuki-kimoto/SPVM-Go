@@ -26,6 +26,8 @@ ok(SPVM::TestCase::Go::Socket->read_cancel);
 
 ok(SPVM::TestCase::Go::Socket->write_timeout);
 
+ok(SPVM::TestCase::Go::Socket->write_cancel);
+
 $api->destroy_runtime_permanent_vars;
 
 my $end_memory_blocks_count = $api->get_memory_blocks_count;
