@@ -1,5 +1,12 @@
 Revision history for SPVM::Go
 
+0.086 2026-12-23
+  [New Features]
+    - Add sysread and syswrite methods to Go::Socket.
+    - Add recv and send methods to Go::Socket.
+  [Incompative Changes]
+    - Remove write_to and read_to method from Go::Socket.
+
 0.085 2026-12-23
   [Changes]
     - Require the first argument of Go::Socket#accept.
