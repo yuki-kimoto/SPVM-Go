@@ -1,5 +1,11 @@
 Revision history for SPVM::Go
 
+0.0889 2026-12-23
+  [Requirement Changes]
+    * Require SPVM::Sys 0.587.
+  [Internal Changes]
+    * Catch up with latest SPVM::Sys.
+    
 0.087 2026-12-23
   [Bug Fix]
     * Fix return value of new_file, new_pipe_end, prepare_pipe_end in Go class.
