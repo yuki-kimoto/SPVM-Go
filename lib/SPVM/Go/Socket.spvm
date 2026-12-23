@@ -128,12 +128,16 @@ class Go::Socket extends Go::Handle {
   
   method read : int ($context : Go::Context, $string : mutable string, $length : int = -1, $offset : int = 0) {
     
-    my $recv_length = $self->recv($context, $string, $length, 0, $offset);
+    # Skip returning the peer address for stream reads.
+    my $no_return_value = 1;
+    $self->recv($context, $string, $length, 0, $offset, $no_return_value);
+    
+    my $recv_length = (length $string) - $offset;
     
     return $recv_length;
   }
   
-  method recv : int ($context : Go::Context, $string : mutable string, $length : int = -1, $flags : int = 0, $offset : int = 0, $from_ref : Sys::Socket::Sockaddr[] = undef) {
+  method recv : Sys::Socket::Sockaddr ($context : Go::Context, $string : mutable string, $length : int = -1, $flags : int = 0, $offset : int = 0, $no_return_value : int = 0) {
     
     unless ($context) {
       die "Go::Context \$context must be defined.";
@@ -159,10 +163,14 @@ class Go::Socket extends Go::Handle {
       die "The length is out of range.";
     }
     if ($length == 0) {
-      return 0;
+      return undef;
     }
     
     my $fd = $self->{fd};
+    my $from_ref = (Sys::Socket::Sockaddr[])undef;
+    unless ($no_return_value) {
+      $from_ref = new Sys::Socket::Sockaddr[1];
+    }
     my $recv_length = -1;
     
     while (1) {
@@ -184,7 +192,15 @@ class Go::Socket extends Go::Handle {
       last;
     }
     
-    return $recv_length;
+    if ($recv_length >= 0) {
+      set_length($string, $offset + $recv_length);
+    }
+    
+    if ($no_return_value) {
+      return undef;
+    }
+    
+    return $from_ref->[0];
   }
   
   method write : int ($context : Go::Context, $string : string, $length : int = -1, $offset : int = 0) {

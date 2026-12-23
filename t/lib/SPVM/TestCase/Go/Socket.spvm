@@ -418,7 +418,8 @@ class TestCase::Go::Socket {
       }
       
       # Next read from fd2 must observe EOF (0).
-      my $n_eof = $go_socket2->read(Go->bg, $buf, length $buf);
+      my $buf_eof = new_string_len 16;
+      my $n_eof = $go_socket2->read(Go->bg, $buf_eof, length $buf_eof);
       unless ($n_eof == 0) {
         diag "shutdown_wr_eof: expected EOF (0), got $n_eof";
         return 0;
@@ -432,8 +433,9 @@ class TestCase::Go::Socket {
         return 0;
       }
       
-      my $n_back = $go_socket1->read(Go->bg, $buf, length $buf);
-      unless ($n_back == 4 && Fn->substr($buf, 0, 4) eq "pong") {
+      my $buf_back = new_string_len 16;
+      my $n_back = $go_socket1->read(Go->bg, $buf_back, length $buf_back);
+      unless ($n_back == 4 && Fn->substr($buf_back, 0, 4) eq "pong") {
         diag "shutdown_wr_eof: expected 'pong' (4), got $n_back";
         return 0;
       }
@@ -1277,10 +1279,8 @@ class TestCase::Go::Socket {
         eval {
           my $ctx = Go->bg->with_timeout_sec(5.0)->context;
           my $buf = new_string_len $payload_len;
-          my $from_ref = new Sys::Socket::Sockaddr[1];
-          my $n = $server_sock->recv($ctx, $buf, $payload_len, 0, 0, $from_ref);
-          my $from_addr = $from_ref->[0];
-          if ($n == $payload_len && $from_addr && Fn->substr($buf, 0, $payload_len) eq $payload) {
+          my $from_addr = $server_sock->recv($ctx, $buf, $payload_len, 0, 0);
+          if (length $buf == $payload_len && $from_addr && $buf eq $payload) {
             my $reply = "udp-pong";
             my $reply_len = length $reply;
             my $sent = $server_sock->send($ctx, $reply, 0, $from_addr);
@@ -1308,11 +1308,11 @@ class TestCase::Go::Socket {
           );
           my $sent = $client_sock->send($ctx, $payload, 0, $dest);
           if ($sent == $payload_len) {
-            my $reply_len = length "udp-pong";
+            my $reply = "udp-pong";
+            my $reply_len = length $reply;
             my $buf = new_string_len $reply_len;
-            my $from_ref = new Sys::Socket::Sockaddr[1];
-            my $n = $client_sock->recv($ctx, $buf, $reply_len, 0, 0, $from_ref);
-            if ($n == $reply_len && Fn->substr($buf, 0, $reply_len) eq "udp-pong") {
+            $client_sock->recv($ctx, $buf, $reply_len, 0, 0);
+            if (length $buf == $reply_len && $buf eq $reply) {
               $client_ok_ref->[0] = 1;
             }
           }
