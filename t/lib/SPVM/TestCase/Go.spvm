@@ -7,6 +7,8 @@ class TestCase::Go {
   use IntList;
   use Array;
   use Fn;
+  use Sys::IO::Constant as IO_C;
+  use Sys::Socket::Constant as SOCKET_C;
   
   static method go_minimal : int () {
     
@@ -365,6 +367,95 @@ class TestCase::Go {
       
       return 1;
     });
+  }
+  
+  static method factory_wrappers : int () {
+    
+    # Create a real file descriptor via Sys::IO::FileStream
+    my $stream_ref = new Sys::IO::FileStream[1];
+    my $file_fd = -1;
+    eval {
+      Sys->open($stream_ref, "r", "/dev/null");
+      if ($stream_ref->[0]) {
+        $file_fd = Sys->fileno($stream_ref->[0]);
+      }
+    };
+    if ($@ || $file_fd < 0) {
+      diag "factory_wrappers: failed to open /dev/null: $@";
+      return 0;
+    }
+    
+    # Create a real socket pair
+    my $sock_fd1 = -1;
+    my $sock_fd2 = -1;
+    Sys::Socket::Util->inet_socketpair(\$sock_fd1, \$sock_fd2, SOCKET_C->AF_INET, SOCKET_C->SOCK_STREAM, 0);
+    Sys::Socket::Util->set_blocking($sock_fd1, 0);
+    Sys::Socket::Util->set_blocking($sock_fd2, 0);
+    
+    # Create a real pipe pair
+    my $pipe_read_fd = -1;
+    my $pipe_write_fd = -1;
+    Sys->pipepair(\$pipe_read_fd, \$pipe_write_fd, 1);
+    
+    my $success = Go->start([
+      $file_fd : ,
+      $sock_fd1 : ,
+      $pipe_read_fd : ,
+    ] method : int () {
+      # Verify prepare_pipe_end without an fd
+      my $prepared_pipe = Go->prepare_pipe_end;
+      unless ($prepared_pipe && $prepared_pipe isa Go::Pipe::End) {
+        diag "factory_wrappers: prepare_pipe_end failed";
+        return 0;
+      }
+      if ($prepared_pipe->opened) {
+        diag "factory_wrappers: prepared_pipe should not be opened";
+        return 0;
+      }
+      
+      # Verify new_file
+      my $file = Go->new_file($file_fd);
+      unless ($file && $file isa Go::File) {
+        diag "factory_wrappers: new_file failed";
+        return 0;
+      }
+      my $got_file_fd = $file->fd;
+      
+      # Verify new_socket
+      my $socket = Go->new_socket($sock_fd1);
+      unless ($socket && $socket isa Go::Socket) {
+        diag "factory_wrappers: new_socket failed";
+        return 0;
+      }
+      my $got_sock_fd = $socket->fd;
+      $socket->close;
+      
+      # Verify new_pipe_end
+      my $pipe_end = Go->new_pipe_end($pipe_read_fd);
+      unless ($pipe_end && $pipe_end isa Go::Pipe::End) {
+        diag "factory_wrappers: new_pipe_end failed";
+        return 0;
+      }
+      my $got_pipe_fd = $pipe_end->fd;
+      $pipe_end->close;
+      
+      if ($got_file_fd < 0 || $got_sock_fd < 0 || $got_pipe_fd < 0) {
+        diag "factory_wrappers: unexpected fd values";
+        return 0;
+      }
+      
+      return 1;
+    });
+    
+    # Clean up remaining descriptors
+    if ($sock_fd2 >= 0) {
+      eval { Sys::IO->close($sock_fd2); };
+    }
+    if ($pipe_write_fd >= 0) {
+      eval { Sys::IO->close($pipe_write_fd); };
+    }
+    
+    return $success;
   }
   
 }

@@ -46,6 +46,8 @@ ok(SPVM::TestCase::Go->start);
 
 ok(SPVM::TestCase::Go->exception);
 
+ok(SPVM::TestCase::Go->factory_wrappers);
+
 # Version
 {
   my $version_string = $api->get_version_string("Go");

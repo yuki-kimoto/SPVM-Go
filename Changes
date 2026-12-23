@@ -1,6 +1,10 @@
 Revision history for SPVM::Go
 
 0.086 2026-12-23
+  [Bug Fix]
+    * Fix return value of new_file, new_pipe_end, prepare_pipe_end in Go class.
+    
+0.086 2026-12-23
   [New Features]
     - Add sysread and syswrite methods to Go::Socket.
     - Add recv and send methods to Go::Socket.

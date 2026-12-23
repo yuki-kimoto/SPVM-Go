@@ -124,22 +124,22 @@ class Go {
     return Go::Poll->new_poll($fd);
   }
   
+  static method new_file : Go::File ($fd : int) {
+    
+    return Go::File->new_file($fd);
+  }
+  
   static method new_socket : Go::Socket ($fd : int) {
     
     return Go::Socket->new_socket($fd);
   }
   
-  static method new_file : Go::Handle ($fd : int) {
-    
-    return Go::File->new_file($fd);
-  }
-  
-  static method new_pipe_end : Go::Handle ($fd : int) {
+  static method new_pipe_end : Go::Pipe::End ($fd : int) {
     
     return Go::Pipe::End->new_pipe_end($fd);
   }
   
-  static method prepare_pipe_end : Go::Handle () {
+  static method prepare_pipe_end : Go::Pipe::End () {
     
     return Go::Pipe::End->prepare_pipe_end;
   }
