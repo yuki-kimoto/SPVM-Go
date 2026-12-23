@@ -124,6 +124,6 @@ class TestUtil::Server::Echo::Prefork {
       return 0;
     });
 
-    Sys->exit(0);
+    Sys::Process->_exit(0);
   }
 }
