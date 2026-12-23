@@ -57,7 +57,10 @@ class TestUtil::Server::Echo::MaxClients extends TestUtil::Server::Echo::Minimal
     $self->start_accept;
   }
 
-  protected method start_accept : void () {
+  method start_accept : void () {
+
+    $self->ensure_server_go_socket;
+    $self->init_semaphore;
 
     my $accepted_go_sockets_h = $self->{accepted_go_sockets_h};
     my $sem = $self->{semaphore};

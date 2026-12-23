@@ -67,6 +67,11 @@ class TestUtil::Server::Echo::Prefork {
     $self->{server} = TestUtil::Server::Echo::MaxClients->new($server_options);
   }
 
+  # Bind and listen in parent before fork
+  public method bind_and_listen : void () {
+    $self->{server}->bind_and_listen;
+  }
+
   public method is_worker : int () {
     return $self->{worker_index} >= 0;
   }
@@ -111,7 +116,7 @@ class TestUtil::Server::Echo::Prefork {
   # Call inside child worker process
   public method run_worker : void () {
 
-    # Reinitialize libuv loop after fork before running worker Go runtime
+    # Reinitialize libuv loop after fork before starting Go runtime
     my $schedule = Go->schedule;
     if ($schedule) {
       my $uv_loop = $schedule->uv_loop;
@@ -124,7 +129,7 @@ class TestUtil::Server::Echo::Prefork {
     my $idx = $self->{worker_index};
 
     Go->start([$server : , $idx : int] method : int () {
-      $server->start;
+      $server->start_accept;
 
       # Block indefinitely until SIGTERM terminates the worker
       my $stop_ch = Go->make;
@@ -136,8 +141,10 @@ class TestUtil::Server::Echo::Prefork {
     Sys::Process->_exit(0);
   }
 
-  # Fork and start all workers; returns 1 in parent on success, 0 on failure
+  # Bind, listen, fork, and start workers; returns 1 in parent on success
   public method start : int () {
+
+    $self->bind_and_listen;
 
     my $fork_res = $self->fork;
 

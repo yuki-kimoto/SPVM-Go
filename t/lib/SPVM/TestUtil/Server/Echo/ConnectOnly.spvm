@@ -18,7 +18,7 @@ class TestUtil::Server::Echo::ConnectOnly {
 
   has port : rw int;
 
-  has reuse_port : rw int;
+  has listen_fd : rw int;
 
   has server_go_socket : Go::Socket;
 
@@ -27,10 +27,10 @@ class TestUtil::Server::Echo::ConnectOnly {
   has opened : virtual ro int
     get {
       my $server_go_socket = $self->{server_go_socket};
-      unless ($server_go_socket) {
-        return 0;
+      if ($server_go_socket) {
+        return $server_go_socket->opened;
       }
-      return $server_go_socket->opened;
+      return $self->{listen_fd} >= 0 ? 1 : 0;
     }
   ;
 
@@ -45,6 +45,7 @@ class TestUtil::Server::Echo::ConnectOnly {
 
   protected method init : void ($options : object[] = undef) {
 
+    $self->{listen_fd} = -1;
     $self->{accepted_go_sockets_h} = Hash->new;
 
     my $options_h = Fn->to_hash($options);
@@ -59,19 +60,13 @@ class TestUtil::Server::Echo::ConnectOnly {
       $port = (int)$options_h->{"port"};
     }
 
-    my $reuse_port = 0;
-    if ($options_h->{"reuse_port"}) {
-      $reuse_port = (int)$options_h->{"reuse_port"};
-    }
-
     $self->{host} = $host;
     $self->{port} = $port;
-    $self->{reuse_port} = $reuse_port;
   }
 
-  protected method bind_and_listen : void () {
+  method bind_and_listen : void () {
 
-    if ($self->{server_go_socket}) {
+    if ($self->{listen_fd} >= 0 || $self->{server_go_socket}) {
       return;
     }
 
@@ -86,11 +81,6 @@ class TestUtil::Server::Echo::ConnectOnly {
     my $opt_val = Int->new(1);
     Sys->setsockopt($server_fd, SOCKET_C->SOL_SOCKET, SOCKET_C->SO_REUSEADDR, $opt_val);
 
-    if ($self->{reuse_port}) {
-      # Enable SO_REUSEPORT so each worker can bind and listen independently
-      Sys->setsockopt($server_fd, SOCKET_C->SOL_SOCKET, SOCKET_C->SO_REUSEPORT, $opt_val);
-    }
-
     my $in_addr = Sys::Socket::Util->inet_aton($self->{host});
     my $addr = Sys::Socket::Util->sockaddr_in($self->{port}, $in_addr);
     Sys->bind($server_fd, $addr);
@@ -102,9 +92,22 @@ class TestUtil::Server::Echo::ConnectOnly {
 
     Sys->listen($server_fd, 128);
 
-    my $server_go_socket = Go->new_socket($server_fd);
-
     $self->{port} = $bound_port;
+    $self->{listen_fd} = $server_fd;
+  }
+
+  protected method ensure_server_go_socket : void () {
+
+    if ($self->{server_go_socket}) {
+      return;
+    }
+
+    unless ($self->{listen_fd} >= 0) {
+      $self->bind_and_listen;
+    }
+
+    # Register libuv poll handle inside the active Go runtime
+    my $server_go_socket = Go->new_socket($self->{listen_fd});
     $self->{server_go_socket} = $server_go_socket;
   }
 
@@ -116,6 +119,9 @@ class TestUtil::Server::Echo::ConnectOnly {
 
     my $server_go_socket = $self->{server_go_socket};
     $self->{server_go_socket} = undef;
+
+    my $listen_fd = $self->{listen_fd};
+    $self->{listen_fd} = -1;
 
     my $accepted_go_sockets_h = $self->{accepted_go_sockets_h};
     for my $key (@{$accepted_go_sockets_h->keys}) {
@@ -136,13 +142,18 @@ class TestUtil::Server::Echo::ConnectOnly {
         eval { Sys::IO->close($server_fd); };
       }
     }
+    elsif ($listen_fd >= 0) {
+      eval { Sys::IO->close($listen_fd); };
+    }
   }
 
   method DESTROY : void () {
     $self->close;
   }
 
-  protected method start_accept : void () {
+  method start_accept : void () {
+
+    $self->ensure_server_go_socket;
 
     Go->go(my $cb = [$self : , ] method {
       while (1) {
