@@ -110,7 +110,7 @@ WriteMakefile(
   },
   PREREQ_PM => {
     %configure_requires_and_prereq_pm,
-    'SPVM::Sys' => '0.587',
+    'SPVM::Sys' => '0.588',
     'SPVM::Time::HiRes' => '0.005',
     'SPVM::Thread' => '0.009',
     'SPVM::Math' => '1.011',
@@ -118,7 +118,7 @@ WriteMakefile(
     'SPVM::Time::Local' => '0.117',
     'SPVM::Time::Local' => '0.117',
     'SPVM::Resource::Coro' => '0.002',
-    'SPVM::UV' => '0.020',
+    'SPVM::UV' => '0.024',
   },
 );
 
