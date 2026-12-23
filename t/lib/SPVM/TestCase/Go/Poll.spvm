@@ -244,9 +244,13 @@ class TestCase::Go::Poll {
       $context = $_->context;
     }
     
-    my $recv_length = -1;
+    my $orig_len = length $buf;
+    my $peer = (Sys::Socket::Sockaddr)undef;
     while (1) {
-      eval { $recv_length = Sys->recv($socket, $buf, $count, 0); }
+      eval {
+        # Sys->recv returns peer sockaddr and resizes $buf to offset + received bytes
+        $peer = Sys->recv($socket, $buf, $count, 0, $buf_offset);
+      }
       
       if ($@) {
         if (Sys::Socket::Errno->errno == Sys::Socket::Errno->EWOULDBLOCK || Sys::Socket::Errno->errno == Errno->EINTR) {
@@ -259,6 +263,11 @@ class TestCase::Go::Poll {
       else {
         last;
       }
+    }
+    
+    my $recv_length = (length $buf) - $buf_offset;
+    if ($recv_length < 0) {
+      return -1;
     }
     
     return $recv_length;

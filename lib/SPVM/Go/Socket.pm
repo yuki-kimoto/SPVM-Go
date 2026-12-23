@@ -70,7 +70,7 @@ Initializes the base L<Go::Handle|SPVM::Go::Handle> state, validates C<$fd>, att
 
 C<method sysread : int ($context : L<Go::Context|SPVM::Go::Context>, $string : mutable string, $length : int = -1, $offset : int = 0);>
 
-Reads bytes from the socket cooperatively with the goroutine scheduler and context C<$context> by delegating to L</"recv"> with C<$no_return_value> set to C<1>, and returns C<(length $string) - $offset>.
+Reads bytes from the socket cooperatively with the goroutine scheduler and context C<$context> by delegating to L</"recv">, and returns C<(length $string) - $offset>.
 
 Exceptions:
 
@@ -88,11 +88,11 @@ Same as L</"sysread">.
 
 =head2 recv
 
-C<method recv : L<Sys::Socket::Sockaddr|SPVM::Sys::Socket::Sockaddr> ($context : L<Go::Context|SPVM::Go::Context>, $string : mutable string, $length : int = -1, $flags : int = 0, $offset : int = 0, $no_return_value : int = 0);>
+C<method recv : L<Sys::Socket::Sockaddr|SPVM::Sys::Socket::Sockaddr> ($context : L<Go::Context|SPVM::Go::Context>, $string : mutable string, $length : int = -1, $flags : int = 0, $offset : int = 0);>
 
-Receives data from the socket using C<recvfrom>, updates the length of C<$string> to C<$offset + $recv_length> via C<set_length> when C<$recv_length> is non-negative, and waits on L</"poll_read"> if a retryable read error occurs.
+Receives data from the socket cooperatively with the goroutine scheduler and context C<$context> by delegating to C<Sys-E<gt>recv>, updating the length of C<$string> as needed, and waiting on L</"poll_read"> if a retryable read error occurs.
 
-Returns C<undef> if C<$length> is C<0> or C<$no_return_value> is true; otherwise returns the sender L<Sys::Socket::Sockaddr|SPVM::Sys::Socket::Sockaddr>.
+Returns C<undef> if C<$length> is C<0> or no peer socket address is available; otherwise returns the sender L<Sys::Socket::Sockaddr|SPVM::Sys::Socket::Sockaddr>.
 
 Exceptions:
 
@@ -106,7 +106,7 @@ The offset is out of range.
 
 The length is out of range.
 
-Typed L<UV::Error|SPVM::UV::Error> exceptions (such as L<UV::Error::ECONNABORTED|SPVM::UV::Error::ECONNABORTED>, L<UV::Error::ECANCELED|SPVM::UV::Error::ECANCELED>, L<UV::Error::ECONNRESET|SPVM::UV::Error::ECONNRESET>, L<UV::Error::EPIPE|SPVM::UV::Error::EPIPE>, L<UV::Error::ESHUTDOWN|SPVM::UV::Error::ESHUTDOWN>) or socket/system errors thrown by C<Sys-E<gt>recvfrom>.
+Typed L<UV::Error|SPVM::UV::Error> exceptions (such as L<UV::Error::ECONNABORTED|SPVM::UV::Error::ECONNABORTED>, L<UV::Error::ECANCELED|SPVM::UV::Error::ECANCELED>, L<UV::Error::ECONNRESET|SPVM::UV::Error::ECONNRESET>, L<UV::Error::EPIPE|SPVM::UV::Error::EPIPE>, L<UV::Error::ESHUTDOWN|SPVM::UV::Error::ESHUTDOWN>) or socket/system errors thrown by C<Sys-E<gt>recv>.
 
 =head2 syswrite
 

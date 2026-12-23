@@ -85,7 +85,7 @@ class TestCase::Go::File {
       my $read_buf = new_string_len 4;
       my $rlen = $file->read(Go->bg, $read_buf, 2, 1);
       
-      unless ($rlen == 2 && $read_buf eq "\0bc\0") {
+      unless ($rlen == 2 && length $read_buf == 3 && $read_buf eq "\0bc") {
         return 0;
       }
     }
