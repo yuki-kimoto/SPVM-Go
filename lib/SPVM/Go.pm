@@ -267,14 +267,6 @@ Same as L</"new_ticker">, but creates a ticker given the seconds $seconds.
 
 This is simply the same as L<Go::Ticker#new_ticker_sec|SPVM::Go::Ticker/new_ticker_sec> method.
 
-=head2 new_poll
-
-C<static method new_poll : L<Go::Poll|SPVM::Go::Poll> ($fd : int);>
-
-Creates a new L<Go::Poll|SPVM::Go::Poll> object given the file descriptor C<$fd>.
-
-This is simply the same as L<Go::Poll#new_poll|SPVM::Go::Poll/new_poll> method.
-
 =head2 new_file
 
 C<static method new_file : L<Go::File|SPVM::Go::File> ($fd : int);>
@@ -391,8 +383,6 @@ Examples:
 =item * L<Go::Time|SPVM::Go::Time>
 
 =item * L<Go::Duration_1l|SPVM::Go::Duration_1l>
-
-=item * L<Go::Poll|SPVM::Go::Poll>
 
 =item * L<Go::Handle|SPVM::Go::Handle>
 
