@@ -34,12 +34,10 @@ class TestCase::TestUtil::Server::Echo::Prefork {
 
   static method echo_roundtrip_across_workers : int () {
 
-    my $port = 18080;
     my $options = [
       (object)"workers", (object)4,
       (object)"host", (object)"127.0.0.1",
-      (object)"port", (object)$port,
-      (object)"reuse_port", (object)1,
+      (object)"port", (object)0,
     ];
     my $prefork = TestUtil::Server::Echo::Prefork->new($options);
 
@@ -48,7 +46,14 @@ class TestCase::TestUtil::Server::Echo::Prefork {
       return 0;
     }
 
-    # Wait briefly for workers to start listening
+    my $port = $prefork->server->port;
+    unless ($port > 0) {
+      $prefork->stop;
+      diag "[test roundtrip] FAIL failed to get bound port";
+      return 0;
+    }
+
+    # Wait for workers to start accepting
     Sys->sleep(1);
 
     my $messages = [
