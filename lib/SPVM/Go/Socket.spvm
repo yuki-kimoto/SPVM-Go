@@ -126,13 +126,19 @@ class Go::Socket extends Go::Handle {
     die UV::Error UV->strerror($uv_error);
   }
   
-  method read : int ($context : Go::Context, $string : mutable string, $length : int = -1, $offset : int = 0) {
+  method sysread : int ($context : Go::Context, $string : mutable string, $length : int = -1, $offset : int = 0) {
     
-    # Skip returning the peer address for stream reads.
     my $no_return_value = 1;
     $self->recv($context, $string, $length, 0, $offset, $no_return_value);
     
     my $recv_length = (length $string) - $offset;
+    
+    return $recv_length;
+  }
+  
+  method read : int ($context : Go::Context, $string : mutable string, $length : int = -1, $offset : int = 0) {
+    
+    my $recv_length = $self->sysread($context, $string, $length, $offset);
     
     return $recv_length;
   }
@@ -203,9 +209,16 @@ class Go::Socket extends Go::Handle {
     return $from_ref->[0];
   }
   
-  method write : int ($context : Go::Context, $string : string, $length : int = -1, $offset : int = 0) {
+  method syswrite : int ($context : Go::Context, $string : string, $length : int = -1, $offset : int = 0) {
     
     my $send_length = $self->send($context, $string, 0, undef, $length, $offset);
+    
+    return $send_length;
+  }
+  
+  method write : int ($context : Go::Context, $string : string, $length : int = -1, $offset : int = 0) {
+    
+    my $send_length = $self->syswrite($context, $string, $length, $offset);
     
     return $send_length;
   }
