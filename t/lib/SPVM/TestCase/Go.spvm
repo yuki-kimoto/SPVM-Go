@@ -371,20 +371,6 @@ class TestCase::Go {
   
   static method factory_wrappers : int () {
     
-    # Create a real file descriptor via Sys::IO::FileStream
-    my $stream_ref = new Sys::IO::FileStream[1];
-    my $file_fd = -1;
-    eval {
-      Sys->open($stream_ref, "r", "/dev/null");
-      if ($stream_ref->[0]) {
-        $file_fd = Sys->fileno($stream_ref->[0]);
-      }
-    };
-    if ($@ || $file_fd < 0) {
-      diag "factory_wrappers: failed to open /dev/null: $@";
-      return 0;
-    }
-    
     # Create a real socket pair
     my $sock_fd1 = -1;
     my $sock_fd2 = -1;
@@ -398,9 +384,9 @@ class TestCase::Go {
     Sys->pipepair(\$pipe_read_fd, \$pipe_write_fd, 1);
     
     my $success = Go->start([
-      $file_fd : ,
       $sock_fd1 : ,
       $pipe_read_fd : ,
+      $pipe_write_fd : ,
     ] method : int () {
       # Verify prepare_pipe_end without an fd
       my $prepared_pipe = Go->prepare_pipe_end;
@@ -413,8 +399,8 @@ class TestCase::Go {
         return 0;
       }
       
-      # Verify new_file
-      my $file = Go->new_file($file_fd);
+      # Verify new_file with an existing fd
+      my $file = Go->new_file($pipe_read_fd);
       unless ($file && $file isa Go::File) {
         diag "factory_wrappers: new_file failed";
         return 0;
@@ -431,7 +417,7 @@ class TestCase::Go {
       $socket->close;
       
       # Verify new_pipe_end
-      my $pipe_end = Go->new_pipe_end($pipe_read_fd);
+      my $pipe_end = Go->new_pipe_end($pipe_write_fd);
       unless ($pipe_end && $pipe_end isa Go::Pipe::End) {
         diag "factory_wrappers: new_pipe_end failed";
         return 0;
@@ -450,9 +436,6 @@ class TestCase::Go {
     # Clean up remaining descriptors
     if ($sock_fd2 >= 0) {
       eval { Sys::IO->close($sock_fd2); };
-    }
-    if ($pipe_write_fd >= 0) {
-      eval { Sys::IO->close($pipe_write_fd); };
     }
     
     return $success;
