@@ -43,18 +43,7 @@ class TestCase::TestUtil::Server::Echo::Prefork {
     ];
     my $prefork = TestUtil::Server::Echo::Prefork->new($options);
 
-    # Fork workers before starting Go runtime in parent
-    my $fork_res = $prefork->fork;
-
-    if ($fork_res == 0) {
-      # Reinitialize libuv loop after fork before running worker Go runtime
-      Go->schedule->uv_loop->fork;
-
-      # Child worker starts Go runtime and accepts connections
-      $prefork->run_worker;
-      Sys->exit(0);
-    }
-    elsif ($fork_res < 0) {
+    unless ($prefork->start) {
       diag "[test roundtrip] FAIL fork failed";
       return 0;
     }
@@ -109,20 +98,7 @@ class TestCase::TestUtil::Server::Echo::Prefork {
       return $ok_ref->[0];
     });
 
-    # Stop and reap all prefork workers
-    my $pids = $prefork->worker_pids;
-    if ($pids) {
-      for (my $i = 0; $i < @$pids; $i++) {
-        my $pid = $pids->[$i];
-        unless ($pid > 0) {
-          next;
-        }
-        # Pass signal first, then PID in Sys->kill
-        Sys->kill(15, $pid);
-        my $status = 0;
-        Sys->waitpid($pid, 0, \$status);
-      }
-    }
+    $prefork->stop;
 
     if ($err_ref->[0]) {
       diag "[test roundtrip] err=" . $err_ref->[0];

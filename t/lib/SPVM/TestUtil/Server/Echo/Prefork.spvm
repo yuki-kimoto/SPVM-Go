@@ -111,6 +111,15 @@ class TestUtil::Server::Echo::Prefork {
   # Call inside child worker process
   public method run_worker : void () {
 
+    # Reinitialize libuv loop after fork before running worker Go runtime
+    my $schedule = Go->schedule;
+    if ($schedule) {
+      my $uv_loop = $schedule->uv_loop;
+      if ($uv_loop) {
+        $uv_loop->fork;
+      }
+    }
+
     my $server = $self->{server};
     my $idx = $self->{worker_index};
 
@@ -125,5 +134,42 @@ class TestUtil::Server::Echo::Prefork {
     });
 
     Sys::Process->_exit(0);
+  }
+
+  # Fork and start all workers; returns 1 in parent on success, 0 on failure
+  public method start : int () {
+
+    my $fork_res = $self->fork;
+
+    if ($fork_res == 0) {
+      $self->run_worker;
+      Sys->exit(0);
+    }
+    elsif ($fork_res < 0) {
+      return 0;
+    }
+
+    return 1;
+  }
+
+  # Stop and reap all prefork workers
+  public method stop : void () {
+
+    my $pids = $self->{worker_pids};
+    if ($pids) {
+      for (my $i = 0; $i < @$pids; $i++) {
+        my $pid = $pids->[$i];
+        unless ($pid > 0) {
+          next;
+        }
+        # Pass signal first, then PID in Sys->kill
+        Sys->kill(15, $pid);
+        my $status = 0;
+        Sys->waitpid($pid, 0, \$status);
+        $pids->[$i] = 0;
+      }
+    }
+
+    $self->{worker_pids} = new int[0];
   }
 }
