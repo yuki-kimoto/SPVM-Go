@@ -1226,7 +1226,7 @@ class TestCase::Go::Socket {
     return 1;
   }
   
-  static method udp_read_send : int () {
+  static method udp_recv_send : int () {
     
     my $server_fd = -1;
     Sys->socket(\$server_fd, SOCKET_C->AF_INET, SOCKET_C->SOCK_DGRAM, 0);
@@ -1268,7 +1268,7 @@ class TestCase::Go::Socket {
       
       my $wg = Go->new_wait_group(2);
       
-      # Server receives with read_to and replies with send
+      # Server receives with recv and replies with send
       Go->go([$server_sock : , $payload : , $payload_len : , $server_ok_ref : , $err_ref : , $wg : ] method : void () {
         Fn->defer([$wg : ] method : void () {
           $wg->done;
@@ -1278,7 +1278,7 @@ class TestCase::Go::Socket {
           my $ctx = Go->bg->with_timeout_sec(5.0)->context;
           my $buf = new_string_len $payload_len;
           my $from_ref = new Sys::Socket::Sockaddr[1];
-          my $n = $server_sock->read_to($ctx, $buf, $from_ref, $payload_len, 0);
+          my $n = $server_sock->recv($ctx, $buf, $payload_len, 0, 0, $from_ref);
           my $from_addr = $from_ref->[0];
           if ($n == $payload_len && $from_addr && Fn->substr($buf, 0, $payload_len) eq $payload) {
             my $reply = "udp-pong";
@@ -1294,7 +1294,7 @@ class TestCase::Go::Socket {
         }
       });
       
-      # Client sends with send and receives with read_to
+      # Client sends with send and receives with recv
       Go->go([$client_sock : , $server_port : , $payload : , $payload_len : , $client_ok_ref : , $err_ref : , $wg : ] method : void () {
         Fn->defer([$wg : ] method : void () {
           $wg->done;
@@ -1311,7 +1311,7 @@ class TestCase::Go::Socket {
             my $reply_len = length "udp-pong";
             my $buf = new_string_len $reply_len;
             my $from_ref = new Sys::Socket::Sockaddr[1];
-            my $n = $client_sock->read_to($ctx, $buf, $from_ref, $reply_len, 0);
+            my $n = $client_sock->recv($ctx, $buf, $reply_len, 0, 0, $from_ref);
             if ($n == $reply_len && Fn->substr($buf, 0, $reply_len) eq "udp-pong") {
               $client_ok_ref->[0] = 1;
             }
@@ -1327,7 +1327,7 @@ class TestCase::Go::Socket {
     });
     
     if ($err_ref->[0]) {
-      diag "udp_read_send error: " . $err_ref->[0];
+      diag "udp_recv_send error: " . $err_ref->[0];
     }
     unless ($success && $server_ok_ref->[0] && $client_ok_ref->[0]) {
       return 0;

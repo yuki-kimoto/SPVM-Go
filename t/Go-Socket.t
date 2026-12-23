@@ -12,7 +12,7 @@ my $start_memory_blocks_count = $api->get_memory_blocks_count;
 
 ok(SPVM::TestCase::Go::Socket->close_check_accept_wakeup);
 
-ok(SPVM::TestCase::Go::Socket->udp_read_send);
+ok(SPVM::TestCase::Go::Socket->udp_recv_send);
 
 ok(SPVM::TestCase::Go::Socket->connect_accept_basic);
 

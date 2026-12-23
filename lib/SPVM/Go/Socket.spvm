@@ -128,7 +128,7 @@ class Go::Socket extends Go::Handle {
   
   method read : int ($context : Go::Context, $string : mutable string, $length : int = -1, $offset : int = 0) {
     
-    my $recv_length = $self->read_to($context, $string, undef, $length, $offset);
+    my $recv_length = $self->recv($context, $string, $length, 0, $offset);
     
     return $recv_length;
   }
@@ -140,7 +140,7 @@ class Go::Socket extends Go::Handle {
     return $send_length;
   }
   
-  method read_to : int ($context : Go::Context, $string : mutable string, $from_ref : Sys::Socket::Sockaddr[] = undef, $length : int = -1, $offset : int = 0) {
+  method recv : int ($context : Go::Context, $string : mutable string, $length : int = -1, $flags : int = 0, $offset : int = 0, $from_ref : Sys::Socket::Sockaddr[] = undef) {
     
     unless ($context) {
       die "Go::Context \$context must be defined.";
@@ -174,7 +174,7 @@ class Go::Socket extends Go::Handle {
     
     while (1) {
       eval {
-        $recv_length = Sys->recvfrom($fd, $string, $length, 0, $from_ref, $offset);
+        $recv_length = Sys->recvfrom($fd, $string, $length, $flags, $from_ref, $offset);
       };
       if ($@) {
         # Save errno before polling overwrites it
