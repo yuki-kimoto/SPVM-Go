@@ -133,13 +133,6 @@ class Go::Socket extends Go::Handle {
     return $recv_length;
   }
   
-  method write : int ($context : Go::Context, $string : string, $length : int = -1, $offset : int = 0) {
-    
-    my $send_length = $self->send($context, $string, 0, undef, $length, $offset);
-    
-    return $send_length;
-  }
-  
   method recv : int ($context : Go::Context, $string : mutable string, $length : int = -1, $flags : int = 0, $offset : int = 0, $from_ref : Sys::Socket::Sockaddr[] = undef) {
     
     unless ($context) {
@@ -192,6 +185,13 @@ class Go::Socket extends Go::Handle {
     }
     
     return $recv_length;
+  }
+  
+  method write : int ($context : Go::Context, $string : string, $length : int = -1, $offset : int = 0) {
+    
+    my $send_length = $self->send($context, $string, 0, undef, $length, $offset);
+    
+    return $send_length;
   }
   
   method send : int ($context : Go::Context, $string : string, $flags : int = 0, $to : Sys::Socket::Sockaddr = undef, $length : int = -1, $offset : int = 0) {
