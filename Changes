@@ -1,18 +1,31 @@
 Revision history for SPVM::Go
 
+0.090 2026-12-23
+  [Requirement Changes]
+    - Require SPVM::Sys 0.588 and SPVM::UV 0.024.
+  [Test Changes]
+    - Call Go->schedule->uv_loop->fork.
+    - Use _exit instead of exit in prefork server.
+    - Move prefork server logic to prefork server.
+    - Do not use SO_REUSE port in prefork server.
+    - Use available port for prefork tests.
+    - Enable prefork tests.
+  [Test Bug Fix]
+    - Fix factory_wrappers for Windows.
+
 0.089 2026-12-23
   [Incompative Changes]
-    * Remove Go::Poll class in favor of Go::Socket.
+    - Remove Go::Poll class in favor of Go::Socket.
     
 0.088 2026-12-23
   [Requirement Changes]
-    * Require SPVM::Sys 0.587.
+    - Require SPVM::Sys 0.587.
   [Internal Changes]
-    * Catch up with latest SPVM::Sys.
+    - Catch up with latest SPVM::Sys.
     
 0.087 2026-12-23
   [Bug Fix]
-    * Fix return value of new_file, new_pipe_end, prepare_pipe_end in Go class.
+    - Fix return value of new_file, new_pipe_end, prepare_pipe_end in Go class.
     
 0.086 2026-12-23
   [New Features]
