@@ -47,6 +47,9 @@ class TestCase::TestUtil::Server::Echo::Prefork {
     my $fork_res = $prefork->fork;
 
     if ($fork_res == 0) {
+      # Reinitialize libuv loop after fork before running worker Go runtime
+      Go->schedule->uv_loop->fork;
+
       # Child worker starts Go runtime and accepts connections
       $prefork->run_worker;
       Sys->exit(0);
