@@ -179,11 +179,9 @@ class Go::Socket extends Go::Handle {
     while (1) {
       eval {
         if ($use_sysread) {
-          # Read directly from fd on non-Windows sockets
           $recv_length = Sys->sysread($fd, $string, $length, $offset);
         }
         else {
-          # Receive into buffer and capture peer address
           my $peer = Sys->recv($fd, $string, $length, $flags, $offset);
           if ($peer_ref) {
             $peer_ref->[0] = $peer;
@@ -273,7 +271,6 @@ class Go::Socket extends Go::Handle {
     while (1) {
       eval {
         if ($use_syswrite) {
-          # Write directly to fd on non-Windows sockets
           $send_length = Sys->syswrite($fd, $string, $length, $offset);
         }
         else {
@@ -358,7 +355,8 @@ class Go::Socket extends Go::Handle {
           my $ch = $self->{poll_write_stop_ch};
           $self->{poll_write_stop_ch} = undef;
           if ($ch) {
-            eval { $ch->write($status); };
+            $ch->write($status);
+            $ch->close;
           }
         }
         $writable_or_readable = 1;
@@ -369,7 +367,8 @@ class Go::Socket extends Go::Handle {
           my $ch = $self->{poll_read_stop_ch};
           $self->{poll_read_stop_ch} = undef;
           if ($ch) {
-            eval { $ch->write($status); };
+            $ch->write($status);
+            $ch->close;
           }
         }
         $writable_or_readable = 1;
@@ -379,12 +378,14 @@ class Go::Socket extends Go::Handle {
         my $wch = $self->{poll_write_stop_ch};
         $self->{poll_write_stop_ch} = undef;
         if ($wch) {
-          eval { $wch->write($status); };
+          $wch->write($status);
+          $wch->close;
         }
         my $rch = $self->{poll_read_stop_ch};
         $self->{poll_read_stop_ch} = undef;
         if ($rch) {
-          eval { $rch->write($status); };
+          $rch->write($status);
+          $rch->close;
         }
       }
       
