@@ -81,25 +81,25 @@ class Go::Socket extends Go::Handle {
     $self->{uv_poll} = $uv_poll;
   }
   
-  private method throw_uv_exception : void ($uv_error : int) {
+  private method throw_uv_exception : void ($uv_status : int) {
     
-    if ($uv_error == UV_C->UV_ECONNABORTED) {
-      die UV::Error::ECONNABORTED UV->strerror($uv_error);
+    if ($uv_status == UV_C->UV_ECONNABORTED) {
+      die UV::Error::ECONNABORTED UV->strerror($uv_status);
     }
-    elsif ($uv_error == UV_C->UV_ECANCELED) {
-      die UV::Error::ECANCELED UV->strerror($uv_error);
+    elsif ($uv_status == UV_C->UV_ECANCELED) {
+      die UV::Error::ECANCELED UV->strerror($uv_status);
     }
-    elsif ($uv_error == UV_C->UV_ECONNRESET) {
-      die UV::Error::ECONNRESET UV->strerror($uv_error);
+    elsif ($uv_status == UV_C->UV_ECONNRESET) {
+      die UV::Error::ECONNRESET UV->strerror($uv_status);
     }
-    elsif ($uv_error == UV_C->UV_EPIPE) {
-      die UV::Error::EPIPE UV->strerror($uv_error);
+    elsif ($uv_status == UV_C->UV_EPIPE) {
+      die UV::Error::EPIPE UV->strerror($uv_status);
     }
-    elsif ($uv_error == UV_C->UV_ESHUTDOWN) {
-      die UV::Error::ESHUTDOWN UV->strerror($uv_error);
+    elsif ($uv_status == UV_C->UV_ESHUTDOWN) {
+      die UV::Error::ESHUTDOWN UV->strerror($uv_status);
     }
     
-    die UV::Error UV->strerror($uv_error);
+    die UV::Error UV->strerror($uv_status);
   }
   
   our $socket_is_file : byte;
@@ -191,8 +191,8 @@ class Go::Socket extends Go::Handle {
             next;
           }
           else {
-            my $uv_error = UV->translate_sys_error($errno);
-            $self->throw_uv_exception($uv_error);
+            my $uv_status = UV->translate_sys_error($errno);
+            $self->throw_uv_exception($uv_status);
           }
         }
         else {
@@ -279,8 +279,8 @@ class Go::Socket extends Go::Handle {
             next;
           }
           else {
-            my $uv_error = UV->translate_sys_error($errno);
-            $self->throw_uv_exception($uv_error);
+            my $uv_status = UV->translate_sys_error($errno);
+            $self->throw_uv_exception($uv_status);
           }
         }
         else {
@@ -512,8 +512,8 @@ class Go::Socket extends Go::Handle {
       if ($@ isa Error::System) {
         my $errno = Sys::Socket::Errno->errno;
         unless (Sys::Socket::Errno->is_connect_again($errno)) {
-          my $uv_error = UV->translate_sys_error($errno);
-          $self->throw_uv_exception($uv_error);
+          my $uv_status = UV->translate_sys_error($errno);
+          $self->throw_uv_exception($uv_status);
         }
       }
       else {
@@ -558,8 +558,8 @@ class Go::Socket extends Go::Handle {
             next;
           }
           else {
-            my $uv_error = UV->translate_sys_error($errno);
-            $self->throw_uv_exception($uv_error);
+            my $uv_status = UV->translate_sys_error($errno);
+            $self->throw_uv_exception($uv_status);
           }
         }
         else {
