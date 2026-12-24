@@ -92,9 +92,7 @@ This can be a blocking operation at any time. If necessary, you need to set an a
 
 C<method close : void ();>
 
-Exceptions:
-
-Cannot close L<Go::File|SPVM::Go::File> object.
+Do nothing.
 
 =head1 See Also
 

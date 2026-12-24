@@ -67,7 +67,6 @@ class Go::File extends Go::Handle {
   
   method close : void () {
     
-    die "Cannot close Go::File object.";
   }
   
 }
