@@ -95,15 +95,12 @@ class TestCase::Go::File {
   
   static method close_and_destroy : int () {
     
-    # close throws when no_close is set
+    # close do nothing
     {
       my $fd = Sys->fileno(Sys->STDOUT);
       my $file = Go->new_file($fd);
       
-      eval { $file->close; }
-      unless ($@) {
-        return 0;
-      }
+      $file->close;
     }
     
     # DESTROY completes cleanly
