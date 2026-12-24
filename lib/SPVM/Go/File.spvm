@@ -35,12 +35,12 @@ class Go::File extends Go::Handle {
   static method new_file : Go::File ($fd : int) {
     
     my $self = new Go::File;
-    $self->init_raw($fd);
+    $self->init_file($fd);
     
     return $self;
   }
   
-  private method init_raw : void ($fd : int) {
+  private method init_file : void ($fd : int) {
     
     $self->SUPER::init;
     
