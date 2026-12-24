@@ -74,7 +74,11 @@ Creates a prepared L<Go::Pipe::End|SPVM::Go::Pipe::End> object so that a L<UV::H
 
 C<method read : int ($context : L<Go::Context|SPVM::Go::Context>, $string : mutable string, $length : int = -1, $offset : int = 0);>
 
-Reads bytes from the pipe into C<$string> cooperatively with the goroutine scheduler and context C<$context>. Returns C<0> on C<UV_EOF> or when C<$length> is C<0>, and throws an exception on context cancellation, closed state, or libuv read errors.
+Reads bytes from the pipe into C<$string> cooperatively with the goroutine scheduler and context C<$context>. Returns C<0> on C<UV_EOF> or when C<$length> is C<0>.
+
+On a successful read, C<$string> is resized to C<$offset + $nread> and the read bytes are copied starting at C<$offset>; if an exception is thrown, C<$string> is not modified.
+
+Throws an exception if C<$context> or C<$string> is C<undef>, the pipe is already being read, C<uv_pipe> is C<undef>, C<$offset> or C<$length> is out of range, the handle is closed, C<$context> is cancelled or timed out, or a libuv read error occurs.
 
 =head2 write
 
