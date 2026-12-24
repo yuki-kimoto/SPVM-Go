@@ -81,31 +81,7 @@ class Go::Socket extends Go::Handle {
     $self->{uv_poll} = $uv_poll;
   }
   
-  private method to_uv_exception : void ($exception : string, $error_id : int) {
-    
-    my $errno = Sys::Socket::Errno->errno;
-    my $uv_error = UV->translate_sys_error($errno);
-    
-    if ($uv_error == UV_C->UV_ECONNABORTED) {
-      die UV::Error::ECONNABORTED UV->strerror($uv_error);
-    }
-    elsif ($uv_error == UV_C->UV_ECANCELED) {
-      die UV::Error::ECANCELED UV->strerror($uv_error);
-    }
-    elsif ($uv_error == UV_C->UV_ECONNRESET) {
-      die UV::Error::ECONNRESET UV->strerror($uv_error);
-    }
-    elsif ($uv_error == UV_C->UV_EPIPE) {
-      die UV::Error::EPIPE UV->strerror($uv_error);
-    }
-    elsif ($uv_error == UV_C->UV_ESHUTDOWN) {
-      die UV::Error::ESHUTDOWN UV->strerror($uv_error);
-    }
-    
-    die $error_id, $exception;
-  }
-  
-  private method thrown_uv_exception : void ($uv_error : int) {
+  private method throw_uv_exception : void ($uv_error : int) {
     
     if ($uv_error == UV_C->UV_ECONNABORTED) {
       die UV::Error::ECONNABORTED UV->strerror($uv_error);
@@ -129,7 +105,7 @@ class Go::Socket extends Go::Handle {
   our $socket_is_file : byte;
 
   INIT {
-   unless (Sys::OS->is_windows) {
+    unless (Sys::OS->is_windows) {
       $socket_is_file = 1;
     }
   }
@@ -194,11 +170,11 @@ class Go::Socket extends Go::Handle {
     while (1) {
       eval {
         if ($use_sysread) {
-          # Read directly from fd on platforms where socket I/O uses file read semantics
+          # Read directly from fd on non-Windows sockets
           $recv_length = Sys->sysread($fd, $string, $length, $offset);
         }
         else {
-          # Receive into string buffer and capture peer sockaddr when available
+          # Receive into buffer and capture peer address
           my $peer = Sys->recv($fd, $string, $length, $flags, $offset);
           if ($peer_ref) {
             $peer_ref->[0] = $peer;
@@ -215,7 +191,8 @@ class Go::Socket extends Go::Handle {
             next;
           }
           else {
-            $self->to_uv_exception($@, error_id);
+            my $uv_error = UV->translate_sys_error($errno);
+            $self->throw_uv_exception($uv_error);
           }
         }
         else {
@@ -286,7 +263,7 @@ class Go::Socket extends Go::Handle {
     while (1) {
       eval {
         if ($use_syswrite) {
-          # Write directly to fd on platforms where socket I/O uses file write semantics
+          # Write directly to fd on non-Windows sockets
           $send_length = Sys->syswrite($fd, $string, $length, $offset);
         }
         else {
@@ -302,7 +279,8 @@ class Go::Socket extends Go::Handle {
             next;
           }
           else {
-            $self->to_uv_exception($@, error_id);
+            my $uv_error = UV->translate_sys_error($errno);
+            $self->throw_uv_exception($uv_error);
           }
         }
         else {
@@ -388,7 +366,7 @@ class Go::Socket extends Go::Handle {
       }
       
       unless ($writable_or_readable) {
-        # On error, wake active waiters once without double-closing channels.
+        # Wake active waiters once on error
         my $wch = $self->{poll_write_stop_ch};
         $self->{poll_write_stop_ch} = undef;
         if ($wch) {
@@ -414,7 +392,7 @@ class Go::Socket extends Go::Handle {
     
     $self->poll_stop($events);
     
-    # Detach waiter channel after select returns.
+    # Detach waiter channel after select returns
     if ($is_read) {
       if ($self->{poll_read_stop_ch} == $stop_ch) {
         $self->{poll_read_stop_ch} = undef;
@@ -441,7 +419,7 @@ class Go::Socket extends Go::Handle {
       
       my $status = $value->(int);
       if ($status < 0) {
-        $self->thrown_uv_exception($status);
+        $self->throw_uv_exception($status);
       }
     }
   }
@@ -534,7 +512,8 @@ class Go::Socket extends Go::Handle {
       if ($@ isa Error::System) {
         my $errno = Sys::Socket::Errno->errno;
         unless (Sys::Socket::Errno->is_connect_again($errno)) {
-          $self->to_uv_exception($@, error_id);
+          my $uv_error = UV->translate_sys_error($errno);
+          $self->throw_uv_exception($uv_error);
         }
       }
       else {
@@ -579,7 +558,8 @@ class Go::Socket extends Go::Handle {
             next;
           }
           else {
-            $self->to_uv_exception($@, error_id);
+            my $uv_error = UV->translate_sys_error($errno);
+            $self->throw_uv_exception($uv_error);
           }
         }
         else {
