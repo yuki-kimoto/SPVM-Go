@@ -353,8 +353,7 @@ class Go::Socket extends Go::Handle {
       if ($events & UV_C->UV_WRITABLE) {
         if ($self->{poll_events} & UV_C->UV_WRITABLE) {
           my $poll_write_stop_ch = $self->{poll_write_stop_ch};
-          $self->{poll_write_stop_ch} = undef;
-          if ($poll_write_stop_ch) {
+          if ($poll_write_stop_ch->opened) {
             $poll_write_stop_ch->write($status);
             $poll_write_stop_ch->close;
           }
@@ -365,8 +364,7 @@ class Go::Socket extends Go::Handle {
       if ($events & UV_C->UV_READABLE) {
         if ($self->{poll_events} & UV_C->UV_READABLE) {
           my $poll_read_stop_ch = $self->{poll_read_stop_ch};
-          $self->{poll_read_stop_ch} = undef;
-          if ($poll_read_stop_ch) {
+          if ($poll_read_stop_ch->opened) {
             $poll_read_stop_ch->write($status);
             $poll_read_stop_ch->close;
           }
@@ -376,14 +374,13 @@ class Go::Socket extends Go::Handle {
       
       unless ($writable_or_readable) {
         my $poll_write_stop_ch = $self->{poll_write_stop_ch};
-        $self->{poll_write_stop_ch} = undef;
-        if ($poll_write_stop_ch) {
+        if ($poll_write_stop_ch->opened) {
           $poll_write_stop_ch->write($status);
           $poll_write_stop_ch->close;
         }
+        
         my $poll_read_stop_ch = $self->{poll_read_stop_ch};
-        $self->{poll_read_stop_ch} = undef;
-        if ($poll_read_stop_ch) {
+        if ($poll_read_stop_ch->opened) {
           $poll_read_stop_ch->write($status);
           $poll_read_stop_ch->close;
         }
@@ -530,14 +527,10 @@ class Go::Socket extends Go::Handle {
     }
     
     my $poll_read_stop_ch = $self->{poll_read_stop_ch};
-    if ($poll_read_stop_ch) {
-      $poll_read_stop_ch->close;
-    }
+    $poll_read_stop_ch->close;
     
     my $poll_write_stop_ch = $self->{poll_write_stop_ch};
-    if ($poll_write_stop_ch) {
-      $poll_write_stop_ch->close;
-    }
+    $poll_write_stop_ch->close;
     
     my $uv_poll = $self->{uv_poll};
     my $close_cb = [$self : ] method : void ($uv_handle : UV::Handle) {
