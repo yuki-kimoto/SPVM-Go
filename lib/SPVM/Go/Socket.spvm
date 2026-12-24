@@ -495,7 +495,6 @@ class Go::Socket extends Go::Handle {
       my $accepted_fd = -1;
       my $accepted_sockaddr = (Sys::Socket::Sockaddr)undef;
       
-      Errno->set_errno(0);
       eval { $accepted_sockaddr = Sys->accept(\$accepted_fd, $fd); };
       
       if ($@) {
