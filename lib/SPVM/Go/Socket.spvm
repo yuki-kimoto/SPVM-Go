@@ -81,7 +81,7 @@ class Go::Socket extends Go::Handle {
     $self->{uv_poll} = $uv_poll;
   }
   
-  private method to_uv_exception : void ($error : string, $error_id : int) {
+  private method to_uv_exception : void ($exception : string, $error_id : int) {
     
     my $errno = Sys::Socket::Errno->errno;
     my $uv_error = UV->translate_sys_error($errno);
@@ -102,7 +102,7 @@ class Go::Socket extends Go::Handle {
       die UV::Error::ESHUTDOWN UV->strerror($uv_error);
     }
     
-    die $error_id, $error;
+    die $error_id, $exception;
   }
   
   private method thrown_uv_exception : void ($uv_error : int) {
