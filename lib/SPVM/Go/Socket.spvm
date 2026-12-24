@@ -374,7 +374,6 @@ class Go::Socket extends Go::Handle {
       }
       
       unless ($writable_or_readable) {
-        # Wake active waiters once on error
         my $wch = $self->{poll_write_stop_ch};
         $self->{poll_write_stop_ch} = undef;
         if ($wch) {
@@ -397,18 +396,6 @@ class Go::Socket extends Go::Handle {
     my $result = Go->new_select({read => $context->done ? [$stop_ch, $context->done] : [$stop_ch]})->select;
     
     $self->poll_stop($events);
-    
-    # Detach waiter channel after select returns
-    if ($is_read) {
-      if ($self->{poll_read_stop_ch} == $stop_ch) {
-        $self->{poll_read_stop_ch} = undef;
-      }
-    }
-    else {
-      if ($self->{poll_write_stop_ch} == $stop_ch) {
-        $self->{poll_write_stop_ch} = undef;
-      }
-    }
     
     unless ($self->opened) {
       die "The poll is closed.";
