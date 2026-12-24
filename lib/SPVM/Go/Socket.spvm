@@ -439,23 +439,21 @@ class Go::Socket extends Go::Handle {
       return;
     }
     
-    my $uv_poll = $self->{uv_poll};
-    
     my $poll_events = $self->{poll_events};
     my $new_poll_events = $poll_events & ~$events;
     
-    if ($new_poll_events == $poll_events) {
-      return;
-    }
-    
-    $self->{poll_events} = $new_poll_events;
-    
-    if ($new_poll_events) {
-      $uv_poll->start($self->{poll_cb}, $new_poll_events);
-    }
-    else {
-      $self->{poll_cb} = undef;
-      $uv_poll->stop;
+    unless ($new_poll_events == $poll_events) {
+      $self->{poll_events} = $new_poll_events;
+      
+      my $uv_poll = $self->{uv_poll};
+      
+      if ($new_poll_events) {
+        $uv_poll->start($self->{poll_cb}, $new_poll_events);
+      }
+      else {
+        $self->{poll_cb} = undef;
+        $uv_poll->stop;
+      }
     }
   }
   
