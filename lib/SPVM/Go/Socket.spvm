@@ -440,9 +440,6 @@ class Go::Socket extends Go::Handle {
     }
     
     my $uv_poll = $self->{uv_poll};
-    unless ($uv_poll) {
-      return;
-    }
     
     my $poll_events = $self->{poll_events};
     my $new_poll_events = $poll_events & ~$events;
