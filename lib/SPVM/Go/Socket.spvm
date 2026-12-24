@@ -397,7 +397,7 @@ class Go::Socket extends Go::Handle {
     
     $self->poll_stop($events);
     
-    unless ($self->opened) {
+    if (!$self->opened) {
       die "The poll is closed.";
     }
     elsif ($context->err > 0) {
@@ -405,10 +405,6 @@ class Go::Socket extends Go::Handle {
     }
     else {
       my $value = $result->value;
-      
-      unless ($value) {
-        die "[Unexpected Error]\$value must be defined.";
-      }
       
       my $status = $value->(int);
       if ($status < 0) {
