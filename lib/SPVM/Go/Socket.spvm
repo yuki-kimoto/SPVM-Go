@@ -81,7 +81,7 @@ class Go::Socket extends Go::Handle {
     $self->{uv_poll} = $uv_poll;
   }
   
-  private method throw_uv_exception : void ($uv_status : int, $exception : string) {
+  private method die_with_uv_status : void ($uv_status : int, $exception : string) {
     
     # Append libuv strerror to context message
     my $message = UV->strerror($uv_status);
@@ -199,7 +199,7 @@ class Go::Socket extends Go::Handle {
           else {
             my $uv_status = UV->translate_sys_error($errno);
             my $exception = $use_sysread ? "sysread: $@" : "recv: $@";
-            $self->throw_uv_exception($uv_status, $exception);
+            $self->die_with_uv_status($uv_status, $exception);
           }
         }
         else {
@@ -288,7 +288,7 @@ class Go::Socket extends Go::Handle {
           else {
             my $uv_status = UV->translate_sys_error($errno);
             my $exception = $use_syswrite ? "syswrite: $@" : "send: $@";
-            $self->throw_uv_exception($uv_status, $exception);
+            $self->die_with_uv_status($uv_status, $exception);
           }
         }
         else {
@@ -427,7 +427,7 @@ class Go::Socket extends Go::Handle {
       
       my $status = $value->(int);
       if ($status < 0) {
-        $self->throw_uv_exception($status, "poll");
+        $self->die_with_uv_status($status, "poll");
       }
     }
   }
@@ -521,7 +521,7 @@ class Go::Socket extends Go::Handle {
         my $errno = Sys::Socket::Errno->errno;
         unless (Sys::Socket::Errno->is_connect_again($errno)) {
           my $uv_status = UV->translate_sys_error($errno);
-          $self->throw_uv_exception($uv_status, "connect: $@");
+          $self->die_with_uv_status($uv_status, "connect: $@");
         }
       }
       else {
@@ -567,7 +567,7 @@ class Go::Socket extends Go::Handle {
           }
           else {
             my $uv_status = UV->translate_sys_error($errno);
-            $self->throw_uv_exception($uv_status, "accept: $@");
+            $self->die_with_uv_status($uv_status, "accept: $@");
           }
         }
         else {
