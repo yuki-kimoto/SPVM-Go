@@ -128,7 +128,6 @@ class Go::Socket extends Go::Handle {
   
   method sysread : int ($context : Go::Context, $string : mutable string, $length : int = -1, $offset : int = 0) {
     
-    my $no_return_value = 1;
     $self->recv($context, $string, $length, 0, $offset);
     
     my $recv_length = (length $string) - $offset;
