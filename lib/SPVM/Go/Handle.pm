@@ -14,7 +14,27 @@ L<Go::Handle|SPVM::Go::Handle> class in L<SPVM> is the base class for handle wra
 
 =head1 Details
 
-L<Go::Handle|SPVM::Go::Handle> defines the common interface and fields shared by subclasses such as L<Go::File|SPVM::Go::File>, L<Go::Socket|SPVM::Go::Socket>, and L<Go::Pipe::End|SPVM::Go::Pipe::End>. Subclasses override C<opened>, C<read>, C<write>, C<close>, and C<DESTROY> as needed.
+L<Go::Handle|SPVM::Go::Handle> defines the common interface and fields shared by subclasses such as L<Go::File|SPVM::Go::File>, L<Go::Socket|SPVM::Go::Socket>, and L<Go::Pipe::End|SPVM::Go::Pipe::End>. Subclasses override C<opened>, C<read>, C<write>, L</"close">, and C<DESTROY> as needed.
+
+=head2 File Descriptor Ownership and close Semantics
+
+The caller is responsible for closing any file descriptor passed to this class or its subclasses. In these classes, L</"close"> means closing the libuv handle to remove it from event monitoring; it does not close the underlying OS file descriptor. You must not close the underlying file descriptor itself until after calling L</"close"> on these handle objects.
+
+=head2 Non-blocking Prerequisites
+
+For L<Go::Socket|SPVM::Go::Socket> and L<Go::Pipe::End|SPVM::Go::Pipe::End>, file descriptors are registered with libuv handles and must already be in non-blocking mode:
+
+=over 2
+
+=item * Sockets: set non-blocking mode with L<Sys::Socket::Util#set_blocking|SPVM::Sys::Socket::Util/"set_blocking"> with C<$blocking> set to C<0>.
+
+=item * Pipes: create with L<Sys#pipepair|SPVM::Sys/"pipepair"> using C<$non_blocking> set to C<1>.
+
+=back
+
+=head2 Event Monitoring Only
+
+L<Go::Socket|SPVM::Go::Socket> and L<Go::Pipe::End|SPVM::Go::Pipe::End> do not configure socket or descriptor state themselves (such as via C<setsockopt> or C<ioctl>); they focus purely on event monitoring. Likewise, L<Go::File|SPVM::Go::File> does not modify or configure its file descriptor either.
 
 =head1 Fields
 

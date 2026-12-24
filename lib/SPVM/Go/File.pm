@@ -1,7 +1,5 @@
 package SPVM::Go::File;
 
-
-
 1;
 
 =encoding utf8
@@ -29,6 +27,8 @@ L<Go::Handle|SPVM::Go::Handle>
 =head1 Details
 
 L<Go::File|SPVM::Go::File> wraps existing file descriptors such as standard input, output, and error without libuv stream handles.
+
+See L<Go::Handle/"Details"> for file descriptor ownership, L<Go::Handle#close|SPVM::Go::Handle/"close"> semantics, and non-blocking/monitoring responsibilities.
 
 =head1 Class Variables
 

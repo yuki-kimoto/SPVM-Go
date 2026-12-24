@@ -30,7 +30,9 @@ L<Go::Handle|SPVM::Go::Handle>
 
 =head1 Details
 
-L<Go::Pipe::End|SPVM::Go::Pipe::End> manages pipe stream handles for non-blocking I/O and L<Go::Command|SPVM::Go::Command> standard or extra pipes, providing cooperative C<read>, C<write>, and C<close> operations integrated with the goroutine scheduler and L<Go::Context|SPVM::Go::Context>.
+L<Go::Pipe::End|SPVM::Go::Pipe::End> manages pipe stream handles for non-blocking I/O and L<Go::Command|SPVM::Go::Command> standard or extra pipes, providing cooperative C<read>, C<write>, and L</"close"> operations integrated with the goroutine scheduler and L<Go::Context|SPVM::Go::Context>.
+
+See L<Go::Handle/"Details"> for file descriptor ownership, L<Go::Handle#close|SPVM::Go::Handle/"close"> semantics, and non-blocking/monitoring responsibilities.
 
 =head1 Fields
 

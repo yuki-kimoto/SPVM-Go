@@ -14,6 +14,8 @@ L<Go::Socket|SPVM::Go::Socket> performs non-blocking socket I/O using C<sysread>
 
 It wraps an existing file descriptor without duplicating or closing the caller's underlying OS file descriptor on L</"close">.
 
+See L<Go::Handle/"Details"> for file descriptor ownership, L<Go::Handle#close|SPVM::Go::Handle/"close"> semantics, and non-blocking/monitoring responsibilities.
+
 =head1 Super Class
 
 L<Go::Handle|SPVM::Go::Handle>
