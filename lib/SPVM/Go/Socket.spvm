@@ -462,44 +462,6 @@ class Go::Socket extends Go::Handle {
     }
   }
   
-  method close : void () {
-    
-    unless ($self->opened) {
-      return;
-    }
-    
-    my $poll_read_stop_ch = $self->{poll_read_stop_ch};
-    $self->{poll_read_stop_ch} = undef;
-    if ($poll_read_stop_ch) {
-      $poll_read_stop_ch->close;
-    }
-    
-    my $poll_write_stop_ch = $self->{poll_write_stop_ch};
-    $self->{poll_write_stop_ch} = undef;
-    if ($poll_write_stop_ch) {
-      $poll_write_stop_ch->close;
-    }
-    
-    $self->{fd} = -1;
-    $self->{poll_events} = 0;
-    $self->{poll_cb} = undef;
-    $self->{poll_read_stop_ch} = undef;
-    $self->{poll_write_stop_ch} = undef;
-    
-    my $uv_poll = $self->{uv_poll};
-    if ($uv_poll) {
-      eval { $uv_poll->stop; };
-      my $close_cb = [$self : ] method : void ($uv_handle : UV::Handle) {
-        if ($self) {
-          $self->{uv_poll} = undef;
-        }
-      };
-      weaken $close_cb->{self};
-      
-      $uv_poll->close($close_cb);
-    }
-  }
-  
   method connect : void ($context : Go::Context, $address : Sys::Socket::Sockaddr) {
     
     unless ($context) {
@@ -581,6 +543,44 @@ class Go::Socket extends Go::Handle {
       }
       
       return $accepted_fd;
+    }
+  }
+  
+  method close : void () {
+    
+    unless ($self->opened) {
+      return;
+    }
+    
+    my $poll_read_stop_ch = $self->{poll_read_stop_ch};
+    $self->{poll_read_stop_ch} = undef;
+    if ($poll_read_stop_ch) {
+      $poll_read_stop_ch->close;
+    }
+    
+    my $poll_write_stop_ch = $self->{poll_write_stop_ch};
+    $self->{poll_write_stop_ch} = undef;
+    if ($poll_write_stop_ch) {
+      $poll_write_stop_ch->close;
+    }
+    
+    $self->{fd} = -1;
+    $self->{poll_events} = 0;
+    $self->{poll_cb} = undef;
+    $self->{poll_read_stop_ch} = undef;
+    $self->{poll_write_stop_ch} = undef;
+    
+    my $uv_poll = $self->{uv_poll};
+    if ($uv_poll) {
+      eval { $uv_poll->stop; };
+      my $close_cb = [$self : ] method : void ($uv_handle : UV::Handle) {
+        if ($self) {
+          $self->{uv_poll} = undef;
+        }
+      };
+      weaken $close_cb->{self};
+      
+      $uv_poll->close($close_cb);
     }
   }
   
