@@ -34,14 +34,6 @@ Exceptions:
 
 Throws an exception indicating that C<opened> is not implemented.
 
-=head1 Protected Methods
-
-=head2 init
-
-C<protected method init : void ();>
-
-Initializes common handle state and sets C<fd> to C<-1>.
-
 =head1 Instance Methods
 
 =head2 read
