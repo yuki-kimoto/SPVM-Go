@@ -393,7 +393,6 @@ class Go::Socket extends Go::Handle {
     
     $uv_poll->start($poll_cb, $active_events);
     $self->{poll_cb} = $poll_cb;
-    $self->{poll_events} = $active_events;
     
     my $result = Go->new_select({read => $context->done ? [$stop_ch, $context->done] : [$stop_ch]})->select;
     
