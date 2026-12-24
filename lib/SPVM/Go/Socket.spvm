@@ -126,11 +126,19 @@ class Go::Socket extends Go::Handle {
     die UV::Error UV->strerror($uv_error);
   }
   
+  our $socket_is_file : byte;
+
+  INIT {
+   unless (Sys::OS->is_windows) {
+      $socket_is_file = 1;
+    }
+  }
+
   method sysread : int ($context : Go::Context, $string : mutable string, $length : int = -1, $offset : int = 0) {
     
-    $self->recv($context, $string, $length, 0, $offset);
+    my $use_sysread = $socket_is_file ? 1 : 0;
     
-    my $recv_length = (length $string) - $offset;
+    my $recv_length = $self->read_common($context, $string, $length, 0, $offset, undef, $use_sysread);
     
     return $recv_length;
   }
@@ -143,6 +151,15 @@ class Go::Socket extends Go::Handle {
   }
   
   method recv : Sys::Socket::Sockaddr ($context : Go::Context, $string : mutable string, $length : int = -1, $flags : int = 0, $offset : int = 0) {
+    
+    my $peer_ref = new Sys::Socket::Sockaddr[1];
+    
+    $self->read_common($context, $string, $length, $flags, $offset, $peer_ref, 0);
+    
+    return $peer_ref->[0];
+  }
+  
+  private method read_common : int ($context : Go::Context, $string : mutable string, $length : int, $flags : int, $offset : int, $peer_ref : Sys::Socket::Sockaddr[], $use_sysread : int) {
     
     unless ($context) {
       die "Go::Context \$context must be defined.";
@@ -168,16 +185,26 @@ class Go::Socket extends Go::Handle {
       die "The length is out of range.";
     }
     if ($length == 0) {
-      return undef;
+      return 0;
     }
     
     my $fd = $self->{fd};
-    my $peer = (Sys::Socket::Sockaddr)undef;
+    my $recv_length = 0;
     
     while (1) {
       eval {
-        # Receive into string buffer and capture peer sockaddr when available
-        $peer = Sys->recv($fd, $string, $length, $flags, $offset);
+        if ($use_sysread) {
+          # Read directly from fd on platforms where socket I/O uses file read semantics
+          $recv_length = Sys->sysread($fd, $string, $length, $offset);
+        }
+        else {
+          # Receive into string buffer and capture peer sockaddr when available
+          my $peer = Sys->recv($fd, $string, $length, $flags, $offset);
+          if ($peer_ref) {
+            $peer_ref->[0] = $peer;
+          }
+          $recv_length = (length $string) - $offset;
+        }
       };
       if ($@) {
         # Save errno before polling overwrites it
@@ -194,12 +221,14 @@ class Go::Socket extends Go::Handle {
       last;
     }
     
-    return $peer;
+    return $recv_length;
   }
   
   method syswrite : int ($context : Go::Context, $string : string, $length : int = -1, $offset : int = 0) {
     
-    my $send_length = $self->send($context, $string, 0, undef, $length, $offset);
+    my $use_syswrite = $socket_is_file ? 1 : 0;
+    
+    my $send_length = $self->write_common($context, $string, 0, undef, $length, $offset, $use_syswrite);
     
     return $send_length;
   }
@@ -212,6 +241,13 @@ class Go::Socket extends Go::Handle {
   }
   
   method send : int ($context : Go::Context, $string : string, $flags : int = 0, $to : Sys::Socket::Sockaddr = undef, $length : int = -1, $offset : int = 0) {
+    
+    my $send_length = $self->write_common($context, $string, $flags, $to, $length, $offset, 0);
+    
+    return $send_length;
+  }
+  
+  private method write_common : int ($context : Go::Context, $string : string, $flags : int, $to : Sys::Socket::Sockaddr, $length : int, $offset : int, $use_syswrite : int) {
     
     unless ($context) {
       die "Go::Context \$context must be defined.";
@@ -245,7 +281,13 @@ class Go::Socket extends Go::Handle {
     
     while (1) {
       eval {
-        $send_length = Sys->send($fd, $string, $flags, $to, $length, $offset);
+        if ($use_syswrite) {
+          # Write directly to fd on platforms where socket I/O uses file write semantics
+          $send_length = Sys->syswrite($fd, $string, $length, $offset);
+        }
+        else {
+          $send_length = Sys->send($fd, $string, $flags, $to, $length, $offset);
+        }
       };
       if ($@) {
         # Save errno before polling overwrites it
