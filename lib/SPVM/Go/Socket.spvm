@@ -89,23 +89,24 @@ class Go::Socket extends Go::Handle {
       $message = "$exception: $message";
     }
     
+    my $error_id = basic_type_id UV::Error;
     if ($uv_status == UV_C->UV_ECONNABORTED) {
-      die UV::Error::ECONNABORTED $message;
+      $error_id = basic_type_id UV::Error::ECONNABORTED;
     }
     elsif ($uv_status == UV_C->UV_ECANCELED) {
-      die UV::Error::ECANCELED $message;
+      $error_id = basic_type_id UV::Error::ECANCELED;
     }
     elsif ($uv_status == UV_C->UV_ECONNRESET) {
-      die UV::Error::ECONNRESET $message;
+      $error_id = basic_type_id UV::Error::ECONNRESET;
     }
     elsif ($uv_status == UV_C->UV_EPIPE) {
-      die UV::Error::EPIPE $message;
+      $error_id = basic_type_id UV::Error::EPIPE;
     }
     elsif ($uv_status == UV_C->UV_ESHUTDOWN) {
-      die UV::Error::ESHUTDOWN $message;
+      $error_id = basic_type_id UV::Error::ESHUTDOWN;
     }
     
-    die UV::Error $message;
+    die $error_id, $message;
   }
   
   our $socket_is_file : byte;
