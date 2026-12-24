@@ -127,8 +127,9 @@ class TestCase::Go::Pipe {
           return 0;
         }
         
-        unless ($read_buffer eq "ab\0") {
-          diag "basic (length): expected read_buffer 'ab\\0', got '$read_buffer'";
+        # Buffer is resized to offset + nread
+        unless ($read_buffer eq "ab") {
+          diag "basic (length): expected read_buffer 'ab', got '$read_buffer'";
           return 0;
         }
         
@@ -264,7 +265,8 @@ class TestCase::Go::Pipe {
           my $read_buffer_length = 2;
           my $read_length = Go->new_pipe_end($read_fh)->read(Go->bg, $read_buffer, $read_buffer_length);
           
-          unless ($read_buffer eq "ab\0" && $read_length == 2) {
+          # Buffer is resized to offset + nread
+          unless ($read_buffer eq "ab" && $read_length == 2) {
             diag "basic (read multi-times part 1): got '$read_buffer', len $read_length";
             return 0;
           }
@@ -275,7 +277,8 @@ class TestCase::Go::Pipe {
           my $read_buffer_length = 1;
           my $read_length = Go->new_pipe_end($read_fh)->read(Go->bg, $read_buffer, $read_buffer_length);
           
-          unless ($read_buffer eq "c\0\0" && $read_length == 1) {
+          # Buffer is resized to offset + nread
+          unless ($read_buffer eq "c" && $read_length == 1) {
             diag "basic (read multi-times part 2): got '$read_buffer', len $read_length";
             return 0;
           }

@@ -120,6 +120,10 @@ class Go::Pipe::End extends Go::Handle {
       die "Go::Context \$context must be defined.";
     }
     
+    unless ($string) {
+      die "The string \$string must be defined.";
+    }
+    
     if ($self->{read_stop_ch}) {
       die "The file is already being read.";
     }
@@ -149,15 +153,15 @@ class Go::Pipe::End extends Go::Handle {
     my $nread_ref = [0];
     my $read_buf = new_string_len $length;
     
-    my $read_cb = [$read_stop_ch : , $nread_ref : , $string : , $offset : ] method : void ($uv_pipe : UV::Handle::Pipe, $nread : int, $buf : mutable string) {
+    my $read_cb = [$read_stop_ch : , $nread_ref : , $read_buf : ] method : void ($uv_pipe : UV::Handle::Pipe, $nread : int, $buf : mutable string) {
       $uv_pipe->read_stop;
       
       if ($nread > 0) {
-        Fn->memcpy($string, $offset, $buf, 0, $nread);
+        Fn->memcpy($read_buf, 0, $buf, 0, $nread);
         $nread_ref->[0] = $nread;
       }
       elsif ($nread == 0) {
-        # Wait for more data
+      
       }
       elsif ($nread == UV_C->UV_EOF) {
         $nread_ref->[0] = 0;
@@ -185,6 +189,11 @@ class Go::Pipe::End extends Go::Handle {
     }
     elsif ($nread < 0) {
       die "libuv read error:" . UV->strerror($nread);
+    }
+    
+    set_length($string, $offset + $nread);
+    if ($nread > 0) {
+      Fn->memcpy($string, $offset, $read_buf, 0, $nread);
     }
     
     return $nread;
