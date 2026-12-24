@@ -207,15 +207,19 @@ class Go::Socket extends Go::Handle {
         }
       };
       if ($@) {
-        # Save errno before polling overwrites it
-        my $errno = Sys::Socket::Errno->errno;
-        
-        if (Sys::Socket::Errno->is_read_again($errno)) {
-          $self->poll_read($context);
-          next;
+        if ($@ isa Error::System) {
+          my $errno = Sys::Socket::Errno->errno;
+          
+          if (Sys::Socket::Errno->is_read_again($errno)) {
+            $self->poll_read($context);
+            next;
+          }
+          else {
+            $self->to_uv_exception($@, error_id);
+          }
         }
         else {
-          $self->to_uv_exception($@, error_id);
+          die $@;
         }
       }
       last;
@@ -290,15 +294,19 @@ class Go::Socket extends Go::Handle {
         }
       };
       if ($@) {
-        # Save errno before polling overwrites it
-        my $errno = Sys::Socket::Errno->errno;
-        
-        if (Sys::Socket::Errno->is_write_again($errno)) {
-          $self->poll_write($context);
-          next;
+        if ($@ isa Error::System) {
+          my $errno = Sys::Socket::Errno->errno;
+          
+          if (Sys::Socket::Errno->is_write_again($errno)) {
+            $self->poll_write($context);
+            next;
+          }
+          else {
+            $self->to_uv_exception($@, error_id);
+          }
         }
         else {
-          $self->to_uv_exception($@, error_id);
+          die $@;
         }
       }
       last;
@@ -523,10 +531,14 @@ class Go::Socket extends Go::Handle {
     
     eval { Sys->connect($fd, $address); };
     if ($@) {
-      # Save errno before polling overwrites it
-      my $errno = Sys::Socket::Errno->errno;
-      unless (Sys::Socket::Errno->is_connect_again($errno)) {
-        $self->to_uv_exception($@, error_id);
+      if ($@ isa Error::System) {
+        my $errno = Sys::Socket::Errno->errno;
+        unless (Sys::Socket::Errno->is_connect_again($errno)) {
+          $self->to_uv_exception($@, error_id);
+        }
+      }
+      else {
+        die $@;
       }
       
       # Wait for writable socket
@@ -556,17 +568,22 @@ class Go::Socket extends Go::Handle {
       my $accepted_fd = -1;
       my $accepted_sockaddr = (Sys::Socket::Sockaddr)undef;
       
+      Errno->set_errno(0);
       eval { $accepted_sockaddr = Sys->accept(\$accepted_fd, $fd); };
       
       if ($@) {
-        # Save errno before polling overwrites it
-        my $errno = Sys::Socket::Errno->errno;
-        if (Sys::Socket::Errno->is_accept_again($errno)) {
-          $self->poll_read($context);
-          next;
+        if ($@ isa Error::System) {
+          my $errno = Sys::Socket::Errno->errno;
+          if (Sys::Socket::Errno->is_accept_again($errno)) {
+            $self->poll_read($context);
+            next;
+          }
+          else {
+            $self->to_uv_exception($@, error_id);
+          }
         }
         else {
-          $self->to_uv_exception($@, error_id);
+          die $@;
         }
       }
       
