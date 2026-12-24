@@ -14,6 +14,10 @@ ok(SPVM::TestCase::Go::Pipe->basic);
 
 ok(SPVM::TestCase::Go::Pipe->timeout);
 
+ok(SPVM::TestCase::Go::Pipe->duplex);
+
+ok(SPVM::TestCase::Go::Pipe->duplex_backpressure);
+
 $api->destroy_runtime_permanent_vars;
 
 my $end_memory_blocks_count = $api->get_memory_blocks_count;

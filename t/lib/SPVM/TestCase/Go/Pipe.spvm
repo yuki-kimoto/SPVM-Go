@@ -347,4 +347,268 @@ class TestCase::Go::Pipe {
     return 1;
   }
   
+  static method duplex : int () {
+    
+    my $read_fh_a = -1;
+    my $write_fh_a = -1;
+    my $read_fh_b = -1;
+    my $write_fh_b = -1;
+    my $non_blocking = 1;
+    
+    # Use two unidirectional pipes for full-duplex traffic
+    Sys->pipepair(\$read_fh_a, \$write_fh_a, $non_blocking);
+    Sys->pipepair(\$read_fh_b, \$write_fh_b, $non_blocking);
+    
+    my $pipe_read_a = Go->new_pipe_end($read_fh_a);
+    my $pipe_write_a = Go->new_pipe_end($write_fh_a);
+    my $pipe_read_b = Go->new_pipe_end($read_fh_b);
+    my $pipe_write_b = Go->new_pipe_end($write_fh_b);
+    
+    my $success = Go->start([$pipe_read_a : , $pipe_write_a : , $pipe_read_b : , $pipe_write_b : ] method : int () {
+      Fn->defer([$pipe_read_a : , $pipe_write_a : , $pipe_read_b : , $pipe_write_b : ] method : void () {
+        $pipe_read_a->close;
+        $pipe_write_a->close;
+        $pipe_read_b->close;
+        $pipe_write_b->close;
+      });
+      
+      my $write1_len_ref = [-1];
+      my $write2_len_ref = [-1];
+      my $read1_len_ref = [-1];
+      my $read2_len_ref = [-1];
+      my $read1_buf = new_string_len 3;
+      my $read2_buf = new_string_len 3;
+      
+      my $wg = Go->new_wait_group(2);
+      
+      # Coroutine 1: write to pipe A and read from pipe B concurrently
+      Go->go([$pipe_write_a : , $pipe_read_b : , $write1_len_ref : , $read2_buf : , $read2_len_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
+        my $write_buf = "abc";
+        $write1_len_ref->[0] = $pipe_write_a->write(Go->bg, $write_buf, length $write_buf);
+        $read2_len_ref->[0] = $pipe_read_b->read(Go->bg, $read2_buf, length $read2_buf);
+      });
+      
+      # Coroutine 2: write to pipe B and read from pipe A concurrently
+      Go->go([$pipe_write_b : , $pipe_read_a : , $write2_len_ref : , $read1_buf : , $read1_len_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
+        my $write_buf = "def";
+        $write2_len_ref->[0] = $pipe_write_b->write(Go->bg, $write_buf, length $write_buf);
+        $read1_len_ref->[0] = $pipe_read_a->read(Go->bg, $read1_buf, length $read1_buf);
+      });
+      
+      $wg->wait;
+      
+      unless ($write1_len_ref->[0] == 3 && $write2_len_ref->[0] == 3) {
+        diag "duplex: unexpected write lengths " . $write1_len_ref->[0] . ", " . $write2_len_ref->[0];
+        return 0;
+      }
+      
+      unless ($read1_len_ref->[0] == 3 && $read1_buf eq "abc") {
+        diag "duplex: expected read1 'abc' (3), got '$read1_buf' (" . $read1_len_ref->[0] . ")";
+        return 0;
+      }
+      
+      unless ($read2_len_ref->[0] == 3 && $read2_buf eq "def") {
+        diag "duplex: expected read2 'def' (3), got '$read2_buf' (" . $read2_len_ref->[0] . ")";
+        return 0;
+      }
+      
+      return 1;
+    });
+    
+    Sys::IO->close($read_fh_a);
+    Sys::IO->close($write_fh_a);
+    Sys::IO->close($read_fh_b);
+    Sys::IO->close($write_fh_b);
+    
+    unless ($success) {
+      diag "duplex: Go->start failed";
+      return 0;
+    }
+    
+    return 1;
+  }
+  
+  static method duplex_backpressure : int () {
+    
+    my $read_fh_a = -1;
+    my $write_fh_a = -1;
+    my $read_fh_b = -1;
+    my $write_fh_b = -1;
+    my $non_blocking = 1;
+    
+    # Use two unidirectional pipes for full-duplex backpressure
+    Sys->pipepair(\$read_fh_a, \$write_fh_a, $non_blocking);
+    Sys->pipepair(\$read_fh_b, \$write_fh_b, $non_blocking);
+    
+    my $pipe_read_a = Go->new_pipe_end($read_fh_a);
+    my $pipe_write_a = Go->new_pipe_end($write_fh_a);
+    my $pipe_read_b = Go->new_pipe_end($read_fh_b);
+    my $pipe_write_b = Go->new_pipe_end($write_fh_b);
+    
+    my $success = Go->start([$pipe_read_a : , $pipe_write_a : , $pipe_read_b : , $pipe_write_b : ] method : int () {
+      Fn->defer([$pipe_read_a : , $pipe_write_a : , $pipe_read_b : , $pipe_write_b : ] method : void () {
+        $pipe_read_a->close;
+        $pipe_write_a->close;
+        $pipe_read_b->close;
+        $pipe_write_b->close;
+      });
+      
+      my $target_bytes = 2 * 1024 * 1024;
+      my $chunk = Fn->repeat("x", 65536);
+      my $chunk_len = length $chunk;
+      
+      my $write1_total_ref = [0];
+      my $write2_total_ref = [0];
+      my $read1_total_ref = [0];
+      my $read2_total_ref = [0];
+      my $write1_err_ref = [(string)undef];
+      my $write2_err_ref = [(string)undef];
+      
+      my $wg = Go->new_wait_group(4);
+      
+      # Writer A: push data into pipe A until backpressure triggers
+      Go->go([$pipe_write_a : , $chunk : , $chunk_len : , $target_bytes : , $write1_total_ref : , $write1_err_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
+        my $sent = 0;
+        while ($sent < $target_bytes) {
+          my $want = $target_bytes - $sent;
+          if ($want > $chunk_len) {
+            $want = $chunk_len;
+          }
+          my $n = -1;
+          eval {
+            $n = $pipe_write_a->write(Go->bg, $chunk, $want);
+          };
+          if ($@) {
+            $write1_err_ref->[0] = $@;
+            last;
+          }
+          unless ($n > 0) {
+            last;
+          }
+          $sent += $n;
+        }
+        $write1_total_ref->[0] = $sent;
+      });
+      
+      # Reader A: drain from pipe A while writer B is active
+      Go->go([$pipe_read_a : , $target_bytes : , $read1_total_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
+        my $buf = new_string_len 65536;
+        my $received = 0;
+        while ($received < $target_bytes) {
+          my $want = $target_bytes - $received;
+          if ($want > length $buf) {
+            $want = length $buf;
+          }
+          my $n = $pipe_read_a->read(Go->bg, $buf, $want);
+          unless ($n > 0) {
+            last;
+          }
+          $received += $n;
+        }
+        $read1_total_ref->[0] = $received;
+      });
+      
+      # Writer B: push data into pipe B in the opposite direction
+      Go->go([$pipe_write_b : , $chunk : , $chunk_len : , $target_bytes : , $write2_total_ref : , $write2_err_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
+        my $sent = 0;
+        while ($sent < $target_bytes) {
+          my $want = $target_bytes - $sent;
+          if ($want > $chunk_len) {
+            $want = $chunk_len;
+          }
+          my $n = -1;
+          eval {
+            $n = $pipe_write_b->write(Go->bg, $chunk, $want);
+          };
+          if ($@) {
+            $write2_err_ref->[0] = $@;
+            last;
+          }
+          unless ($n > 0) {
+            last;
+          }
+          $sent += $n;
+        }
+        $write2_total_ref->[0] = $sent;
+      });
+      
+      # Reader B: drain from pipe B while writer A is active
+      Go->go([$pipe_read_b : , $target_bytes : , $read2_total_ref : , $wg : ] method : void () {
+        Fn->defer([$wg : ] method : void () {
+          $wg->done;
+        });
+        
+        my $buf = new_string_len 65536;
+        my $received = 0;
+        while ($received < $target_bytes) {
+          my $want = $target_bytes - $received;
+          if ($want > length $buf) {
+            $want = length $buf;
+          }
+          my $n = $pipe_read_b->read(Go->bg, $buf, $want);
+          unless ($n > 0) {
+            last;
+          }
+          $received += $n;
+        }
+        $read2_total_ref->[0] = $received;
+      });
+      
+      $wg->wait;
+      
+      if ($write1_err_ref->[0]) {
+        diag "duplex_backpressure: write1 error: " . $write1_err_ref->[0];
+        return 0;
+      }
+      if ($write2_err_ref->[0]) {
+        diag "duplex_backpressure: write2 error: " . $write2_err_ref->[0];
+        return 0;
+      }
+      
+      unless ($write1_total_ref->[0] >= $target_bytes && $read1_total_ref->[0] == $target_bytes) {
+        diag "duplex_backpressure: dirA mismatch write=" . $write1_total_ref->[0] . " read=" . $read1_total_ref->[0];
+        return 0;
+      }
+      
+      unless ($write2_total_ref->[0] >= $target_bytes && $read2_total_ref->[0] == $target_bytes) {
+        diag "duplex_backpressure: dirB mismatch write=" . $write2_total_ref->[0] . " read=" . $read2_total_ref->[0];
+        return 0;
+      }
+      
+      return 1;
+    });
+    
+    Sys::IO->close($read_fh_a);
+    Sys::IO->close($write_fh_a);
+    Sys::IO->close($read_fh_b);
+    Sys::IO->close($write_fh_b);
+    
+    unless ($success) {
+      diag "duplex_backpressure: Go->start failed";
+      return 0;
+    }
+    
+    return 1;
+  }
+  
 }
