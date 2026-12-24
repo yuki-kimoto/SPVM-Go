@@ -79,6 +79,8 @@ class Go::Socket extends Go::Handle {
     
     $self->{fd} = $fd;
     $self->{uv_poll} = $uv_poll;
+    $self->{poll_read_stop_ch} = Go->make(1);
+    $self->{poll_write_stop_ch} = Go->make(1);
   }
   
   private method die_with_uv_status : void ($uv_status : int, $exception : string) {
