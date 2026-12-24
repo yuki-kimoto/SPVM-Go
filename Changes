@@ -1,5 +1,23 @@
 Revision history for SPVM::Go
 
+0.091 2026-12-24
+  [Incompatible Changes]
+    - Resize buffer to $offset + $nread only on successful Go::Pipe::End#read and validate $string.
+  [Changes]
+    - Only convert Error::System exceptions to UV errors in Go::Socket and add context messages with UV->strerror in die_with_uv_status.
+    - Update Go::File#close to be a no-op and rename init_raw to init_file.
+    - Use sysread/syswrite on non-Windows in Go::Socket and extract read_common/write_common.
+  [Internal Changes]
+    - Use error_id instead of eval_error_id.
+    - Simplify Go::Socket#poll and close handling.
+  [Test Improvement]
+    - Move socket tests into t/socket/ and update MANIFEST.
+    - Update Go::File close test for no-op semantics.
+    - Update Go::Pipe::End#read buffer length expectations and add duplex and duplex_backpressure tests to TestCase::Go::Pipe.
+  [Document Improvement]
+    - Document fd ownership, close semantics, and non-blocking rules in Go::Handle POD and link child classes.
+    - Update Go::Socket and Go::Pipe::End#read POD documentation.
+  
 0.090 2026-12-23
   [Requirement Changes]
     - Require SPVM::Sys 0.588 and SPVM::UV 0.024.
