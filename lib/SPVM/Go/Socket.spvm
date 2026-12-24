@@ -553,13 +553,11 @@ class Go::Socket extends Go::Handle {
     }
     
     my $poll_read_stop_ch = $self->{poll_read_stop_ch};
-    $self->{poll_read_stop_ch} = undef;
     if ($poll_read_stop_ch) {
       $poll_read_stop_ch->close;
     }
     
     my $poll_write_stop_ch = $self->{poll_write_stop_ch};
-    $self->{poll_write_stop_ch} = undef;
     if ($poll_write_stop_ch) {
       $poll_write_stop_ch->close;
     }
@@ -567,8 +565,6 @@ class Go::Socket extends Go::Handle {
     $self->{fd} = -1;
     $self->{poll_events} = 0;
     $self->{poll_cb} = undef;
-    $self->{poll_read_stop_ch} = undef;
-    $self->{poll_write_stop_ch} = undef;
     
     my $uv_poll = $self->{uv_poll};
     if ($uv_poll) {
