@@ -322,18 +322,15 @@ class Go::Socket extends Go::Handle {
   
   private method poll : void ($context : Go::Context, $events : int) {
     
-    unless ($context) {
-      die "Go::Context \$context must be defined.";
-    }
-    
     unless ($self->opened) {
       die "The poll is already closed.";
     }
     
-    my $uv_poll = $self->{uv_poll};
-    unless ($uv_poll) {
-      die "The uv_poll must be defined.";
+    unless ($context) {
+      die "Go::Context \$context must be defined.";
     }
+    
+    my $uv_poll = $self->{uv_poll};
     
     my $is_read = ($events & UV_C->UV_READABLE) != 0;
     my $stop_ch = Go->make(1);
