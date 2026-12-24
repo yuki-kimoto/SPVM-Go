@@ -155,7 +155,7 @@ class Go {
     }
     
     my $return_value_ref = [0];
-    my $eval_error_id_ref = [0];
+    my $error_id_ref = [0];
     my $exception_ref = [(string)undef];
     
     my $schedule = Go->schedule;
@@ -163,7 +163,7 @@ class Go {
     if ($schedule->started) {
       my $wg = Go->new_wait_group(1);
       
-      Go->go([$start_cb : , $return_value_ref : , $eval_error_id_ref : , $exception_ref : , $wg : ] method : void () {
+      Go->go([$start_cb : , $return_value_ref : , $error_id_ref : , $exception_ref : , $wg : ] method : void () {
         # Ensure WaitGroup is decremented even if the callback dies
         Fn->defer([$wg : ] method : void () {
           $wg->done;
@@ -173,7 +173,7 @@ class Go {
           $return_value_ref->[0] = $start_cb->();
         }
         if ($@) {
-          $eval_error_id_ref->[0] = eval_error_id;
+          $error_id_ref->[0] = error_id;
           $exception_ref->[0] = $@;
         }
       });
@@ -181,12 +181,12 @@ class Go {
       $wg->wait;
     }
     else {
-      Go->go([$start_cb : , $return_value_ref : , $eval_error_id_ref : , $exception_ref : ] method : void () {
+      Go->go([$start_cb : , $return_value_ref : , $error_id_ref : , $exception_ref : ] method : void () {
         eval {
           $return_value_ref->[0] = $start_cb->();
         }
         if ($@) {
-          $eval_error_id_ref->[0] = eval_error_id;
+          $error_id_ref->[0] = error_id;
           $exception_ref->[0] = $@;
         }
       });
@@ -195,7 +195,7 @@ class Go {
     }
     
     if ($exception_ref->[0]) {
-      die $eval_error_id_ref->[0], $exception_ref->[0];
+      die $error_id_ref->[0], $exception_ref->[0];
     }
     
     return $return_value_ref->[0];

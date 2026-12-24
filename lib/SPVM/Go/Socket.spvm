@@ -81,7 +81,7 @@ class Go::Socket extends Go::Handle {
     $self->{uv_poll} = $uv_poll;
   }
   
-  private method to_uv_exception : void ($error : string, $eval_error_id : int) {
+  private method to_uv_exception : void ($error : string, $error_id : int) {
     
     my $errno = Sys::Socket::Errno->errno;
     my $uv_error = UV->translate_sys_error($errno);
@@ -102,7 +102,7 @@ class Go::Socket extends Go::Handle {
       die UV::Error::ESHUTDOWN UV->strerror($uv_error);
     }
     
-    die $eval_error_id, $error;
+    die $error_id, $error;
   }
   
   private method thrown_uv_exception : void ($uv_error : int) {
@@ -215,7 +215,7 @@ class Go::Socket extends Go::Handle {
           next;
         }
         else {
-          $self->to_uv_exception($@, eval_error_id);
+          $self->to_uv_exception($@, error_id);
         }
       }
       last;
@@ -298,7 +298,7 @@ class Go::Socket extends Go::Handle {
           next;
         }
         else {
-          $self->to_uv_exception($@, eval_error_id);
+          $self->to_uv_exception($@, error_id);
         }
       }
       last;
@@ -526,7 +526,7 @@ class Go::Socket extends Go::Handle {
       # Save errno before polling overwrites it
       my $errno = Sys::Socket::Errno->errno;
       unless (Sys::Socket::Errno->is_connect_again($errno)) {
-        $self->to_uv_exception($@, eval_error_id);
+        $self->to_uv_exception($@, error_id);
       }
       
       # Wait for writable socket
@@ -566,7 +566,7 @@ class Go::Socket extends Go::Handle {
           next;
         }
         else {
-          $self->to_uv_exception($@, eval_error_id);
+          $self->to_uv_exception($@, error_id);
         }
       }
       
